@@ -120,6 +120,11 @@ public final class MatchKey {
         return specificity;
     }
 
+    /** Conditions with * or ? */
+    public int wildcards() {
+        return wildCount;
+    }
+
     private boolean beats(int spec, int wild) {
         return specificity > spec || (specificity == spec && wildCount < wild);
     }

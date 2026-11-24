@@ -52,19 +52,22 @@ public class WhatHitMeZS {
         WhatHitMeApi.registerVariable(OWNER, name, description, (p, d) -> fn.value(ZenEvents.player(p), ZenDamage.of(d)));
     }
 
+    /** A pack setting: value ("" = keep) and whether players may change it */
     @ZenMethod
-    public static void addRename(String key, String name) {
-        WhatHitMeApi.addRename(OWNER, key, name);
+    public static void setSetting(String key, String value, boolean locked) {
+        WhatHitMeApi.setSetting(OWNER, key, value, locked);
     }
 
+    /** Locks a command, a personal feature or a template output (group: commands, personal, templates) */
     @ZenMethod
-    public static void addHint(String key, String hint) {
-        WhatHitMeApi.addHint(OWNER, key, hint);
+    public static void lock(String group, String name) {
+        WhatHitMeApi.lock(OWNER, group, name);
     }
 
+    /** Switches a template variable off (renders empty everywhere) */
     @ZenMethod
-    public static void addDeathMessage(String key, String message) {
-        WhatHitMeApi.addDeathMessage(OWNER, key, message);
+    public static void disableVariable(String name) {
+        WhatHitMeApi.disableVariable(OWNER, name);
     }
 
     @ZenMethod

@@ -83,22 +83,25 @@ public class WhatHitMeCT {
             (p, d) -> callback(() -> fn.value(CTEvents.player(p), CTDamage.of(d))));
     }
 
+    /** A pack setting: value ("" = keep) and whether players may change it */
     @ZenCodeType.Method
-    public static void addRename(String key, String name) {
+    public static void setSetting(String key, String value, boolean locked) {
         startRun();
-        WhatHitMeApi.addRename(OWNER, key, name);
+        WhatHitMeApi.setSetting(OWNER, key, value, locked);
     }
 
+    /** Locks a command, a personal feature or a template output (group: commands, personal, templates) */
     @ZenCodeType.Method
-    public static void addHint(String key, String hint) {
+    public static void lock(String group, String name) {
         startRun();
-        WhatHitMeApi.addHint(OWNER, key, hint);
+        WhatHitMeApi.lock(OWNER, group, name);
     }
 
+    /** Switches a template variable off (renders empty everywhere) */
     @ZenCodeType.Method
-    public static void addDeathMessage(String key, String message) {
+    public static void disableVariable(String name) {
         startRun();
-        WhatHitMeApi.addDeathMessage(OWNER, key, message);
+        WhatHitMeApi.disableVariable(OWNER, name);
     }
 
     @ZenCodeType.Method

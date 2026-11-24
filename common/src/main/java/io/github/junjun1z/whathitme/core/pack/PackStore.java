@@ -47,9 +47,9 @@ import io.github.junjun1z.whathitme.core.text.TxtCodec;
 public final class PackStore {
 
     /** Sections holding "key": value maps (templates: output -> lines) */
-    public static final List<String> MAPS = Arrays.asList("renameMap", "hintMap", "deathMessages", "templates");
-    /** Sections holding lists (rules / deathTriggers: objects, the others: strings) */
-    public static final List<String> LISTS = Arrays.asList("rules", "deathTriggers", "defaultIgnoredDamageIds", "lockedFeatures");
+    public static final List<String> MAPS = Arrays.asList("templates");
+    /** Sections holding lists (rules: objects) */
+    public static final List<String> LISTS = Arrays.asList("rules");
 
     static final int MAX_FILE_CHARS = 512 * 1024;
     static final int MAX_STRING = 8000;
@@ -277,6 +277,17 @@ public final class PackStore {
             }
         }
         m.put("settings", settings);
+        // 2.0: the pack settings / locks in use and the 1.3 files (banner, convert / delete buttons of the editor)
+        m.put("packSettings", WhmConfig.pack.settings.toJson());
+        List<Object> legacy = new ArrayList<>();
+        for (io.github.junjun1z.whathitme.core.config.PackLegacy.Finding lf : WhmConfig.pack.legacy) {
+            Map<String, Object> e = new LinkedHashMap<>();
+            e.put("path", lf.path);
+            e.put("keys", new ArrayList<Object>(lf.keys));
+            e.put("onlyOld", lf.onlyOld);
+            legacy.add(e);
+        }
+        m.put("legacy", legacy);
         List<Object> scripts = new ArrayList<>();
         for (Object[] r : Safe.get("script entries", ScriptRegistry::packRoots, new ArrayList<Object[]>())) {
             Map<String, Object> e = new LinkedHashMap<>();
@@ -397,8 +408,12 @@ public final class PackStore {
         return s;
     }
 
-    /** A rule / death trigger object: string, number, boolean or string list values only */
+    /** A rule object: string, number, boolean, string list or (up to 2 levels: then / else, triggers) object values */
     private static Map<String, Object> entryObject(Object v, String section) {
+        return entryObject(v, 0);
+    }
+
+    private static Map<String, Object> entryObject(Object v, int depth) {
         if (!(v instanceof Map)) throw new Fail("whathitme.pack.err.type");
         Map<String, Object> in = Json.obj(v);
         if (in.size() > 40) throw new Fail("whathitme.pack.err.type");
@@ -406,7 +421,10 @@ public final class PackStore {
         for (Map.Entry<String, Object> e : in.entrySet()) {
             String k = text(e.getKey(), 60, false);
             Object x = e.getValue();
-            if (x instanceof List) {
+            if (x instanceof Map) {
+                if (depth >= 2) throw new Fail("whathitme.pack.err.type");
+                out.put(k, entryObject(x, depth + 1));
+            } else if (x instanceof List) {
                 List<Object> l = new ArrayList<>();
                 for (Object y : Json.list(x)) {
                     if (l.size() >= 200) throw new Fail("whathitme.pack.err.toolong", "200");
@@ -421,18 +439,12 @@ public final class PackStore {
                 out.put(k, text(x, MAX_STRING, true));
             }
         }
-        String match = Json.str(out.get("match"), "").trim();
-        if (section.equals("deathTriggers")) {
-            if (match.isEmpty()) throw new Fail("whathitme.pack.err.nomatch");
-            if (Json.str(out.get("command"), "").trim().isEmpty()) throw new Fail("whathitme.pack.err.nocommand");
-        }
         return out;
     }
 
     private static Object entryValue(String section, Object v) {
         switch (section) {
             case "rules":
-            case "deathTriggers":
                 return entryObject(v, section);
             case "templates": {
                 List<Object> lines = new ArrayList<>();
@@ -441,9 +453,6 @@ public final class PackStore {
                 for (Object o : src) lines.add(text(o, MAX_STRING, true));
                 return lines;
             }
-            case "defaultIgnoredDamageIds":
-            case "lockedFeatures":
-                return text(v, MAX_KEY, false).trim();
             default:
                 return text(v, MAX_STRING, true);
         }
@@ -568,7 +577,7 @@ public final class PackStore {
     }
 
     private static boolean objectList(String section) {
-        return section.equals("rules") || section.equals("deathTriggers");
+        return section.equals("rules");
     }
 
     /** Memo of a map / string-list entry */
@@ -614,7 +623,7 @@ public final class PackStore {
             key = text(key, MAX_KEY, false).trim();
             if (section.equals("templates")) {
                 key = key.toLowerCase(Locale.ROOT);
-                if (!Template.isOutput(key) && !Template.DEATH.equals(key)) throw new Fail("whathitme.pack.err.output", key);
+                if (!Template.isOutput(key)) throw new Fail("whathitme.pack.err.output", key);
             }
             Map<String, Object> m = mapSection(root, section);
             if ((oldKey == null || !oldKey.equals(key)) && m.containsKey(key)) throw new Fail("whathitme.pack.err.exists", key);

@@ -3,7 +3,7 @@ package io.github.junjun1z.whathitme.core.data;
 import io.github.junjun1z.whathitme.core.net.WireIn;
 import io.github.junjun1z.whathitme.core.net.WireOut;
 
-/** One line of a search result, an effect list or a dump. Immutable, network friendly. */
+/** One line of a search result or an effect list. Immutable, network friendly. */
 public final class Entry {
 
     public static final int DAMAGE = 0;
@@ -11,6 +11,10 @@ public final class Entry {
     public static final int EFFECT = 2;
     /** An effect currently active on a player */
     public static final int ACTIVE_EFFECT = 3;
+    /** Damage entry flag (2.0): name is the pack rule name of this id */
+    public static final int RULE_NAME = 1 << 29;
+    /** Damage entry flag (2.0): a pack rule ignores this id */
+    public static final int RULE_IGNORED = 1 << 28;
 
     public final int type;
     public final String id;

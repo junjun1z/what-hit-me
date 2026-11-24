@@ -248,7 +248,6 @@ public final class Conditions {
         List<String> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (Rule r : pack.rules) check(r.conds, "rule " + r, srv, out, seen);
-        for (PackConfig.DeathTrigger t : pack.triggers) check(t.conds, "deathTrigger \"" + t.match + "\" (" + t.source + ")", srv, out, seen);
         synchronized (LOGGED) {
             LOGGED.clear();
         }

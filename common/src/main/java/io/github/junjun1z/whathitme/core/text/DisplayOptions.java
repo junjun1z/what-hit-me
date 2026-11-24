@@ -9,11 +9,14 @@ import java.util.Map;
 import io.github.junjun1z.whathitme.core.config.WhmConfig.Flag;
 import io.github.junjun1z.whathitme.core.data.DamageRecord;
 import io.github.junjun1z.whathitme.core.data.MatchKey;
+import io.github.junjun1z.whathitme.core.data.RuleMark;
+import io.github.junjun1z.whathitme.core.rules.RuleEval;
 
 /**
- * What to show and how, for one recipient: effective display flags, ignore list, renames, tips. Renames and tips come in
- * layers: a layer added later has priority (pack folder, then common file, then personal file); inside a layer the most
- * specific matching composite key wins ({@link MatchKey}).
+ * What to show and how, for one recipient: effective display flags, personal ignore list, renames and tips, and the pack
+ * rules for records without a server mark (a client without a server that has the mod, ids in search / stats). The
+ * personal layers have priority unless the record's rule hides fields (enforced) or the pack locks them (then they are
+ * not added); inside a layer the most specific matching composite key wins ({@link MatchKey}).
  */
 public final class DisplayOptions {
 
@@ -29,11 +32,11 @@ public final class DisplayOptions {
 
     public final int mask;
     private final List<MatchKey> ignore = new ArrayList<>();
-    private final List<Layer> rename = new ArrayList<>();
-    private final List<Layer> hint = new ArrayList<>();
-    /** The reader's own renames / tips (personal file); a rule with "enforce" skips them */
+    /** The personal renames / tips; a rule that hides fields skips them */
     private final List<Layer> personalRename = new ArrayList<>();
     private final List<Layer> personalHint = new ArrayList<>();
+    /** Pack rules for records without a mark and for bare ids (null = none on this side) */
+    private RuleEval rules;
     /** The recipient has the mod: buttons run client commands (clipboard) */
     public final boolean clientActions;
     public final int summarySeconds;
@@ -41,8 +44,6 @@ public final class DisplayOptions {
     private Map<String, Template> templates = new LinkedHashMap<>();
     /** Templates without the personal ones (records of an enforced rule) */
     private Map<String, Template> packTemplates = new LinkedHashMap<>();
-    /** pack deathMessages ("match key" -> template) */
-    private Map<String, String> deathMessages = new LinkedHashMap<>();
     /** Name of the reader ({player}) */
     public String player = "";
 
@@ -52,6 +53,7 @@ public final class DisplayOptions {
         this.summarySeconds = summarySeconds;
     }
 
+    /** Personal ignore keys */
     public DisplayOptions ignore(Collection<String> keys) {
         for (String s : keys) {
             if (s != null && !s.trim().isEmpty()) ignore.add(MatchKey.parse(s));
@@ -59,18 +61,7 @@ public final class DisplayOptions {
         return this;
     }
 
-    /** Adds a layer of renames with priority over the layers added before */
-    public DisplayOptions renames(Map<String, String> m) {
-        if (m != null && !m.isEmpty()) rename.add(0, new Layer(m));
-        return this;
-    }
-
-    public DisplayOptions hints(Map<String, String> m) {
-        if (m != null && !m.isEmpty()) hint.add(0, new Layer(m));
-        return this;
-    }
-
-    /** The reader's personal renames (highest priority, skipped for records of an enforced rule) */
+    /** Personal renames (highest priority, skipped for records of an enforced rule) */
     public DisplayOptions personalRenames(Map<String, String> m) {
         if (m != null && !m.isEmpty()) personalRename.add(0, new Layer(m));
         return this;
@@ -78,6 +69,12 @@ public final class DisplayOptions {
 
     public DisplayOptions personalHints(Map<String, String> m) {
         if (m != null && !m.isEmpty()) personalHint.add(0, new Layer(m));
+        return this;
+    }
+
+    /** Pack rules used for records without a mark and for ids (null / no rules = none) */
+    public DisplayOptions rules(RuleEval e) {
+        rules = e != null && e.hasRules() ? e : null;
         return this;
     }
 
@@ -100,13 +97,11 @@ public final class DisplayOptions {
     private DisplayOptions copy(int newMask) {
         DisplayOptions o = new DisplayOptions(newMask, clientActions, summarySeconds);
         o.ignore.addAll(ignore);
-        o.rename.addAll(rename);
-        o.hint.addAll(hint);
         o.personalRename.addAll(personalRename);
         o.personalHint.addAll(personalHint);
+        o.rules = rules;
         o.templates.putAll(templates);
         o.packTemplates.putAll(packTemplates);
-        o.deathMessages.putAll(deathMessages);
         o.player = player;
         return o;
     }
@@ -121,11 +116,6 @@ public final class DisplayOptions {
 
     public DisplayOptions templates(Map<String, Template> t) {
         if (t != null) templates.putAll(t);
-        return this;
-    }
-
-    public DisplayOptions deathMessages(Map<String, String> d) {
-        if (d != null) deathMessages.putAll(d);
         return this;
     }
 
@@ -147,30 +137,41 @@ public final class DisplayOptions {
         return t == null || t.lines.isEmpty() ? null : t;
     }
 
-    public Map<String, String> deathMessages() {
-        return deathMessages;
-    }
-
     public boolean on(Flag f) {
         return (mask & f.bit()) != 0;
     }
 
+    private RuleEval.Resolved resolve(MatchKey.Target t) {
+        return rules == null ? null : rules.resolve(t);
+    }
+
+    /** Ignored personally or by a pack rule */
     public boolean ignored(String id) {
-        return MatchKey.any(ignore, MatchKey.Target.id(id));
+        MatchKey.Target t = MatchKey.Target.id(id);
+        if (MatchKey.any(ignore, t)) return true;
+        RuleEval.Resolved r = resolve(t);
+        return r != null && r.ignored();
     }
 
     public boolean ignored(DamageRecord r) {
-        return MatchKey.any(ignore, MatchKey.Target.of(r));
+        MatchKey.Target t = MatchKey.Target.of(r);
+        if (MatchKey.any(ignore, t)) return true;
+        if (r.mark != null) return r.mark.has(RuleMark.IGNORE);
+        RuleEval.Resolved x = resolve(t);
+        return x != null && x.ignored();
     }
 
     public String rename(String id) {
         return rename(MatchKey.Target.id(id));
     }
 
+    /** Personal rename (unless enforced), else the rule name of a record without a mark */
     public String rename(DamageRecord r) {
         MatchKey.Target t = MatchKey.Target.of(r);
         String p = r.mark != null && r.mark.enforced() ? null : lookup(personalRename, t);
-        return p != null ? p : lookup(rename, t);
+        if (p != null || r.mark != null) return p;
+        RuleEval.Resolved x = resolve(t);
+        return x == null ? null : x.name;
     }
 
     /** Personal rename of a record, null = none */
@@ -189,17 +190,23 @@ public final class DisplayOptions {
     public String hint(DamageRecord r) {
         MatchKey.Target t = MatchKey.Target.of(r);
         String p = r.mark != null && r.mark.enforced() ? null : lookup(personalHint, t);
-        return p != null ? p : lookup(hint, t);
+        if (p != null || r.mark != null) return p;
+        RuleEval.Resolved x = resolve(t);
+        return x == null ? null : x.hint;
     }
 
     public String hint(MatchKey.Target t) {
         String p = lookup(personalHint, t);
-        return p != null ? p : lookup(hint, t);
+        if (p != null) return p;
+        RuleEval.Resolved x = resolve(t);
+        return x == null ? null : x.hint;
     }
 
     public String rename(MatchKey.Target t) {
         String p = lookup(personalRename, t);
-        return p != null ? p : lookup(rename, t);
+        if (p != null) return p;
+        RuleEval.Resolved x = resolve(t);
+        return x == null ? null : x.name;
     }
 
     private static String lookup(List<Layer> layers, MatchKey.Target t) {

@@ -21,7 +21,7 @@ public class ZenDamageRecordedEvent {
         return ZenPlayer.of(e.getPlayer());
     }
 
-    /** The registration methods (addHint, addRename, ...) for use inside this function */
+    /** The registration methods (addRule, addTemplate, setSetting, ...) for use inside this function */
     @ZenGetter("api")
     public ZenApi api() {
         return ZenApi.INSTANCE;

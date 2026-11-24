@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * The game registries one side can read: mobs, effects, vanilla damage ids and translations. Implemented per
- * Minecraft version; used on demand only (search, dump, tab completion).
+ * Minecraft version; used on demand only (search, tab completion).
  */
 public interface Registries {
 

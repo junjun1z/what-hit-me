@@ -37,16 +37,19 @@ public class WhatHitMeJS {
         WhatHitMeApi.registerVariable(OWNER, name, description, (p, d) -> ScriptValues.text(fn.apply(nativePlayer(p), d)));
     }
 
-    public void addRename(String key, String name) {
-        WhatHitMeApi.addRename(OWNER, key, name);
+    /** A pack setting: value ("" = keep) and whether players may change it */
+    public void setSetting(String key, String value, boolean locked) {
+        WhatHitMeApi.setSetting(OWNER, key, value, locked);
     }
 
-    public void addHint(String key, String hint) {
-        WhatHitMeApi.addHint(OWNER, key, hint);
+    /** Locks a command, a personal feature or a template output (group: commands, personal, templates) */
+    public void lock(String group, String name) {
+        WhatHitMeApi.lock(OWNER, group, name);
     }
 
-    public void addDeathMessage(String key, String message) {
-        WhatHitMeApi.addDeathMessage(OWNER, key, message);
+    /** Switches a template variable off (renders empty everywhere) */
+    public void disableVariable(String name) {
+        WhatHitMeApi.disableVariable(OWNER, name);
     }
 
     /** lines: an array of lines or one text */

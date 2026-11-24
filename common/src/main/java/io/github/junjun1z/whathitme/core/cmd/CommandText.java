@@ -8,17 +8,31 @@ import io.github.junjun1z.whathitme.core.text.Txt;
 /** Output shared by the client and the server command: help, /whm config, errors. */
 public final class CommandText {
 
-    /** Subcommands of the server command */
-    public static final String[] SERVER_SUBS = {"history", "last", "effects", "stats", "togglechat", "ignore", "rename", "sethint", "config", "search",
-        "inspect", "test", "dump", "reload", "snapshot", "template", "help"};
+    /** Subcommands of the server command (players without the mod, console) */
+    public static final String[] SERVER_SUBS = {"history", "last", "effects", "stats", "togglechat", "ignore", "config", "search", "inspect", "test",
+        "reload", "snapshot", "template", "help"};
     /** Subcommands of the client command */
     public static final String[] CLIENT_SUBS = {"history", "last", "effects", "stats", "togglechat", "ignore", "rename", "sethint", "config", "search",
-        "inspect", "test", "dump", "reload", "snapshot", "template", "pack", "copy", "copyrecap", "server", "help"};
+        "inspect", "test", "reload", "snapshot", "template", "pack", "copy", "copyrecap", "server", "help"};
     /** Server subcommands offered after "/whm server " */
-    public static final String[] SERVER_FORWARD = {"history", "last", "stats", "ignore", "rename", "sethint", "config", "search", "inspect", "test", "dump",
-        "reload", "help"};
+    public static final String[] SERVER_FORWARD = {"history", "last", "stats", "ignore", "config", "search", "inspect", "test", "reload", "help"};
+    /** Subcommands only operators may use (hidden from others in help and completion) */
+    public static final java.util.List<String> OP_ONLY = java.util.Arrays.asList("inspect", "test", "reload");
+    /** Internal subcommands (buttons), never listed in help */
+    private static final java.util.List<String> HIDDEN = java.util.Arrays.asList("copy", "copyrecap", "help");
 
     private CommandText() {}
+
+    /** The subcommands this sender may see: op-only ones only for operators, commands the pack locked for nobody */
+    public static java.util.List<String> visible(String[] subs, boolean op, io.github.junjun1z.whathitme.core.config.PackSettings settings) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String s : subs) {
+            if (!op && OP_ONLY.contains(s)) continue;
+            if (settings != null && settings.commandLocked(s)) continue;
+            out.add(s);
+        }
+        return out;
+    }
 
     /** Thrown to end a command with a red error line */
     public static final class Failure extends RuntimeException {
@@ -39,13 +53,11 @@ public final class CommandText {
         return err(m, "whathitme.error.usage", usage);
     }
 
-    public static void help(Sink out, Msg m, boolean client) {
+    /** /whm help: only the commands this sender may use */
+    public static void help(Sink out, Msg m, boolean client, boolean op, io.github.junjun1z.whathitme.core.config.PackSettings settings) {
         out.send(m.tr(Fmt.GOLD, "whathitme.help.header"));
-        String[] subs = client ? new String[] {"history", "last", "effects", "stats", "togglechat", "ignore", "rename", "sethint", "config", "search", "inspect",
-            "test", "dump", "reload", "snapshot", "template", "pack", "server"} : SERVER_SUBS;
-
-        for (String s : subs) {
-            if (s.equals("help")) continue;
+        for (String s : visible(client ? CLIENT_SUBS : SERVER_SUBS, op, settings)) {
+            if (HIDDEN.contains(s)) continue;
             Txt line = Msg.str(Fmt.YELLOW, "/whm " + s + " ").append(m.tr(Fmt.GRAY, "whathitme.help." + s));
             line.click(Txt.Click.SUGGEST_COMMAND, "/whm " + s + " ");
             out.send(line);

@@ -36,7 +36,7 @@ import io.github.junjun1z.whathitme.core.text.TxtCodec;
  */
 public final class PackEditor implements CoreScreen {
 
-    public static final String[] SERVER_TABS = {"renames", "hints", "rules", "deathmessages", "templates", "triggers", "ignored", "locked", "settings"};
+    public static final String[] SERVER_TABS = {"rules", "templates", "settings"};
     public static final String[] PERSONAL_TABS = {"renames", "hints", "ignored"};
     private static final int M = 4;
     private static final int GAP = 2;
@@ -54,16 +54,10 @@ public final class PackEditor implements CoreScreen {
                 return "hintMap";
             case "rules":
                 return "rules";
-            case "deathmessages":
-                return "deathMessages";
             case "templates":
                 return "templates";
-            case "triggers":
-                return "deathTriggers";
             case "ignored":
                 return "defaultIgnoredDamageIds";
-            case "locked":
-                return "lockedFeatures";
             default:
                 return "";
         }
@@ -109,19 +103,17 @@ public final class PackEditor implements CoreScreen {
                 fill(ifs, o.get("if"));
                 fill(anys, o.get("any"));
                 fill(unlesses, o.get("unless"));
-                name.text = o.containsKey("name") ? PackModel.str(o.get("name")) : "";
-                if (o.containsKey("hint")) {
-                    hint.text = PackModel.str(o.get("hint"));
-                    noTip = hint.text.isEmpty();
-                }
-                for (Object h : o.get("hide") instanceof String ? Collections.singletonList(o.get("hide")) : Json.list(o.get("hide"))) hide.add(PackModel.str(h));
-                if (o.containsKey("enforce")) enforce = Json.bool(o.get("enforce"), false) ? 1 : 2;
-                Object cv = o.containsKey("commands") ? o.get("commands") : o.get("command");
-                if ("deathTriggers".equals(section)) command.text = PackModel.str(o.get("command"));
-                else fill(commands, cv);
-                once = Json.bool(o.get("oncePerPlayer"), false);
-                double cd = Json.num(o.get("cooldownSeconds"), 0);
-                cooldown.text = cd == 0 ? "" : PackModel.str(o.get("cooldownSeconds"));
+                // 2.0 rules: this form edits the "then" branch ("else" is kept as it is; two columns come with the new editor)
+                Map<String, Object> th = Json.obj(o.get("then"));
+                name.text = th.containsKey("name") ? PackModel.str(th.get("name")) : "";
+                hint.text = th.containsKey("hint") ? PackModel.str(th.get("hint")) : "";
+                command.text = th.containsKey("deathMessage") ? PackModel.str(th.get("deathMessage")) : "";
+                for (Object h : th.get("hide") instanceof String ? Collections.singletonList(th.get("hide")) : Json.list(th.get("hide"))) hide.add(PackModel.str(h));
+                Map<String, Object> tr = Json.obj(th.get("triggers"));
+                fill(commands, tr.get("commands"));
+                once = Json.bool(tr.get("oncePerPlayer"), false);
+                double cd = Json.num(tr.get("cooldownSeconds"), 0);
+                cooldown.text = cd == 0 ? "" : PackModel.str(tr.get("cooldownSeconds"));
             } else if (PackModel.isMap(section)) {
                 key.text = e.key;
                 if ("templates".equals(section)) {
@@ -163,23 +155,28 @@ public final class PackEditor implements CoreScreen {
                 putList(o, "if", texts(ifs));
                 putList(o, "any", texts(anys));
                 putList(o, "unless", texts(unlesses));
-                if ("rules".equals(section)) {
-                    put(o, "name", name.text);
-                    if (noTip) o.put("hint", "");
-                    else put(o, "hint", hint.text);
-                    putList(o, "hide", new ArrayList<Object>(hide));
-                    if (enforce == 0) o.remove("enforce");
-                    else o.put("enforce", enforce == 1);
-                    o.remove("command");
-                    putList(o, "commands", texts(commands));
-                } else {
-                    o.put("command", command.text.trim());
-                }
-                if (once) o.put("oncePerPlayer", true);
-                else o.remove("oncePerPlayer");
+                Map<String, Object> th = new LinkedHashMap<>(Json.obj(o.get("then")));
+                put(th, "name", name.text);
+                put(th, "hint", hint.text);
+                put(th, "deathMessage", command.text);
+                List<Object> hl = new ArrayList<Object>(hide);
+                if (noTip && !hl.contains("tip")) hl.add("tip");
+                putList(th, "hide", hl);
+                Map<String, Object> tr = new LinkedHashMap<>(Json.obj(th.get("triggers")));
+                putList(tr, "commands", texts(commands));
+                if (once) tr.put("oncePerPlayer", true);
+                else tr.remove("oncePerPlayer");
                 double cd = Json.num(cooldown.text.trim(), 0);
-                if (cd > 0) o.put("cooldownSeconds", (double) Math.round(cd));
-                else o.remove("cooldownSeconds");
+                if (cd > 0) tr.put("cooldownSeconds", (double) Math.round(cd));
+                else tr.remove("cooldownSeconds");
+                if (tr.containsKey("commands")) th.put("triggers", tr);
+                else th.remove("triggers");
+                for (String k : io.github.junjun1z.whathitme.core.rules.Rule.OLD_KEYS) o.remove(k);
+                o.remove("then");
+                o.remove("else");
+                if (!th.isEmpty()) o.put("then", th);
+                Object els = orig == null ? null : Json.obj(orig.value).get("else");
+                if (els != null) o.put("else", els);
                 put(o, "memo", memo.text);
                 // keep "match" first and the memo last for readable files
                 return o;
@@ -409,7 +406,14 @@ public final class PackEditor implements CoreScreen {
     }
 
     public String[] tabs() {
-        return personal ? PERSONAL_TABS : SERVER_TABS;
+        if (!personal) return SERVER_TABS;
+        // personal features the pack locked are not offered
+        List<String> out = new ArrayList<>();
+        for (String t : PERSONAL_TABS) {
+            String what = "renames".equals(t) ? "renames" : "hints".equals(t) ? "hints" : "ignore";
+            if (!ClientCore.personalLocked(what)) out.add(t);
+        }
+        return out.toArray(new String[0]);
     }
 
     public Cat selectedCat() {
@@ -1783,21 +1787,10 @@ public final class PackEditor implements CoreScreen {
                         }
                         fy += 12;
                     }
-                    fLabel(Fmt.GRAY + tr("whathitme.pack.f.enforce"));
-                    if (fits(Ui.BH)) {
-                        String[] opts = {tr("whathitme.pack.f.enforce.auto"), tr("whathitme.pack.f.enforce.on"), tr("whathitme.pack.f.enforce.off")};
-                        int ex = fx;
-                        int total = ui.width(opts[0]) + ui.width(opts[1]) + ui.width(opts[2]) + 30 + 2 * GAP;
-                        for (int i = 0; i < 3; i++) {
-                            final int v = i;
-                            int bw = total <= fw ? ui.width(opts[i]) + 10 : (fw - 2 * GAP) / 3;
-                            ui.tab("f.enforce:" + i, opts[i], ex, fy, bw, d.enforce == i, () -> {
-                                if (!ro) d.enforce = v;
-                            });
-                            ex += bw + GAP;
-                        }
-                    }
-                    fy += Ui.BH + 3;
+                    // 2.0: death message of the "then" branch
+                    fLabel(Fmt.GRAY + tr("whathitme.pack.f.deathmessage"));
+                    fField("f.dm", d.command, true, ro, null, null, null);
+                    fProblem(varProblem(d.command.text));
                     fLabel(Fmt.GRAY + tr("whathitme.pack.f.commands"));
                     for (int i = 0; i < d.commands.size(); i++) {
                         TextField f = d.commands.get(i);

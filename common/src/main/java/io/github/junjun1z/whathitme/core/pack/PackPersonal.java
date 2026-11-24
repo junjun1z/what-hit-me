@@ -75,12 +75,18 @@ public final class PackPersonal implements PackBackend {
         return root;
     }
 
+    /** Personal lock names of the three lists */
+    private static final String[] LOCKS = {"renames", "hints", "ignore"};
+
+    /** Lists the pack locked keep their stored lines */
     private static void store(Map<String, Object> root) {
         for (int i = 0; i < 2; i++) {
+            if (ClientCore.personalLocked(LOCKS[i])) continue;
             List<String> lines = new ArrayList<>();
             for (Map.Entry<String, Object> e : Json.obj(root.get(SECTIONS[i])).entrySet()) lines.add(e.getKey() + " = " + Json.str(e.getValue(), ""));
             WhmConfig.client.setList(LISTS[i], lines);
         }
+        if (ClientCore.personalLocked(LOCKS[2])) return;
         List<String> ign = new ArrayList<>();
         for (Object o : Json.list(root.get(SECTIONS[2]))) ign.add(Json.str(o, ""));
         WhmConfig.client.setList(LISTS[2], ign);

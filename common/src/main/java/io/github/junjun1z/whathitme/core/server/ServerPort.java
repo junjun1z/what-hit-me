@@ -16,7 +16,7 @@ public interface ServerPort {
 
     List<String> onlinePlayerNames();
 
-    /** Server directory (whathitme_dump.csv goes there) */
+    /** Server directory */
     File gameDir();
 
     Registries registries();

@@ -25,6 +25,8 @@ public final class RuleMark {
     public static final int HINT = 1 << 2;
     /** Script variables / badges / summary lines follow on the wire */
     public static final int EXTRA = 1 << 3;
+    /** 2.0: a rule ignores (mutes) this record for the reader */
+    public static final int IGNORE = 1 << 4;
 
     // hidden fields
     public static final int H_DAMAGE_ID = 1 << 8;
@@ -96,7 +98,7 @@ public final class RuleMark {
     public static RuleMark combine(RuleMark rule, RuleMark base) {
         if (base == null) return rule;
         if (rule == null) return base;
-        int b = rule.bits | (base.bits & (HIDE_MASK | ENFORCE));
+        int b = rule.bits | (base.bits & (HIDE_MASK | ENFORCE | IGNORE));
         String n = rule.has(NAME) ? rule.name : base.has(NAME) ? base.name : "";
         if (base.has(NAME)) b |= NAME;
         String h = rule.has(HINT) ? rule.hint : base.has(HINT) ? base.hint : "";

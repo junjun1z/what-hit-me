@@ -764,6 +764,7 @@ public final class RecapFormatter {
         if (e.type == Entry.DAMAGE) {
             String ren = o.rename(e.id);
             if (ren != null) return custom(ren);
+            if ((e.flags & Entry.RULE_NAME) != 0) return custom(e.name);
             if (e.id.startsWith("mob:")) return m.name(e.nameKey, e.name);
             return typeName(e.name);
         }
@@ -824,7 +825,7 @@ public final class RecapFormatter {
             if (e.type == Entry.DAMAGE && e.count > 0) c.append(" ").append(m.tr(Fmt.GRAY, "whathitme.search.seen", e.count));
             else if (e.type == Entry.DAMAGE && "scanned".equals(e.extra)) c.append(" ").append(m.tr(Fmt.DARK_GRAY, "whathitme.search.scanned"));
             if (e.type == Entry.DAMAGE && o.on(Flag.ACTION_BUTTONS)) {
-                if (o.ignored(e.id)) c.append(" ").append(m.tr(Fmt.DARK_GRAY, "whathitme.search.muted"));
+                if (o.ignored(e.id) || (e.flags & Entry.RULE_IGNORED) != 0) c.append(" ").append(m.tr(Fmt.DARK_GRAY, "whathitme.search.muted"));
                 c.append(" ").append(copyIdButton(e.id)).append(" ").append(muteButton(e.id));
             } else {
                 c.click(Txt.Click.SUGGEST_COMMAND, e.id);

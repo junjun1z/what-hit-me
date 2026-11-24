@@ -18,8 +18,8 @@ import io.github.junjun1z.whathitme.core.text.Template;
 
 /**
  * Where templates come from: the personal file config/whathitme/whathitme-client-templates.json (client) &gt; the pack
- * folder's "templates" sections &gt; the built-in output. lockedFeatures "templates" or "templates.&lt;output&gt;" ignore
- * the personal template.
+ * folder's "templates" sections &gt; the built-in output. The pack locks ("locks": {"templates": [...], "personal":
+ * ["templates"]}) ignore the personal template.
  */
 public final class Templates {
 
@@ -153,7 +153,7 @@ public final class Templates {
     /** Sample of the pack folder (every example commented out) */
     public static String packSample() {
         return "{\n" + HELP
-            + "  // Players can override these in " + PERSONAL_FILE + " unless lockedFeatures contains \"templates\" or \"templates.<output>\".\n"
+            + "  // Players can override these in " + PERSONAL_FILE + " unless the pack locks them (\"locks\": { \"templates\": [\"hover\"] }).\n"
             + "  // Remove the // in front of the lines of a template to use it.\n"
             + "  \"templates\": {\n" + examples("    ") + "  }\n}\n";
     }
@@ -221,21 +221,12 @@ public final class Templates {
         return new File(Platform.whmConfigDir(), "pack/templates/" + output + ".json");
     }
 
-    /** Writes config/whathitme/pack/templates/&lt;output&gt;.json (deathmessages: "match = template" lines) */
+    /** Writes config/whathitme/pack/templates/&lt;output&gt;.json */
     public static void savePack(String output, List<String> lines) throws IOException {
         Map<String, Object> root = new LinkedHashMap<>();
-        if (Template.DEATH.equals(output)) {
-            Map<String, Object> dm = new LinkedHashMap<>();
-            for (String l : lines) {
-                int eq = l.indexOf('=');
-                if (eq > 0) dm.put(l.substring(0, eq).trim(), l.substring(eq + 1).trim());
-            }
-            root.put("deathMessages", dm);
-        } else {
-            Map<String, Object> t = new LinkedHashMap<>();
-            t.put(output, new ArrayList<>(lines));
-            root.put("templates", t);
-        }
+        Map<String, Object> t = new LinkedHashMap<>();
+        t.put(output, new ArrayList<>(lines));
+        root.put("templates", t);
         write(packFile(output), "// Written by the What Hit Me? template editor.\n" + Json.write(root));
     }
 

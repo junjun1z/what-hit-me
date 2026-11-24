@@ -1,10 +1,8 @@
 package io.github.junjun1z.whathitme.core.server;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -23,7 +21,6 @@ import io.github.junjun1z.whathitme.core.data.CatalogCache;
 import io.github.junjun1z.whathitme.core.data.Context;
 import io.github.junjun1z.whathitme.core.data.DamageRecord;
 import io.github.junjun1z.whathitme.core.data.DamageTracker;
-import io.github.junjun1z.whathitme.core.data.DumpWriter;
 import io.github.junjun1z.whathitme.core.data.Entry;
 import io.github.junjun1z.whathitme.core.data.Gear;
 import io.github.junjun1z.whathitme.core.data.HitFacts;
@@ -342,11 +339,10 @@ public final class ServerCore {
     }
 
 
-    /** The pack's death message template for a killing blow, null = vanilla message */
+    /** The pack's death message template for a killing blow (rules without conditions), null = vanilla message */
     public static String deathMessageTemplate(DamageRecord killing) {
-        Map<String, String> dm = WhmConfig.pack.deathMessages;
-        if (dm.isEmpty() || killing == null) return null;
-        return DeathMessages.find(dm, killing);
+        if (killing == null || WhmConfig.pack.rules.isEmpty()) return null;
+        return RuleEval.of(null).resolve(killing).deathMessage;
     }
 
     private static RecapFormatter english() {
@@ -363,7 +359,7 @@ public final class ServerCore {
         if (srv == null || srv.replacesDeathMessages()) return;
         RuleEval e = RuleEval.of(p);
         DamageRecord ruled = e.apply(killing);
-        String choice = DeathMessages.choose(WhmConfig.pack.deathMessages, killing, ruled);
+        String choice = DeathMessages.choose(e, killing, ruled);
         if (choice == null) return;
         Txt msg = DeathMessages.render(english(), choice, ruled, p.name(), s.deathMessage);
         Platform.log.info("[What Hit Me?] Death message: " + Fmt.strip(msg.toPlain(Msg.ENGLISH_LANG)));
@@ -373,7 +369,6 @@ public final class ServerCore {
         Snapshot k = prepare(new Snapshot(Snapshot.DEATH, s.time, one, 0, s.deathMessage), e).withDeathMessage(s.deathMessage);
         String who = p.name() + "\n" + choice;
         for (UUID id : tracker().modded()) {
-            if (tracker().protocol(id) < 3) continue;
             PlayerHandle t = srv.player(id);
             if (t != null) Safe.run("death message packet", () -> deliver(t, new Packets.Recap(Packets.Recap.DEATH_MESSAGE, who, 0, 0, k, 3)));
         }
@@ -386,15 +381,16 @@ public final class ServerCore {
     public static Txt customDeathMessage(PlayerHandle p, Supplier<HitFacts> facts) {
         return Safe.get("custom death message", () -> {
             PackConfig pack = WhmConfig.pack;
-            if (pack.deathMessages.isEmpty() && pack.rules.isEmpty()) return null;
+            if (pack.rules.isEmpty()) return null;
             PlayerHistory h = tracker().get(p.uuid());
             long now = System.currentTimeMillis();
             DamageRecord last = h.lastDamage();
             DamageRecord k;
             if (last != null && now - last.time <= 1500 && !last.has(DamageRecord.KILLING)) k = last.withFlags(DamageRecord.KILLING);
             else k = facts(facts).build(now, -1f, 0f, 0f, DamageRecord.KILLING, 0f, p.maxHealth(), Safe.get("dimension", p::dimension, ""), "");
-            DamageRecord ruled = RuleEval.of(p).apply(k);
-            String choice = DeathMessages.choose(pack.deathMessages, k, ruled);
+            RuleEval e = RuleEval.of(p);
+            DamageRecord ruled = e.apply(k);
+            String choice = DeathMessages.choose(e, k, ruled);
             if (choice == null) return null;
             ServerPort srv = port;
             return DeathMessages.render(english(), choice, ruled, p.name(), "", srv != null && srv.translationFallback());
@@ -408,7 +404,7 @@ public final class ServerCore {
         DamageRecord k = raw == null ? null : e.apply(raw);
         String json = "";
         if (k != null && k.hidden(RuleMark.H_DEATH_MESSAGE) && !s.deathMessage.isEmpty()) {
-            String choice = DeathMessages.choose(WhmConfig.pack.deathMessages, raw, k);
+            String choice = DeathMessages.choose(e, raw, k);
             Txt t = DeathMessages.render(english(), choice, k, victim, s.deathMessage);
             json = DeathMessages.literalJson(Fmt.strip(t.toPlain(Msg.ENGLISH_LANG)));
         }
@@ -461,16 +457,12 @@ public final class ServerCore {
     private static void runTriggers(PlayerHandle p, DamageRecord k, Stats st, long now) {
         ServerPort srv = port;
         if (srv == null) return;
-        RuleEval e = RuleEval.of(p);
-        List<PackConfig.DeathTrigger> trig = TestPreview.matching(WhmConfig.pack, k, e);
-        Rule r = e.find(k);
-        if (trig.isEmpty() && (r == null || r.commands.isEmpty())) return;
+        RuleEval.Resolved res = RuleEval.of(p).resolve(k);
+        Rule.Triggers t = res.triggers;
+        if (t == null) return;
         // {script:<name>} in the commands
         DamageRecord kv = Scripts.withVars(p, k);
-        for (PackConfig.DeathTrigger t : trig) {
-            runCommands(srv, p, kv, st, now, t.id(), Collections.singletonList(t.command), t.oncePerPlayer, t.cooldownSeconds);
-        }
-        if (r != null && !r.commands.isEmpty()) runCommands(srv, p, kv, st, now, r.id(), r.commands, r.oncePerPlayer, r.cooldownSeconds);
+        runCommands(srv, p, kv, st, now, res.triggerId(), t.commands, t.oncePerPlayer, t.cooldownSeconds);
     }
 
     private static void runCommands(ServerPort srv, PlayerHandle p, DamageRecord k, Stats st, long now, String id, List<String> commands, boolean once,
@@ -595,7 +587,46 @@ public final class ServerCore {
             for (String w : ruleWarnings(p)) Platform.log.warn("What Hit Me? " + w, null);
             String dm = deathMessageWarning(p);
             if (dm != null) Platform.log.warn("What Hit Me? " + dm, null);
+            io.github.junjun1z.whathitme.core.config.PackLegacy.warnLog(WhmConfig.pack.legacy);
         });
+    }
+
+    /** Seconds after a join before operators get the 1.3 pack notice (the client said hello by then) */
+    static final int LEGACY_NOTICE_SECONDS = 3;
+
+    /** Operators get a chat warning a moment after joining while pack files have 1.3 entries */
+    private static void legacyNoticeLater(PlayerHandle p) {
+        ServerPort srv = port;
+        if (srv == null || WhmConfig.pack.legacy.isEmpty() || !p.isAdmin()) return;
+        final UUID id = p.uuid();
+        timer().schedule(new java.util.TimerTask() {
+            @Override
+            public void run() {
+                if (port != srv) return;
+                Safe.get("schedule", () -> srv.schedule(() -> Safe.run("1.3 pack notice", () -> legacyNotice(srv, id))), false);
+            }
+        }, LEGACY_NOTICE_SECONDS * 1000L);
+    }
+
+    private static void legacyNotice(ServerPort srv, UUID id) {
+        List<io.github.junjun1z.whathitme.core.config.PackLegacy.Finding> list = WhmConfig.pack.legacy;
+        PlayerHandle p = port == srv ? srv.player(id) : null;
+        if (p == null || list.isEmpty() || !p.isAdmin()) return;
+        if (tracker().isModded(id)) {
+            // translated on the client; the editor shows the files
+            p.send(new Packets.Message(true, "whathitme.legacy.modded", String.valueOf(list.size())));
+            for (io.github.junjun1z.whathitme.core.config.PackLegacy.Finding f : list) p.chat(Msg.str(Fmt.GOLD, " " + f));
+            return;
+        }
+        Msg m = Msg.of(false);
+        p.chat(m.tr(Fmt.RED, "whathitme.legacy.chat", list.size()));
+        for (io.github.junjun1z.whathitme.core.config.PackLegacy.Finding f : list) p.chat(Msg.str(Fmt.GOLD, " " + f));
+        p.chat(m.tr(Fmt.GRAY, "whathitme.legacy.hint"));
+    }
+
+    private static synchronized java.util.Timer timer() {
+        if (helloTimer == null) helloTimer = new java.util.Timer("What Hit Me? hello check", true);
+        return helloTimer;
     }
 
     /** Problems of the rules / death trigger conditions and of requireClientMod on this server */
@@ -610,11 +641,13 @@ public final class ServerCore {
         return out;
     }
 
-    /** Do the pack rules / deathMessages change death messages? */
+    /** Do the pack rules change death messages (a death message or a hidden one)? */
     private static boolean changesDeathMessages() {
-        PackConfig pack = WhmConfig.pack;
-        if (!pack.deathMessages.isEmpty()) return true;
-        for (Rule r : pack.rules) if ((r.hide & RuleMark.H_DEATH_MESSAGE) != 0) return true;
+        for (Rule r : WhmConfig.pack.rules) {
+            for (Rule.Branch b : new Rule.Branch[] {r.then, r.otherwise}) {
+                if (b.deathMessage != null || (b.hide & RuleMark.H_DEATH_MESSAGE) != 0) return true;
+            }
+        }
         return false;
     }
 
@@ -645,6 +678,7 @@ public final class ServerCore {
      * a client that did not say hello within a few seconds is disconnected. One timer task per join, nothing per tick.
      */
     public static void onLogin(PlayerHandle p) {
+        Safe.run("1.3 pack notice", () -> legacyNoticeLater(p));
         Safe.run("login", () -> {
             ServerPort srv = port;
             if (srv == null || !WhmConfig.common.requireClientMod || !srv.canRequireClientMod()) return;
@@ -735,21 +769,42 @@ public final class ServerCore {
         }
     }
 
-    /** Search / dump entries the player may see: entries whose rule hides the damage id (or the attacker of a mob) are left out */
+    /**
+     * Search entries the player may see: entries whose rule hides the damage id (or the attacker of a mob) are left out;
+     * damage entries carry the rule name ({@link Entry#RULE_NAME}) and the rule ignore ({@link Entry#RULE_IGNORED})
+     */
     static List<Entry> visibleEntries(List<Entry> all, RuleEval e) {
         if (!e.hasRules()) return all;
         List<Entry> out = new ArrayList<>(all.size());
         for (Entry x : all) {
-            Rule r = null;
-            if (x.type == Entry.DAMAGE) r = e.find(MatchKey.Target.id(x.id));
-            else if (x.type == Entry.MOB) r = e.find(new MatchKey.Target("mob:" + x.id, x.id, "", ""));
-            if (r != null && ((r.hide & RuleMark.H_DAMAGE_ID) != 0 || (x.type == Entry.MOB && (r.hide & RuleMark.H_ATTACKER) != 0))) continue;
-            if (r != null && (r.hide & RuleMark.H_MOD) != 0) {
-                x = new Entry(x.type, x.id, x.name, x.nameKey, "", "", x.flags, x.count, x.amplifier, x.duration, x.milk, x.extra);
+            RuleEval.Resolved r = null;
+            if (x.type == Entry.DAMAGE) r = e.resolve(MatchKey.Target.id(x.id));
+            else if (x.type == Entry.MOB) r = e.resolve(new MatchKey.Target("mob:" + x.id, x.id, "", ""));
+            int hide = r == null ? 0 : r.hide;
+            if ((hide & RuleMark.H_DAMAGE_ID) != 0 || (x.type == Entry.MOB && (hide & RuleMark.H_ATTACKER) != 0)) continue;
+            boolean noMod = (hide & RuleMark.H_MOD) != 0;
+            String name = x.name;
+            int flags = x.flags;
+            if (x.type == Entry.DAMAGE && r != null && r.name != null) {
+                name = r.name;
+                flags |= Entry.RULE_NAME;
+            }
+            if (x.type == Entry.DAMAGE && r != null && r.ignored()) flags |= Entry.RULE_IGNORED;
+            if (noMod || flags != x.flags) {
+                x = new Entry(x.type, x.id, name, x.nameKey, noMod ? "" : x.modId, noMod ? "" : x.modName, flags, x.count, x.amplifier, x.duration, x.milk, x.extra);
             }
             out.add(x);
         }
         return out;
+    }
+
+    /** A player command the pack locked: nobody may use it (operators too) */
+    public static boolean commandLocked(String sub) {
+        return WhmConfig.pack.settings.commandLocked(sub);
+    }
+
+    private static void requireUnlocked(String sub, Msg m) {
+        if (commandLocked(sub)) throw CommandText.err(m, "whathitme.command.locked", sub);
     }
 
     /** A packet from a client (call on the server thread) */
@@ -757,8 +812,14 @@ public final class ServerCore {
         Safe.run("server packet", () -> {
             if (pkt instanceof Packets.Hello) {
                 int proto = ((Packets.Hello) pkt).protocol;
+                if (proto < Packets.PROTOCOL) {
+                    // an older What Hit Me? (1.3 and before): treated like a client without the mod
+                    Platform.log.info("[What Hit Me?] " + p.name() + " has an older What Hit Me? (protocol " + proto + "): treated as a client without the mod");
+                    return;
+                }
                 tracker().setModded(p.uuid(), proto);
                 sendInfo(p, proto);
+
             } else if (pkt instanceof Packets.Request) {
                 handle(p, (Packets.Request) pkt);
             }
@@ -769,48 +830,23 @@ public final class ServerCore {
         return info(1);
     }
 
-    /** Server info for a client of the given protocol; features the server switched off are left out */
+    /**
+     * Server info for a 2.0 client: display limits, pack templates, script variables and the pack settings / locks. Names,
+     * tips, death messages and ignores are not sent: the server applies the rules to every record it sends.
+     */
     public static Packets.ServerInfo info(int protocol) {
         WhmConfig.Common c = WhmConfig.common;
         PackConfig pack = WhmConfig.pack;
         Packets.ServerInfo i = new Packets.ServerInfo();
         i.mask = c.mask;
         i.summarySeconds = c.summarySeconds;
-        i.ignored = new ArrayList<>(c.ignoredDamageIds);
-        for (String s : pack.ignored) if (!i.ignored.contains(s)) i.ignored.add(s);
-        boolean custom = (c.mask & Flag.CUSTOM_HINTS.bit()) != 0;
-        if (protocol >= 2) {
-            i.extended = true;
-            i.locked = new ArrayList<>(pack.locked);
-            put(i.renames, c.renameMap);
-            put(i.packRenames, pack.renameMap);
-            if (protocol >= 3) {
-                i.v3 = true;
-                for (Map.Entry<String, io.github.junjun1z.whathitme.core.text.Template> e : pack.templates.entrySet()) {
-                    i.templates.add(e.getKey() + "\n" + String.join("\n", e.getValue().lines));
-                }
-                put(i.deathMessages, pack.deathMessages);
-                for (ScriptRegistry.Fn<?> f : ScriptRegistry.variables()) i.scriptVars.add(f.name + "\n" + f.description);
-            }
-            if (custom) {
-                put(i.hints, c.hintMap);
-                put(i.packHints, pack.hintMap);
-            }
-        } else {
-            Map<String, String> r = new LinkedHashMap<>(pack.renameMap);
-            r.putAll(c.renameMap);
-            put(i.renames, r);
-            if (custom) {
-                Map<String, String> h = new LinkedHashMap<>(pack.hintMap);
-                h.putAll(c.hintMap);
-                put(i.hints, h);
-            }
+        i.protocol = Packets.PROTOCOL;
+        for (Map.Entry<String, io.github.junjun1z.whathitme.core.text.Template> e : pack.templates.entrySet()) {
+            i.templates.add(e.getKey() + "\n" + String.join("\n", e.getValue().lines));
         }
+        for (ScriptRegistry.Fn<?> f : ScriptRegistry.variables()) i.scriptVars.add(f.name + "\n" + f.description);
+        i.settings = io.github.junjun1z.whathitme.core.data.Json.write(pack.settings.toJson());
         return i;
-    }
-
-    private static void put(List<String> out, Map<String, String> m) {
-        for (Map.Entry<String, String> e : m.entrySet()) out.add(e.getKey() + " = " + e.getValue());
     }
 
     /** After a reload / config change: tell every client with the mod */
@@ -823,33 +859,22 @@ public final class ServerCore {
         }
     }
 
-    /** Protocol 3+ gets every list entry in parts; older clients one packet with the first 1000 entries per list */
+    /** The info in parts (2.0 clients only) */
     static void sendInfo(PlayerHandle p, int protocol) {
+        if (protocol < Packets.PROTOCOL) return;
         Packets.ServerInfo i = info(protocol);
-        if (protocol < 3) {
-            p.send(i);
-            return;
-        }
         byte[] all = i.full();
         // too large: the client keeps its previous lists (listWarnings reports it)
         if (all.length > Packets.InfoPart.MAX_TOTAL) return;
         for (Packets.Packet part : Packets.InfoPart.cut(all, false)) p.send(part);
     }
 
-    /** Lists over the limit of clients before 1.3, and an info too large to send (English, for /whm reload and the log) */
+    /** An info too large to send (English, for /whm reload and the log) */
     public static List<String> listWarnings() {
         List<String> out = new ArrayList<>();
-        Packets.ServerInfo i = info(2);
-        int limit = Packets.ServerInfo.OLD_LIST_LIMIT;
-        String[] names = {"ignoredDamageIds + pack ignored", "renameMap (config)", "hintMap (config)", "lockedFeatures", "pack renameMap", "pack hintMap"};
-        int[] sizes = {i.ignored.size(), WhmConfig.common.renameMap.size(), WhmConfig.common.hintMap.size(), i.locked.size(), WhmConfig.pack.renameMap.size(), WhmConfig.pack.hintMap.size()};
-        for (int k = 0; k < names.length; k++) {
-            if (sizes[k] > limit) out.add(names[k] + " has " + sizes[k] + " entries: What Hit Me? 1.2 and older clients only get the first " + limit
-                + " (1.3 clients get all). Wildcards can merge keys, e.g. *@twilightforest:lich, @twilightforest:*, *acid*");
-        }
-        int bytes = info(3).full().length;
-        if (bytes > Packets.InfoPart.MAX_TOTAL) out.add("the names, tips and templates take " + (bytes / 1024 / 1024) + " MiB, more than clients accept ("
-            + (Packets.InfoPart.MAX_TOTAL / 1024 / 1024) + " MiB): modded clients keep the previous lists");
+        int bytes = info(Packets.PROTOCOL).full().length;
+        if (bytes > Packets.InfoPart.MAX_TOTAL) out.add("the templates and settings take " + (bytes / 1024 / 1024) + " MiB, more than clients accept ("
+            + (Packets.InfoPart.MAX_TOTAL / 1024 / 1024) + " MiB): modded clients keep the previous ones");
         return out;
     }
 
@@ -858,6 +883,12 @@ public final class ServerCore {
         if (srv == null) return;
         PlayerHistory h = tracker().get(p.uuid());
         long now = System.currentTimeMillis();
+        String cmd = r.kind == Packets.Request.HISTORY ? "history" : r.kind == Packets.Request.LAST ? "last" : r.kind == Packets.Request.SNAPSHOT ? "snapshot"
+            : r.kind == Packets.Request.EFFECTS ? "effects" : r.kind == Packets.Request.SEARCH ? "search" : null;
+        if (cmd != null && commandLocked(cmd)) {
+            p.send(new Packets.Message(true, "whathitme.command.locked", cmd));
+            return;
+        }
         switch (r.kind) {
             case Packets.Request.HISTORY:
                 send(p, p, Packets.Recap.HISTORY, "", 0, h.snapshots().size(), new Snapshot(Snapshot.HISTORY, now, h.records(), -1, ""));
@@ -898,19 +929,7 @@ public final class ServerCore {
                 deliver(p, new Packets.Entries(Packets.Entries.SEARCH, r.arg, all.size(), part));
                 break;
             }
-            case Packets.Request.DUMP: {
-                if (!p.isAdmin()) {
-                    p.send(new Packets.Message(true, "whathitme.error.noperm"));
-                    break;
-                }
-                List<Entry> all = visibleEntries(SearchEngine.all(tracker().catalog, srv.registries()), RuleEval.of(p));
-                List<Entry> damage = new ArrayList<>();
-                for (Entry e : all) if (e.type == Entry.DAMAGE) damage.add(e);
-                // protocol 3 gets the whole list in parts; read limit 100000
-                int cap = tracker().protocol(p.uuid()) >= 3 ? 100000 : 4000;
-                deliver(p, new Packets.Entries(Packets.Entries.DUMP, "", damage.size(), damage.size() > cap ? new ArrayList<>(damage.subList(0, cap)) : damage));
-                break;
-            }
+
             case Packets.Request.COMMAND: {
                 final PlayerHandle who = p;
                 execute(new CommandSource() {
@@ -950,6 +969,7 @@ public final class ServerCore {
                 for (String e : WhmConfig.pack.errors) say.accept(true, new String[] {"whathitme.reload.warning", e});
                 for (String w : WhmConfig.pack.warnings) say.accept(true, new String[] {"whathitme.reload.warning", w});
                 for (String w : ruleWarnings(srv)) say.accept(true, new String[] {"whathitme.reload.warning", w});
+                for (io.github.junjun1z.whathitme.core.config.PackLegacy.Finding lf : WhmConfig.pack.legacy) say.accept(true, new String[] {"whathitme.reload.legacy", lf.toString()});
                 if (deathMessageWarning(srv) != null) say.accept(true, new String[] {"whathitme.reload.dmwarning", platform(srv)});
                 for (String l : ScriptRegistry.summary()) say.accept(false, new String[] {"whathitme.reload.scripts", l});
 
@@ -969,15 +989,21 @@ public final class ServerCore {
         for (String w : ruleWarnings(srv)) Platform.log.warn("What Hit Me? " + w, null);
         String dm = deathMessageWarning(srv);
         if (dm != null) Platform.log.warn("What Hit Me? " + dm, null);
+        io.github.junjun1z.whathitme.core.config.PackLegacy.warnLog(WhmConfig.pack.legacy);
     }
 
-    /** Display options for chat the server itself sends (players without the mod, console) */
+    /**
+     * Display options for chat the server itself sends (players without the mod, console): the pack rules of that player
+     * for ids and unmarked records, the personal ignore list unless the pack locks it
+     */
     public static DisplayOptions options(PlayerHandle p, boolean clientActions) {
         WhmConfig.Common c = WhmConfig.common;
         PackConfig pack = WhmConfig.pack;
-        DisplayOptions o = new DisplayOptions(c.mask, clientActions, c.summarySeconds).ignore(c.ignoredDamageIds).ignore(pack.ignored)
-            .renames(pack.renameMap).renames(c.renameMap).hints(pack.hintMap).hints(c.hintMap).templates(pack.templates).packTemplates(pack.templates).deathMessages(pack.deathMessages);
-        if (p != null) o.ignore(p.personalIgnored()).player(Safe.get("player name", p::name, ""));
+        DisplayOptions o = new DisplayOptions(c.mask, clientActions, c.summarySeconds).rules(RuleEval.of(p)).templates(pack.templates).packTemplates(pack.templates);
+        if (p != null) {
+            if (!pack.settings.personalLocked("ignore")) o.ignore(Safe.get("personal ignore", p::personalIgnored, Collections.<String>emptyList()));
+            o.player(Safe.get("player name", p::name, ""));
+        }
         return o;
     }
 
@@ -1018,9 +1044,9 @@ public final class ServerCore {
         PlayerHandle player = sender.player();
         RecapFormatter f = new RecapFormatter(m, options(player, m.localized));
         String sub = args.length == 0 ? "history" : args[0].toLowerCase(Locale.ROOT);
-        String rest = args.length > 2 ? Completion.join(args, 2) : "";
         long now = System.currentTimeMillis();
         WhmConfig.Common c = WhmConfig.common;
+        requireUnlocked(sub, m);
         switch (sub) {
             case "history": {
                 if (player == null) throw CommandText.err(m, "whathitme.error.player");
@@ -1063,28 +1089,12 @@ public final class ServerCore {
                 break;
             }
             case "ignore": {
+                // personal ignore list of a player without the mod (pack-wide ignores are rules)
+                if (player == null) throw CommandText.err(m, "whathitme.error.player");
+                if (WhmConfig.pack.settings.personalLocked("ignore")) throw CommandText.err(m, "whathitme.personal.locked");
                 if (args.length < 2) throw CommandText.usage(m, "/whm ignore <damage_id>");
-                boolean ign;
-                if (sender.isAdmin()) {
-                    ign = c.toggleIgnore(args[1]);
-                    broadcastInfo();
-                } else if (player != null) {
-                    ign = player.togglePersonalIgnore(args[1]);
-                } else {
-                    throw CommandText.err(m, "whathitme.error.noperm");
-                }
+                boolean ign = player.togglePersonalIgnore(args[1]);
                 sender.send(m.tr(Fmt.YELLOW, ign ? "whathitme.ignore.added" : "whathitme.ignore.removed", args[1]));
-                break;
-            }
-            case "rename":
-            case "sethint": {
-                requireAdmin(sender, m);
-                if (args.length < 2) throw CommandText.usage(m, "/whm " + sub + " <damage_id> <text...>");
-                boolean rn = sub.equals("rename");
-                c.putMapEntry(rn ? "renameMap" : "hintMap", args[1], rest);
-                broadcastInfo();
-                if (rest.isEmpty()) sender.send(m.tr(Fmt.YELLOW, rn ? "whathitme.rename.cleared" : "whathitme.sethint.cleared", args[1]));
-                else sender.send(m.tr(Fmt.YELLOW, rn ? "whathitme.rename.set" : "whathitme.sethint.set", args[1], rest.replace('&', '§')));
                 break;
             }
             case "config": {
@@ -1133,22 +1143,7 @@ public final class ServerCore {
                 sender.send(TestPreview.lines(m, f, ta, WhmConfig.pack, name, pos, dim, max, e));
                 break;
             }
-            case "dump": {
-                requireAdmin(sender, m);
-                if (srv == null) break;
-                File file = new File(WhmConfig.cacheDir(), "whathitme_dump.csv");
-                try {
-                    List<Entry> all = SearchEngine.all(tracker().catalog, srv.registries());
-                    int n = DumpWriter.write(file, all, c);
-                    sender.send(m.tr(Fmt.GREEN, "whathitme.dump.done", n, file.getAbsolutePath()));
-                    File tpl = new File(Platform.whmConfigDir(), "hint_template.cfg");
-                    int ids = DumpWriter.writeTemplate(tpl, all, CatalogCache.view(srv.registries()));
-                    sender.send(m.tr(Fmt.GREEN, "whathitme.dump.template", ids, tpl.getAbsolutePath()));
-                } catch (Exception e) {
-                    throw CommandText.err(m, "whathitme.dump.failed", String.valueOf(e.getMessage()));
-                }
-                break;
-            }
+
             case "reload": {
                 requireAdmin(sender, m);
                 if (srv != null) reload(srv);
@@ -1158,6 +1153,7 @@ public final class ServerCore {
                 for (String e : WhmConfig.pack.errors) sender.send(Msg.str(Fmt.RED, e));
                 for (String w : WhmConfig.pack.warnings) sender.send(m.tr(Fmt.GOLD, "whathitme.reload.warning", w));
                 for (String w : ruleWarnings(srv)) sender.send(m.tr(Fmt.GOLD, "whathitme.reload.warning", w));
+                for (io.github.junjun1z.whathitme.core.config.PackLegacy.Finding lf : WhmConfig.pack.legacy) sender.send(m.tr(Fmt.RED, "whathitme.reload.legacy", lf.toString()));
                 if (deathMessageWarning(srv) != null) sender.send(m.tr(Fmt.GOLD, "whathitme.reload.dmwarning", platform(srv)));
                 for (String l : ScriptRegistry.summary()) sender.send(m.tr(Fmt.GRAY, "whathitme.reload.scripts", l));
                 break;
@@ -1170,11 +1166,11 @@ public final class ServerCore {
                 break;
             }
             case "help":
-                CommandText.help(sender, m, false);
+                CommandText.help(sender, m, false, sender.isAdmin(), WhmConfig.pack.settings);
                 break;
             default:
                 sender.send(m.tr(Fmt.RED, "whathitme.error.unknown", sub));
-                CommandText.help(sender, m, false);
+                CommandText.help(sender, m, false, sender.isAdmin(), WhmConfig.pack.settings);
         }
     }
 
@@ -1190,18 +1186,19 @@ public final class ServerCore {
 
     private static List<String> completeImpl(CommandSource sender, String[] args) {
         if (modded(sender)) return Collections.emptyList(); // the client command completes itself
-        if (args.length <= 1) return Completion.matching(args, CommandText.SERVER_SUBS);
+        List<String> subs = CommandText.visible(CommandText.SERVER_SUBS, sender.isAdmin(), WhmConfig.pack.settings);
+        if (args.length <= 1) return Completion.matching(args, subs);
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if (!subs.contains(sub)) return Collections.emptyList();
         ServerPort srv = port;
         if (args.length == 2) {
             switch (sub) {
                 case "ignore":
-                case "rename":
-                case "sethint":
                 case "test": {
                     List<String> ids = new ArrayList<>(tracker().catalog.ids());
                     if (sub.equals("test") && srv != null) for (Entry e : CatalogCache.view(srv.registries()).damageTypeEntries()) ids.add(e.id);
-                    ids.addAll(WhmConfig.common.ignoredDamageIds);
+                    PlayerHandle pl = sender.player();
+                    if (pl != null && sub.equals("ignore")) ids.addAll(Safe.get("personal ignore", pl::personalIgnored, Collections.<String>emptyList()));
                     return Completion.matching(args, ids);
                 }
                 case "config":

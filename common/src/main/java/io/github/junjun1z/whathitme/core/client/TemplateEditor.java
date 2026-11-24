@@ -118,7 +118,6 @@ public final class TemplateEditor implements CoreScreen {
         packDone = null;
         packLines = null;
         for (String o : Template.OUTPUTS) outputs.add(o);
-        if (canPack) outputs.add(Template.DEATH);
         Snapshot real = ClientCore.latestDeath();
         sample = real == null || real.key() == null;
         load(0);
@@ -205,7 +204,6 @@ public final class TemplateEditor implements CoreScreen {
             if (lines == null) lines = new ArrayList<>();
         } else if (Template.DEATH.equals(o)) {
             lines = new ArrayList<>();
-            for (Map.Entry<String, String> e : ClientCore.packDeathMessages().entrySet()) lines.add(e.getKey() + " = " + e.getValue());
             source = lines.isEmpty() ? "example" : "pack";
             if (lines.isEmpty()) lines.addAll(Templates.EXAMPLES.get(o));
         } else {
@@ -653,9 +651,7 @@ public final class TemplateEditor implements CoreScreen {
             if (eq > 0 && k != null) {
                 Txt t = DeathMessages.render(f, line.substring(eq + 1).trim(), k, base.player.isEmpty() ? "Steve" : base.player, s.deathMessage);
                 out.add(t.toLegacy(lang));
-                Map<String, String> one = new LinkedHashMap<>();
-                one.put(line.substring(0, eq).trim(), "x");
-                boolean match = DeathMessages.find(one, k) != null;
+                boolean match = io.github.junjun1z.whathitme.core.data.MatchKey.parse(line.substring(0, eq).trim()).matches(io.github.junjun1z.whathitme.core.data.MatchKey.Target.of(k));
                 out.add(Fmt.GRAY + tr(match ? "whathitme.editor.dm.match" : "whathitme.editor.dm.nomatch", k.damageId));
             } else {
                 out.add(Fmt.GRAY + tr("whathitme.editor.dm.format"));

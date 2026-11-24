@@ -14,8 +14,8 @@ import io.github.junjun1z.whathitme.core.data.Snapshot;
  */
 public final class Packets {
 
-    /** 1 = What Hit Me? 1.0 / 1.1, 2 = 1.2 (extra record fields, armor break lines, equipment, pack data), 3 = 1.3 (templates, death messages) */
-    public static final int PROTOCOL = 3;
+    /** 1 = What Hit Me? 1.0 / 1.1, 2 = 1.2 (extra record fields, armor break lines, equipment, pack data), 3 = 1.3 (templates, death messages), 4 = 2.0 (rules only on the server, pack settings and locks) */
+    public static final int PROTOCOL = 4;
     /** Channel name for loaders with namespaced channels ("whathitme:main") */
     public static final String CHANNEL_PATH = "main";
 
@@ -219,7 +219,7 @@ public final class Packets {
         public static final int INSPECT = 3;
         public static final int EFFECTS = 4;
         public static final int SEARCH = 5;
-        public static final int DUMP = 6;
+        /** 6 was /whm dump (removed in 2.0; the number stays unused) */
         public static final int RELOAD = 7;
         /** Run the server /whm with these arguments ("/whm server ..." on 1.13+; 1.12 sends a chat command instead) */
         public static final int COMMAND = 8;
@@ -256,117 +256,64 @@ public final class Packets {
     public static final class ServerInfo implements Packet {
         public int mask;
         public int summarySeconds;
-        public List<String> ignored = new ArrayList<>();
-        public List<String> renames = new ArrayList<>();
-        public List<String> hints = new ArrayList<>();
         /** Protocol of the server (1 when it sent no extension) */
         public int protocol = 1;
-        /** Write the protocol 2 extension (only for clients that said hello with protocol 2+) */
-        public boolean extended;
-        /** Config keys the modpack locked (lockedFeatures) */
-        public List<String> locked = new ArrayList<>();
-        /** renameMap / hintMap of the pack folder (lower priority than renames / hints) */
-        public List<String> packRenames = new ArrayList<>();
-        public List<String> packHints = new ArrayList<>();
-        /** Protocol 3 part: write it (the client said hello with 3+) */
-        public boolean v3;
         /** Pack templates: "output\nline\nline..." */
         public List<String> templates = new ArrayList<>();
-        /** Pack deathMessages: "match key = template" */
-        public List<String> deathMessages = new ArrayList<>();
         /** Script variables for the template editor: "name\ndescription" */
         public List<String> scriptVars = new ArrayList<>();
+        /** Pack settings, locks and switched-off variables as JSON (PackSettings.toJson) */
+        public String settings = "";
 
         @Override
         public int type() {
             return SERVER_INFO;
         }
 
-        /** Entries per list in the single packet format (clients before 1.3) */
-        public static final int OLD_LIST_LIMIT = 1000;
         /**
-         * Largest single packet body for clients before 1.3: below the 1 MiB custom payload limit (Forge 1.7.10: 2097050
-         * bytes). Entries that do not fit are left out.
+         * Largest single packet body for clients before 1.3 (kept for the fitting of other packets): below the 1 MiB custom
+         * payload limit (Forge 1.7.10: 2097050 bytes).
          */
         public static int oldMaxBytes = 1000000;
 
-        /** Lists still to write in {@link #write}: each gets an equal share of the room left */
-        private int listsLeft;
-
-        private void writeList(WireOut o, List<String> l) {
-            int n = Math.min(l.size(), OLD_LIST_LIMIT);
-            List<byte[]> keep = new ArrayList<>(n);
-            int room = (oldMaxBytes - 64 - o.size()) / Math.max(1, listsLeft--) - 2;
-            for (int i = 0; i < n; i++) {
-                byte[] b = WireOut.utf8(l.get(i));
-                room -= b.length + 5;
-                if (room < 0) break;
-                keep.add(b);
-            }
-            o.writeShort(keep.size());
-            for (byte[] b : keep) {
-                o.writeVarInt(b.length);
-                o.writeBytes(b);
-            }
-        }
-
-        private static List<String> readList(WireIn in) {
-            int n = in.readShort();
-            List<String> l = new ArrayList<>(Math.max(0, n));
-            for (int i = 0; i < n; i++) l.add(in.readString());
-            return l;
-        }
-
+        /** Single packet form: only the header (2.0 sends the info in parts, see {@link #full()}) */
         @Override
         public void write(WireOut o) {
-            listsLeft = !extended ? 3 : !v3 ? 6 : 9;
             o.writeInt(mask);
             o.writeInt(summarySeconds);
-            writeList(o, ignored);
-            writeList(o, renames);
-            writeList(o, hints);
-            if (!extended) return;
+            for (int i = 0; i < 3; i++) o.writeShort(0);
             o.writeInt(PROTOCOL);
-            writeList(o, locked);
-            writeList(o, packRenames);
-            writeList(o, packHints);
-            if (!v3) return;
-            writeList(o, templates);
-            writeList(o, deathMessages);
-            writeList(o, scriptVars);
         }
 
-        /** Body of the protocol 3 parts: int list sizes, every entry */
+        /** Body of the parts: header (mask, summary seconds, protocol) like 1.3, then the 2.0 data */
         public byte[] full() {
             WireOut o = new WireOut();
             o.writeInt(mask);
             o.writeInt(summarySeconds);
             o.writeInt(PROTOCOL);
-            for (List<String> l : lists(this)) {
+            for (List<String> l : java.util.Arrays.asList(templates, scriptVars)) {
                 o.writeInt(l.size());
                 for (String x : l) o.writeString(x);
             }
+            o.writeString(settings);
             return o.toByteArray();
         }
 
-        private static List<List<String>> lists(ServerInfo i) {
-            return java.util.Arrays.asList(i.ignored, i.renames, i.hints, i.locked, i.packRenames, i.packHints, i.templates, i.deathMessages, i.scriptVars);
-        }
-
+        /** Parts from a server; an older server (protocol &lt; {@link #PROTOCOL}) gives only the header */
         public static ServerInfo readFull(byte[] b) {
             WireIn in = new WireIn(b);
             ServerInfo i = new ServerInfo();
             i.mask = in.readInt();
             i.summarySeconds = in.readInt();
             i.protocol = in.readInt();
-            i.extended = true;
-            i.v3 = true;
-            for (List<String> l : lists(i)) {
+            if (i.protocol < PROTOCOL) return i;
+            for (List<String> l : java.util.Arrays.asList(i.templates, i.scriptVars)) {
                 int n = in.readInt();
                 // every entry takes at least one byte
                 if (n < 0 || n > in.remaining()) throw new IllegalStateException("bad list size");
                 for (int k = 0; k < n; k++) l.add(in.readString());
             }
+            i.settings = in.readString();
             return i;
         }
 
@@ -376,26 +323,16 @@ public final class Packets {
             return read(in, mask);
         }
 
+        /** The single packet of a server before 1.3: header only, its lists are skipped (such a server counts as without the mod) */
         static ServerInfo read(WireIn in, int mask) {
             ServerInfo i = new ServerInfo();
             i.mask = mask;
             i.summarySeconds = in.readInt();
-            i.ignored = readList(in);
-            i.renames = readList(in);
-            i.hints = readList(in);
-            if (in.remaining() >= 4) {
-                i.protocol = in.readInt();
-                i.extended = true;
-                i.locked = readList(in);
-                i.packRenames = readList(in);
-                i.packHints = readList(in);
-                if (in.remaining() >= 4) {
-                    i.v3 = true;
-                    i.templates = readList(in);
-                    i.deathMessages = readList(in);
-                    if (in.remaining() > 0) i.scriptVars = readList(in);
-                }
+            for (int k = 0; k < 3 && in.remaining() >= 2; k++) {
+                int n = in.readShort();
+                for (int j = 0; j < n; j++) in.readString();
             }
+            if (in.remaining() >= 4) i.protocol = in.readInt();
             return i;
         }
     }
@@ -621,11 +558,10 @@ public final class Packets {
         }
     }
 
-    /** Search results, active effects or the damage catalog for a dump */
+    /** Search results or active effects (kind 2 was the /whm dump catalog, unused since 2.0) */
     public static final class Entries implements Packet {
         public static final int SEARCH = 0;
         public static final int EFFECTS = 1;
-        public static final int DUMP = 2;
 
         public final int kind;
         public final String query;

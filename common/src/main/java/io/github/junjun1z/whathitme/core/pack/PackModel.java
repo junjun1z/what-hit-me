@@ -198,7 +198,7 @@ public final class PackModel {
     }
 
     public static boolean isObjectList(String section) {
-        return "rules".equals(section) || "deathTriggers".equals(section);
+        return "rules".equals(section);
     }
 
     /** The entries of one section of a category, in file order */

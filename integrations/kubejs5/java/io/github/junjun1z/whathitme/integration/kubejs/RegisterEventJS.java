@@ -28,16 +28,16 @@ public class RegisterEventJS extends EventJS {
         w.variable(name, description, fn);
     }
 
-    public void addRename(String key, String name) {
-        w.addRename(key, name);
+    public void setSetting(String key, String value, boolean locked) {
+        w.setSetting(key, value, locked);
     }
 
-    public void addHint(String key, String hint) {
-        w.addHint(key, hint);
+    public void lock(String group, String name) {
+        w.lock(group, name);
     }
 
-    public void addDeathMessage(String key, String message) {
-        w.addDeathMessage(key, message);
+    public void disableVariable(String name) {
+        w.disableVariable(name);
     }
 
     public void addTemplate(String output, Object lines) {

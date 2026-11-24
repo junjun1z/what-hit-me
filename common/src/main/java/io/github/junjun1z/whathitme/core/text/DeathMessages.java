@@ -1,12 +1,10 @@
 package io.github.junjun1z.whathitme.core.text;
 
-import java.util.Map;
-
 import io.github.junjun1z.whathitme.core.data.DamageRecord;
-import io.github.junjun1z.whathitme.core.data.MatchKey;
 import io.github.junjun1z.whathitme.core.data.Snapshot;
+import io.github.junjun1z.whathitme.core.rules.RuleEval;
 
-/** Custom death messages of the pack (deathMessages): matching like renameMap, rendering like a one-line template. */
+/** Custom death messages (the deathMessage field of pack rules), rendered like a one-line template. */
 public final class DeathMessages {
 
     /** Built-in message when a rule hides the death message and the killer was an entity: "{player} was killed by {name}" */
@@ -16,21 +14,16 @@ public final class DeathMessages {
 
     private DeathMessages() {}
 
-    /** The template of the most specific matching key, null when none matches */
-    public static String find(Map<String, String> map, DamageRecord killing) {
-        if (map == null || map.isEmpty() || killing == null) return null;
-        return MatchKey.best(map, MatchKey.parseAll(map.keySet()), MatchKey.Target.of(killing));
-    }
-
     /**
-     * The message to use for a killing blow: a deathMessages template, {@link #HIDDEN_KILLED} / {@link #HIDDEN_DIED} when a
+     * The message to use for a killing blow: the rule's death message, {@link #HIDDEN_KILLED} / {@link #HIDDEN_DIED} when a
      * rule hides the death message, null = the vanilla message.
      *
+     * @param e the rules of the dead player (null = none)
      * @param raw the killing blow as recorded (matched against the keys)
      * @param ruled the same record after the rules (may hide the death message)
      */
-    public static String choose(Map<String, String> map, DamageRecord raw, DamageRecord ruled) {
-        String tpl = find(map, raw);
+    public static String choose(RuleEval e, DamageRecord raw, DamageRecord ruled) {
+        String tpl = e == null || raw == null ? null : e.resolve(raw).deathMessage;
         if (tpl != null) return tpl;
         if (ruled != null && ruled.hidden(io.github.junjun1z.whathitme.core.data.RuleMark.H_DEATH_MESSAGE)) {
             boolean attacker = raw != null && (!raw.attackerName.isEmpty() || raw.damageId.startsWith("mob:"));

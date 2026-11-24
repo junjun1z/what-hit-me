@@ -13,7 +13,7 @@ import java.util.TreeMap;
 /**
  * A configuration file in the Forge 1.12 ".cfg" format (categories in braces, "B:key=value", lists in angle brackets,
  * comments above each entry). Used on every Minecraft version without Forge's old Configuration class, so the files,
- * keys and the hint_template.cfg blocks are the same everywhere.
+ * keys are the same everywhere.
  */
 public final class CfgFile implements ConfigBackend {
 

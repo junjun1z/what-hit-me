@@ -15,8 +15,8 @@ import io.github.junjun1z.whathitme.core.script.ScriptReads;
  */
 public final class WhatHitMeApi {
 
-    /** Raised when the API changes in a compatible way; 1 = What Hit Me? 1.3.0 */
-    public static final int API_VERSION = 1;
+    /** 1 = What Hit Me? 1.3.0, 2 = 2.0.0 (rules with then / else, settings and locks; the map functions are gone) */
+    public static final int API_VERSION = 2;
 
     /** Event names for {@link #listen(String, String, WhmListener)} */
     public static final String DAMAGE_RECORDED = "damageRecorded";
@@ -48,27 +48,20 @@ public final class WhatHitMeApi {
         ScriptRegistry.listen(owner, event, listener);
     }
 
-    /** A renameMap entry, merged after the pack files */
-    public static void addRename(String owner, String key, String name) {
-        ScriptRegistry.entry(owner, "rename", key, name);
-    }
+    /** Lock groups for {@link #lock(String, String, String)} */
+    public static final String LOCK_COMMANDS = "commands";
+    public static final String LOCK_PERSONAL = "personal";
+    public static final String LOCK_TEMPLATES = "templates";
 
-    /** A hintMap entry, merged after the pack files */
-    public static void addHint(String owner, String key, String hint) {
-        ScriptRegistry.entry(owner, "hint", key, hint);
-    }
-
-    /** A deathMessages entry, merged after the pack files */
-    public static void addDeathMessage(String owner, String key, String message) {
-        ScriptRegistry.entry(owner, "deathMessage", key, message);
-    }
-
-    /** A template of an output (hover, line, summary, alert, copy), merged after the pack files */
+    /** A template of an output (hover, line, summary, alert, copy); replaces the pack files' template of that output */
     public static void addTemplate(String owner, String output, List<String> lines) {
         ScriptRegistry.entry(owner, "template", output, lines == null ? "" : String.join("\n", lines));
     }
 
-    /** A rule (the object of the pack "rules" list), added after the rules of the pack files */
+    /**
+     * A rule (an object of the pack "rules" list: match, if / any / unless, then, else, memo), added after the rules of the
+     * pack files: the pack files' rules come first (priority = list order)
+     */
     public static void addRule(String owner, Map<String, Object> rule) {
         ScriptRegistry.rule(owner, rule);
     }
@@ -76,6 +69,32 @@ public final class WhatHitMeApi {
     /** A rule as JSON text */
     public static void addRule(String owner, String json) {
         ScriptRegistry.rule(owner, json);
+    }
+
+    /**
+     * A pack setting: the value (null = keep the current one) and whether players may change it. Replaces the pack files'
+     * entry of that key.
+     */
+    public static void setSetting(String owner, String key, Object value, boolean locked) {
+        Map<String, Object> v = new java.util.LinkedHashMap<>();
+        if (value != null && !String.valueOf(value).trim().isEmpty()) v.put("value", ScriptRegistry.plain(value));
+        if (locked) v.put("locked", true);
+        ScriptRegistry.entry(owner, "setting", key, v);
+    }
+
+    /**
+     * Locks a player command ({@link #LOCK_COMMANDS}: history, last, snapshot, effects, stats, search, togglechat, ignore,
+     * rename, sethint, template), a personal feature ({@link #LOCK_PERSONAL}: renames, hints, ignore, templates) or a
+     * template output ({@link #LOCK_TEMPLATES}: hover, line, summary, alert, copy)
+     */
+    public static void lock(String owner, String group, String name) {
+        if (group == null || name == null) return;
+        ScriptRegistry.entry(owner, "lock", group.trim().toLowerCase(java.util.Locale.ROOT) + ":" + name.trim().toLowerCase(java.util.Locale.ROOT), "");
+    }
+
+    /** Switches a template variable off: it renders empty everywhere */
+    public static void disableVariable(String owner, String name) {
+        ScriptRegistry.entry(owner, "variableOff", name, "");
     }
 
     /**

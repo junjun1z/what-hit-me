@@ -1,13 +1,11 @@
 package io.github.junjun1z.whathitme.core.cmd;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
 import io.github.junjun1z.whathitme.core.config.PackConfig;
 import io.github.junjun1z.whathitme.core.data.DamageRecord;
-import io.github.junjun1z.whathitme.core.data.MatchKey;
 import io.github.junjun1z.whathitme.core.data.RuleMark;
 import io.github.junjun1z.whathitme.core.data.Snapshot;
 import io.github.junjun1z.whathitme.core.rules.Rule;
@@ -93,24 +91,10 @@ public final class TestPreview {
             maxHealth, "test", item, dim, "");
     }
 
-    /** Death triggers matching a killing blow, in file order (conditions not checked) */
-    public static List<PackConfig.DeathTrigger> matching(PackConfig pack, DamageRecord k) {
-        return matching(pack, k, null);
-    }
-
-    /** Death triggers matching a killing blow whose if / any / unless hold for the player of e (null = not checked) */
-    public static List<PackConfig.DeathTrigger> matching(PackConfig pack, DamageRecord k, RuleEval e) {
-        if (pack == null || k == null) return Collections.emptyList();
-        List<PackConfig.DeathTrigger> out = new ArrayList<>();
-        MatchKey.Target t = MatchKey.Target.of(k);
-        for (PackConfig.DeathTrigger d : pack.triggers) if (d.key.matches(t) && (e == null || d.conds.met(e))) out.add(d);
-        return out;
-    }
-
-    /** A trigger command with {player} {x} {y} {z} {damage} filled in */
+    /** A trigger command with {player} {x} {y} {z} {damage} filled in (variables the pack switched off stay empty) */
     public static String fill(String command, String player, double[] pos, DamageRecord k) {
-        String c = command.replace("{player}", player == null ? "" : player);
-        if (pos != null && pos.length >= 3) {
+        String c = command.replace("{player}", player == null || io.github.junjun1z.whathitme.core.config.WhmConfig.variableOff("player") ? "" : player);
+        if (pos != null && pos.length >= 3 && !io.github.junjun1z.whathitme.core.config.WhmConfig.variableOff("x")) {
             c = c.replace("{x}", String.valueOf((long) Math.floor(pos[0]))).replace("{y}", String.valueOf((long) Math.floor(pos[1])))
                 .replace("{z}", String.valueOf((long) Math.floor(pos[2])));
         } else {
@@ -132,6 +116,11 @@ public final class TestPreview {
         return lines(m, f, Args.parse(args), pack, player, pos, dim, maxHealth, null);
     }
 
+    /** "match (file #n)" of the rule that set a field */
+    public static String source(Rule r) {
+        return r == null ? "" : r.match + " (" + r.source + ")";
+    }
+
     /**
      * @param e the rules with the progress of the tested player (null = no rules: a client without a server that has the mod)
      */
@@ -140,29 +129,35 @@ public final class TestPreview {
         String[] args = a.args;
         DamageRecord raw = record(args, dim, maxHealth);
         DamageRecord k = e == null ? raw : e.apply(raw);
+        RuleEval.Resolved res = e == null ? new RuleEval.Resolved() : e.resolve(raw);
         out.add(f.header(m.tr("whathitme.test.header", Completion.join(args, 1))));
         if (e != null && e.hasRules()) {
             if (a.as != null) out.add(m.tr(Fmt.GRAY, "whathitme.test.as", player));
             for (String c : a.assume) out.add(m.tr(Fmt.GRAY, "whathitme.test.assume", c));
-            Rule r = e.find(raw);
-            if (r == null) out.add(m.tr(Fmt.GRAY, "whathitme.test.rule.none"));
+            if (res.matched.isEmpty()) out.add(m.tr(Fmt.GRAY, "whathitme.test.rule.none"));
             else {
-                out.add(m.tr(Fmt.LIGHT_PURPLE, "whathitme.test.rule", r.match + " (" + r.source + ")"));
+                // which rule each field comes from (first rule from the top that sets it)
+                for (String field : Rule.FIELDS) {
+                    Rule r = res.from.get(field);
+                    if (r != null) out.add(m.tr(Fmt.LIGHT_PURPLE, "whathitme.test.field", field, source(r)));
+                }
                 RuleMark mk = k.mark;
                 if (mk != null && !mk.hiddenNames().isEmpty()) out.add(m.tr(Fmt.LIGHT_PURPLE, "whathitme.test.rule.hidden", String.join(", ", mk.hiddenNames())));
                 if (mk != null && mk.enforced()) out.add(m.tr(Fmt.LIGHT_PURPLE, "whathitme.test.rule.enforced"));
-                for (String c : r.commands) out.add(Msg.str(Fmt.YELLOW, " /" + fill(c, player, pos, raw)).append(Msg.str(Fmt.DARK_GRAY, "  (rule)")));
+                if (res.ignored()) out.add(m.tr(Fmt.LIGHT_PURPLE, "whathitme.test.rule.ignored"));
             }
         }
         out.add(m.tr(Fmt.WHITE, "whathitme.test.name", f.displayName(k).restyle(Fmt.WHITE)));
         Txt tip = f.tip(k);
         out.add(m.tr(Fmt.GREEN, "whathitme.test.hint", tip == null ? m.tr("whathitme.test.hint.none") : tip));
         if (pack != null) {
-            List<PackConfig.DeathTrigger> trig = matching(pack, raw, e);
-            if (trig.isEmpty()) out.add(m.tr(Fmt.GRAY, "whathitme.test.notriggers"));
-            else out.add(m.tr(Fmt.GOLD, "whathitme.test.triggers", trig.size()));
-            for (PackConfig.DeathTrigger d : trig) out.add(Msg.str(Fmt.YELLOW, " /" + fill(d.command, player, pos, raw)).append(Msg.str(Fmt.DARK_GRAY, "  (" + d.match + ")")));
-            String dm = DeathMessages.choose(pack.deathMessages, raw, k);
+            Rule.Triggers trig = res.triggers;
+            if (trig == null) out.add(m.tr(Fmt.GRAY, "whathitme.test.notriggers"));
+            else {
+                out.add(m.tr(Fmt.GOLD, "whathitme.test.triggers", trig.commands.size()));
+                for (String c : trig.commands) out.add(Msg.str(Fmt.YELLOW, " /" + fill(c, player, pos, raw)).append(Msg.str(Fmt.DARK_GRAY, "  (" + source(res.from.get(Rule.TRIGGERS)) + ")")));
+            }
+            String dm = DeathMessages.choose(e, raw, k);
             if (dm == null) out.add(m.tr(Fmt.GRAY, "whathitme.test.deathmessage.none"));
             else out.add(m.tr(Fmt.GOLD, "whathitme.test.deathmessage", DeathMessages.render(f, dm, k, player, "")));
         }

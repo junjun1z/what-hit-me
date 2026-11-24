@@ -18,7 +18,7 @@ import io.github.junjun1z.whathitme.core.config.WhmConfig;
 /**
  * Smart catalog cache (config/whathitme/.cache/catalog_cache.json): damage types, entities and effects of the game,
  * scanned once and kept with a SHA-256 of the sorted "modid:version" list. Same mod list = loaded from the file, other
- * mod list = rescanned and rewritten. Search, dump and tab completion read this instead of the registries. Where the
+ * mod list = rescanned and rewritten. Search and tab completion read this instead of the registries. Where the
  * registries offer {@link Registries#scanInput()}, the damage ids of the mod jars are found by {@link DamageIdScanner}
  * on a background thread after a rescan and added to the file when done (entries marked "scanned").
  */
@@ -238,7 +238,7 @@ public final class CatalogCache {
         return out;
     }
 
-    /** Scanned ids only (self-test, /whm dump) */
+    /** Scanned ids only (self-test) */
     public static List<Entry> scannedEntries() {
         List<Entry> sc = scanned;
         return sc == null ? Collections.<Entry>emptyList() : sc;

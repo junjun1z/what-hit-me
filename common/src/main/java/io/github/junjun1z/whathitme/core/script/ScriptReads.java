@@ -122,15 +122,27 @@ public final class ScriptReads {
         final String name = plain(f.displayName(k));
         Txt tip = f.tip(k);
         final String hint = tip == null ? "" : plain(tip);
-        Rule r = e.find(raw);
-        final String rule = r == null ? "" : r.match + " (" + r.source + ")";
+        RuleEval.Resolved res = e.resolve(raw);
+        final Map<String, String> fieldRules = new LinkedHashMap<>();
+        for (String field : Rule.FIELDS) if (res.from.containsKey(field)) fieldRules.put(field, TestPreview.source(res.from.get(field)));
+        final String rule = res.matched.isEmpty() ? "" : TestPreview.source(res.matched.get(0));
         final List<String> hidden = k.mark == null ? Collections.<String>emptyList() : k.mark.hiddenNames();
-        String dm = DeathMessages.choose(pack.deathMessages, raw, k);
+        String dm = DeathMessages.choose(e, raw, k);
         final String death = dm == null ? "" : plain(DeathMessages.render(f, dm, k, player, ""));
         final List<String> cmds = new ArrayList<>();
-        for (PackConfig.DeathTrigger t : TestPreview.matching(pack, raw, e)) cmds.add(TestPreview.fill(t.command, player, pos, raw));
-        if (r != null) for (String c : r.commands) cmds.add(TestPreview.fill(c, player, pos, raw));
+        if (res.triggers != null) for (String c : res.triggers.commands) cmds.add(TestPreview.fill(c, player, pos, raw));
+        final boolean ignored = res.ignored();
         return new WhmTestResult() {
+            @Override
+            public Map<String, String> getFieldRules() {
+                return Collections.unmodifiableMap(fieldRules);
+            }
+
+            @Override
+            public boolean isIgnored() {
+                return ignored;
+            }
+
             @Override
             public String getName() {
                 return name;

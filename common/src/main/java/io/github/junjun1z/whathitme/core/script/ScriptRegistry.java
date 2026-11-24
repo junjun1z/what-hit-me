@@ -164,10 +164,10 @@ public final class ScriptRegistry {
         }
     }
 
-    /** rename / hint / deathMessage / template */
-    public static void entry(String owner, String kind, String key, String value) {
+    /** template (key = output, value = lines), setting (key, value = {value, locked}), lock (key = group:name), variableOff (key = name) */
+    public static void entry(String owner, String kind, String key, Object value) {
         if (key == null || key.trim().isEmpty()) return;
-        String k = "template".equals(kind) ? key.trim().toLowerCase(Locale.ROOT) : key.trim();
+        String k = "setting".equals(kind) ? key.trim() : key.trim().toLowerCase(Locale.ROOT);
         synchronized (LOCK) {
             boolean hook = inHook > 0;
             String o = owner(owner);
@@ -370,20 +370,22 @@ public final class ScriptRegistry {
             for (Entry x : ENTRIES) {
                 Map<String, Object> root = roots.computeIfAbsent(x.owner, k -> new LinkedHashMap<>());
                 switch (x.kind) {
-                    case "rename":
-                        section(root, "renameMap").put(x.key, x.value);
-                        break;
-                    case "hint":
-                        section(root, "hintMap").put(x.key, x.value);
-                        break;
-                    case "deathMessage":
-                        section(root, "deathMessages").put(x.key, x.value);
-                        break;
                     case "template":
                         section(root, "templates").put(x.key, x.value);
                         break;
                     case "rule":
                         list(root, "rules").add(x.value);
+                        break;
+                    case "setting":
+                        section(root, "settings").put(x.key, x.value);
+                        break;
+                    case "lock": {
+                        int c = x.key.indexOf(':');
+                        if (c > 0) list(section(root, "locks"), x.key.substring(0, c)).add(x.key.substring(c + 1));
+                        break;
+                    }
+                    case "variableOff":
+                        list(root, "disabledVariables").add(x.key);
                         break;
                     default:
                         break;

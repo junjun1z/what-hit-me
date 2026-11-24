@@ -13,6 +13,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import io.github.junjun1z.whathitme.core.Platform;
+import io.github.junjun1z.whathitme.core.data.Json;
 
 /**
  * Two configuration files in config/whathitme/: whathitme-common.cfg (modpack / server limits) and whathitme-client.cfg
@@ -94,7 +95,7 @@ public final class WhmConfig {
     public static final String[] ANCHORS = {"TOP_LEFT", "TOP_RIGHT", "BOTTOM_LEFT", "BOTTOM_RIGHT", "CENTER_LEFT", "CENTER_RIGHT"};
 
     public static final String COMMENT_DISPLAY = "Display switches. An element is shown only when it is true in BOTH whathitme-common.cfg and whathitme-client.cfg.";
-    public static final String COMMENT_FILTERS = "What is recorded and how it is named. In whathitme-common.cfg these apply to everyone (a server with the mod sends them to clients); in whathitme-client.cfg they add personal entries.";
+    public static final String COMMENT_FILTERS = "What is recorded (whathitme-common.cfg) and your personal names, tips and ignored ids (whathitme-client.cfg). Names and tips for everyone are pack rules (config/whathitme/pack, /whm pack).";
     public static final String COMMENT_TRACKING = "Recording (server side, or the client when the server does not have the mod).";
     public static final String COMMENT_LAYOUT = "Death screen panel layout. Drag the panel header on the death screen to move it.";
 
@@ -102,11 +103,11 @@ public final class WhmConfig {
     public static final Setting MIN_DAMAGE = Setting.decimal(CAT_FILTERS, "minDamageThreshold", 0.05f, 0f, 1000f, "Damage below this (health + absorption) is not recorded.");
     public static final Setting HEAVY_HIT = Setting.decimal(CAT_FILTERS, "heavyHitThreshold", 0.8f, 0.05f, 100f,
         "A single hit taking at least this part of your max health is a heavy hit (0.8 = 80%).");
-    public static final Setting IGNORED = Setting.list(CAT_FILTERS, "ignoredDamageIds", "Damage ids to hide (wildcard * allowed), e.g. minecraft:cactus or mob:minecraft:*");
+    public static final Setting IGNORED = Setting.list(CAT_FILTERS, "ignoredDamageIds", "Personal: match keys to hide (wildcard * allowed), e.g. minecraft:cactus or mob:minecraft:* (/whm ignore).");
     public static final Setting RENAME = Setting.list(CAT_FILTERS, "renameMap",
-        "Custom display names, one per line: \"modid:damage_id = Custom Name\". & or section sign color codes work. Use \"modid:damage_id = lang:your.translation.key\" to translate it with a resource pack. Wildcards (*) are allowed in the id. /whm dump writes config/whathitme/hint_template.cfg with every known id.");
+        "Personal display names, one per line: \"match key = Custom Name\" (/whm rename). & or section sign color codes work; \"lang:your.translation.key\" is translated. Wildcards (*) are allowed.");
     public static final Setting HINT = Setting.list(CAT_FILTERS, "hintMap",
-        "Custom tips, one per line: \"modid:damage_id = Tip text\" or \"modid:damage_id = lang:your.translation.key\". Ids without an entry get an automatic tip from the damage properties. Example: \"mob:minecraft:creeper = Creepers hiss before exploding - sprint away!\"");
+        "Personal tips, one per line: \"match key = Tip text\" or \"match key = lang:your.translation.key\" (/whm sethint). Example: \"mob:minecraft:creeper = Creepers hiss before exploding - sprint away!\"");
     // ---- tracking (common only)
     public static final Setting HISTORY_SIZE = Setting.integer(CAT_TRACKING, "historySize", 50, 5, 500, "Damage records kept per player (fixed-size ring buffer).");
     public static final Setting MERGE_WINDOW = Setting.decimal(CAT_TRACKING, "mergeWindowSeconds", 3.0f, 0f, 60f,
@@ -144,12 +145,50 @@ public final class WhmConfig {
         /** Does this file have the display switch? */
         public abstract boolean has(Flag f);
 
+        /** "client" or "common" (list of keys the user set himself) */
+        protected abstract String fileId();
+
+        /** The pack settings this file follows (client: the server's when it has the mod) */
+        protected PackSettings packSettings() {
+            return WhmConfig.settings();
+        }
+
+        /** Locked by the pack this file follows */
+        public boolean lockedByPack(String key) {
+            return packSettings().isLocked(key);
+        }
+
+        /** The personal lists (renameMap, hintMap, ignoredDamageIds) live in this file */
+        protected boolean personalLists() {
+            return false;
+        }
+
         /** Every setting of this file */
         public List<Setting> settings() {
             List<Setting> out = new ArrayList<>();
             for (Flag f : Flag.values()) if (has(f)) out.add(f.setting);
-            out.addAll(Arrays.asList(MIN_DAMAGE, HEAVY_HIT, IGNORED, RENAME, HINT));
+            out.addAll(Arrays.asList(MIN_DAMAGE, HEAVY_HIT));
+            if (personalLists()) out.addAll(Arrays.asList(IGNORED, RENAME, HINT));
             return out;
+        }
+
+        /**
+         * The value in use: the pack value when the pack locks the setting, or when the pack sets a value and the user
+         * did not choose one (the file still has the built-in default and the key was never set in game)
+         */
+        public String effective(Setting s) {
+            String raw = backend.get(s);
+            if (s.isList()) return raw;
+            PackSettings.Value pv = packSettings().value(s.key);
+            if (pv == null) return raw;
+            if (pv.locked) {
+                String v = pv.value == null ? s.def : normalize(s, pv.value);
+                return v == null ? raw : v;
+            }
+            if (pv.value == null) return raw;
+            String v = normalize(s, pv.value);
+            if (v == null || Explicit.has(fileId(), s.key) || !same(s, raw, s.def)) return raw;
+            return v;
         }
 
         public final synchronized void load() {
@@ -191,13 +230,15 @@ public final class WhmConfig {
         void read() {
             migrate();
             int m = 0;
-            for (Flag f : Flag.values()) if (!has(f) || bool(backend.get(f.setting))) m |= f.bit();
+            for (Flag f : Flag.values()) if (!has(f) || bool(effective(f.setting))) m |= f.bit();
             mask = m;
             backend.categoryLangKey(CAT_DISPLAY, "whathitme.config.cat.display");
             backend.categoryLangKey(CAT_FILTERS, "whathitme.config.cat.filters");
             backend.categoryComment(CAT_DISPLAY, COMMENT_DISPLAY);
-            minDamageThreshold = decimal(backend.get(MIN_DAMAGE), MIN_DAMAGE);
-            heavyHitThreshold = decimal(backend.get(HEAVY_HIT), HEAVY_HIT);
+            minDamageThreshold = decimal(effective(MIN_DAMAGE), MIN_DAMAGE);
+            heavyHitThreshold = decimal(effective(HEAVY_HIT), HEAVY_HIT);
+            backend.categoryComment(CAT_FILTERS, COMMENT_FILTERS);
+            if (!personalLists()) return;
             String[] ign = backend.getList(IGNORED);
             ignoredDamageIds = Collections.unmodifiableList(new ArrayList<>(Arrays.asList(ign)));
             List<Pattern> pats = new ArrayList<>();
@@ -207,8 +248,12 @@ public final class WhmConfig {
             }
             ignorePatterns = pats;
             renameMap = parseMap(backend.getList(RENAME));
-            backend.categoryComment(CAT_FILTERS, COMMENT_FILTERS);
             hintMap = parseMap(backend.getList(HINT));
+        }
+
+        /** Applies the values again (the pack settings in use changed) */
+        public final synchronized void reapply() {
+            read();
         }
 
         public boolean isIgnored(String id) {
@@ -294,48 +339,16 @@ public final class WhmConfig {
         public synchronized String set(String key, String value, boolean checkLock) {
             Setting s = byKey().get(key);
             if (s == null) return "unknown";
-            if (checkLock && isLocked(s.key)) return "locked";
-            switch (s.type) {
-                case LIST:
-                    backend.setList(s, value.isEmpty() ? new String[0] : value.split("\\s*,\\s*"));
-                    break;
-                case BOOLEAN: {
-                    String v = value.toLowerCase(Locale.ROOT);
-                    if (v.equals("on") || v.equals("yes")) v = "true";
-                    if (v.equals("off") || v.equals("no")) v = "false";
-                    if (v.equals("toggle")) v = String.valueOf(!bool(backend.get(s)));
-                    if (!v.equals("true") && !v.equals("false")) return "invalid";
-                    backend.set(s, v);
-                    break;
-                }
-                case INT:
-                    try {
-                        int i = Integer.parseInt(value.trim());
-                        if (i < s.min || i > s.max) return "invalid";
-                        backend.set(s, String.valueOf(i));
-                    } catch (NumberFormatException e) {
-                        return "invalid";
-                    }
-                    break;
-                case FLOAT:
-                    try {
-                        double d = Double.parseDouble(value.trim());
-                        if (Double.isNaN(d) || d < s.min || d > s.max) return "invalid";
-                        backend.set(s, value.trim());
-                    } catch (NumberFormatException e) {
-                        return "invalid";
-                    }
-                    break;
-                default: {
-                    String v = value;
-                    if (s.valid != null && s.valid.length > 0) {
-                        String match = null;
-                        for (String x : s.valid) if (x.equalsIgnoreCase(value)) match = x;
-                        if (match == null) return "invalid";
-                        v = match;
-                    }
-                    backend.set(s, v);
-                }
+            if (checkLock && lockedByPack(s.key)) return "locked";
+            if (s.type == Setting.Type.LIST) {
+                backend.setList(s, value.isEmpty() ? new String[0] : value.split("\\s*,\\s*"));
+            } else {
+                String v = value;
+                if (s.type == Setting.Type.BOOLEAN && v.trim().equalsIgnoreCase("toggle")) v = String.valueOf(!bool(effective(s)));
+                String n = normalize(s, v);
+                if (n == null) return "invalid";
+                backend.set(s, n);
+                Explicit.add(fileId(), s.key);
             }
             backend.save();
             read();
@@ -346,7 +359,7 @@ public final class WhmConfig {
         public synchronized String get(String key) {
             Setting s = byKey().get(key);
             if (s == null) return null;
-            return s.isList() ? String.join(", ", backend.getList(s)) : backend.get(s);
+            return s.isList() ? String.join(", ", backend.getList(s)) : effective(s);
         }
 
         /** Tab completion values for /whm config &lt;key&gt; */
@@ -355,7 +368,7 @@ public final class WhmConfig {
             if (s == null) return Collections.emptyList();
             if (s.type == Setting.Type.BOOLEAN) return Arrays.asList("true", "false");
             if (s.valid != null && s.valid.length > 0) return Arrays.asList(s.valid);
-            String v = s.isList() ? String.join(",", backend.getList(s)) : backend.get(s);
+            String v = s.isList() ? String.join(",", backend.getList(s)) : effective(s);
             return Collections.singletonList(v);
         }
     }
@@ -378,6 +391,17 @@ public final class WhmConfig {
         }
 
         @Override
+        protected String fileId() {
+            return "common";
+        }
+
+        /** The server's own file: always the local pack */
+        @Override
+        protected PackSettings packSettings() {
+            return pack.settings;
+        }
+
+        @Override
         public List<Setting> settings() {
             List<Setting> out = super.settings();
             out.addAll(Arrays.asList(HISTORY_SIZE, MERGE_WINDOW, SUMMARY_SECONDS, RECAP_SECONDS, MAX_SNAPSHOTS, REQUIRE_CLIENT_MOD));
@@ -387,12 +411,12 @@ public final class WhmConfig {
         @Override
         void read() {
             super.read();
-            historySize = integer(backend.get(HISTORY_SIZE), HISTORY_SIZE);
-            mergeWindowSeconds = decimal(backend.get(MERGE_WINDOW), MERGE_WINDOW);
-            summarySeconds = integer(backend.get(SUMMARY_SECONDS), SUMMARY_SECONDS);
-            recapSeconds = integer(backend.get(RECAP_SECONDS), RECAP_SECONDS);
-            maxSnapshots = integer(backend.get(MAX_SNAPSHOTS), MAX_SNAPSHOTS);
-            requireClientMod = bool(backend.get(REQUIRE_CLIENT_MOD));
+            historySize = integer(effective(HISTORY_SIZE), HISTORY_SIZE);
+            mergeWindowSeconds = decimal(effective(MERGE_WINDOW), MERGE_WINDOW);
+            summarySeconds = integer(effective(SUMMARY_SECONDS), SUMMARY_SECONDS);
+            recapSeconds = integer(effective(RECAP_SECONDS), RECAP_SECONDS);
+            maxSnapshots = integer(effective(MAX_SNAPSHOTS), MAX_SNAPSHOTS);
+            requireClientMod = bool(effective(REQUIRE_CLIENT_MOD));
             if ((mask & (Flag.AUTO_HINTS.bit() | Flag.CUSTOM_HINTS.bit())) == 0) mask &= ~Flag.HINTS_AND_TIPS.bit();
             backend.categoryLangKey(CAT_TRACKING, "whathitme.config.cat.tracking");
             backend.categoryComment(CAT_TRACKING, COMMENT_TRACKING);
@@ -422,6 +446,16 @@ public final class WhmConfig {
         }
 
         @Override
+        protected String fileId() {
+            return "client";
+        }
+
+        @Override
+        protected boolean personalLists() {
+            return true;
+        }
+
+        @Override
         public List<Setting> settings() {
             List<Setting> out = super.settings();
             out.addAll(Arrays.asList(ANCHOR, OFFSET_X, OFFSET_Y, SCALE, OPACITY, MAX_LINES, MINIMIZED, CHAT_LINES));
@@ -431,14 +465,14 @@ public final class WhmConfig {
         @Override
         void read() {
             super.read();
-            anchorPoint = backend.get(ANCHOR);
-            offsetX = integer(backend.get(OFFSET_X), OFFSET_X);
-            offsetY = integer(backend.get(OFFSET_Y), OFFSET_Y);
-            scale = decimal(backend.get(SCALE), SCALE);
-            backgroundOpacity = decimal(backend.get(OPACITY), OPACITY);
-            maxVisibleLines = integer(backend.get(MAX_LINES), MAX_LINES);
-            minimized = bool(backend.get(MINIMIZED));
-            chatHistoryLines = integer(backend.get(CHAT_LINES), CHAT_LINES);
+            anchorPoint = effective(ANCHOR);
+            offsetX = integer(effective(OFFSET_X), OFFSET_X);
+            offsetY = integer(effective(OFFSET_Y), OFFSET_Y);
+            scale = decimal(effective(SCALE), SCALE);
+            backgroundOpacity = decimal(effective(OPACITY), OPACITY);
+            maxVisibleLines = integer(effective(MAX_LINES), MAX_LINES);
+            minimized = bool(effective(MINIMIZED));
+            chatHistoryLines = integer(effective(CHAT_LINES), CHAT_LINES);
             List<String> warn = new ArrayList<>();
             templates = Collections.unmodifiableMap(Templates.loadPersonal(warn));
             templateWarnings = Collections.unmodifiableList(warn);
@@ -452,6 +486,9 @@ public final class WhmConfig {
             backend.set(OFFSET_Y, String.valueOf(y));
             backend.set(MINIMIZED, String.valueOf(min));
             backend.save();
+            Explicit.add("client", OFFSET_X.key);
+            Explicit.add("client", OFFSET_Y.key);
+            Explicit.add("client", MINIMIZED.key);
             offsetX = x;
             offsetY = y;
             minimized = min;
@@ -491,9 +528,146 @@ public final class WhmConfig {
         common.load();
     }
 
-    /** A key locked by the modpack (lockedFeatures) */
+    /** Client: the settings of the server (it has the mod), null otherwise; the local pack is used then */
+    public static volatile PackSettings remoteSettings;
+
+    /** The pack settings in use: the server's on a client connected to a server with the mod, else the local pack's */
+    public static PackSettings settings() {
+        PackSettings r = remoteSettings;
+        return r != null ? r : pack.settings;
+    }
+
+    /** A key locked by the modpack (setting key, "templates.&lt;output&gt;", "command.&lt;name&gt;", "personal.&lt;name&gt;") */
     public static boolean isLocked(String key) {
-        return pack.isLocked(key);
+        return settings().isLocked(key);
+    }
+
+    /** A template variable switched off by the modpack: it renders empty everywhere */
+    public static boolean variableOff(String name) {
+        return settings().variableOff(name);
+    }
+
+    /** Every setting key a pack may set (both files, lists excluded) */
+    public static java.util.Set<String> packSettingKeys() {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (Setting s : allSettings()) out.add(s.key);
+        return out;
+    }
+
+    /** Every non-list setting of both files */
+    public static List<Setting> allSettings() {
+        List<Setting> out = new ArrayList<>();
+        for (Flag f : Flag.values()) out.add(f.setting);
+        out.addAll(Arrays.asList(MIN_DAMAGE, HEAVY_HIT, HISTORY_SIZE, MERGE_WINDOW, SUMMARY_SECONDS, RECAP_SECONDS, MAX_SNAPSHOTS, REQUIRE_CLIENT_MOD,
+            ANCHOR, OFFSET_X, OFFSET_Y, SCALE, OPACITY, MAX_LINES, MINIMIZED, CHAT_LINES));
+        return out;
+    }
+
+    /** The setting of a key (either file), null = unknown */
+    public static Setting setting(String key) {
+        for (Setting s : allSettings()) if (s.key.equalsIgnoreCase(key)) return s;
+        return null;
+    }
+
+    /** A value checked against the type / range of the setting (normalised text), null = invalid */
+    public static String normalize(Setting s, String value) {
+        String t = value == null ? "" : value.trim();
+        switch (s.type) {
+            case BOOLEAN: {
+                String v = t.toLowerCase(Locale.ROOT);
+                if (v.equals("on") || v.equals("yes")) v = "true";
+                if (v.equals("off") || v.equals("no")) v = "false";
+                return v.equals("true") || v.equals("false") ? v : null;
+            }
+            case INT:
+                try {
+                    double d = Double.parseDouble(t);
+                    if (d != Math.rint(d) || d < s.min || d > s.max) return null;
+                    return String.valueOf((int) d);
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+            case FLOAT:
+                try {
+                    double d = Double.parseDouble(t);
+                    return Double.isNaN(d) || d < s.min || d > s.max ? null : t;
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+            case LIST:
+                return value;
+            default:
+                if (s.valid != null && s.valid.length > 0) {
+                    for (String x : s.valid) if (x.equalsIgnoreCase(t)) return x;
+                    return null;
+                }
+                return value;
+        }
+    }
+
+    static boolean same(Setting s, String a, String b) {
+        if (a == null || b == null) return a == b;
+        if (s.type == Setting.Type.INT || s.type == Setting.Type.FLOAT) {
+            try {
+                return Double.parseDouble(a.trim()) == Double.parseDouble(b.trim());
+            } catch (NumberFormatException e) {
+                return a.trim().equals(b.trim());
+            }
+        }
+        return a.trim().equalsIgnoreCase(b.trim());
+    }
+
+    /** The pack settings in use changed (client: the server's arrived or the connection ended) */
+    public static void settingsChanged() {
+        Client c = client;
+        if (c != null) c.reapply();
+    }
+
+    /** Keys the user set in game (config/whathitme/.cache/changed-settings.json): pack defaults do not replace them */
+    static final class Explicit {
+        private static Map<String, java.util.Set<String>> keys;
+
+        private Explicit() {}
+
+        private static File file() {
+            return new File(cacheDir(), "changed-settings.json");
+        }
+
+        private static Map<String, java.util.Set<String>> load() {
+            if (keys != null) return keys;
+            keys = new LinkedHashMap<>();
+            try {
+                File f = file();
+                if (f.isFile()) {
+                    Object root = Json.parse(new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8));
+                    for (Map.Entry<String, Object> e : Json.obj(root).entrySet()) {
+                        java.util.Set<String> s = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                        for (Object o : Json.list(e.getValue())) s.add(String.valueOf(o));
+                        keys.put(e.getKey(), s);
+                    }
+                }
+            } catch (Exception e) {
+                Platform.log.warn("Could not read the What Hit Me? changed-settings.json", e);
+            }
+            return keys;
+        }
+
+        static synchronized boolean has(String file, String key) {
+            java.util.Set<String> s = load().get(file);
+            return s != null && s.contains(key);
+        }
+
+        static synchronized void add(String file, String key) {
+            java.util.Set<String> s = load().computeIfAbsent(file, k -> new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER));
+            if (!s.add(key)) return;
+            try {
+                Map<String, Object> root = new LinkedHashMap<>();
+                for (Map.Entry<String, java.util.Set<String>> e : keys.entrySet()) root.put(e.getKey(), new ArrayList<Object>(e.getValue()));
+                java.nio.file.Files.write(file().toPath(), Json.write(root).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                Platform.log.warn("Could not write the What Hit Me? changed-settings.json", e);
+            }
+        }
     }
 
     /** config/whathitme/.cache/ */

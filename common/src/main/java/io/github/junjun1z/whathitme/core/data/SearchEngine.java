@@ -6,7 +6,7 @@ import java.util.Locale;
 
 import io.github.junjun1z.whathitme.core.text.RecapFormatter;
 
-/** /whm search and /whm dump data. Runs on demand only. */
+/** /whm search data. Runs on demand only. */
 public final class SearchEngine {
 
     public static final String[] TAGS = {"#bypasses_armor", "#absolute", "#magic", "#fire", "#explosion", "#projectile", "#damage", "#scanned", "#mob", "#effect"};

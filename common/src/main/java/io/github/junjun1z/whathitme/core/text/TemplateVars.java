@@ -136,6 +136,8 @@ public final class TemplateVars implements Template.Vars {
 
     @Override
     public Txt get(String name, int dec) {
+        // switched off by the modpack: empty everywhere
+        if (io.github.junjun1z.whathitme.core.config.WhmConfig.variableOff(name)) return null;
         if (extra.containsKey(name)) return extra.get(name);
         if (isScript(name)) return scriptVar(name.substring(Template.SCRIPT.length()));
         Txt v = snapshotVar(name, dec);

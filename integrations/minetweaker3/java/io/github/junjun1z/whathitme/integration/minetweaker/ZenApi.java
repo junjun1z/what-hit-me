@@ -33,18 +33,18 @@ public class ZenApi {
     }
 
     @ZenMethod
-    public void addRename(String key, String name) {
-        WhatHitMeZS.addRename(key, name);
+    public void setSetting(String key, String value, boolean locked) {
+        WhatHitMeZS.setSetting(key, value, locked);
     }
 
     @ZenMethod
-    public void addHint(String key, String hint) {
-        WhatHitMeZS.addHint(key, hint);
+    public void lock(String group, String name) {
+        WhatHitMeZS.lock(group, name);
     }
 
     @ZenMethod
-    public void addDeathMessage(String key, String message) {
-        WhatHitMeZS.addDeathMessage(key, message);
+    public void disableVariable(String name) {
+        WhatHitMeZS.disableVariable(name);
     }
 
     @ZenMethod
