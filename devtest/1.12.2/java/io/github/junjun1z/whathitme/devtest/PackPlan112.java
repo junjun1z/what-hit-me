@@ -137,7 +137,6 @@ final class PackPlan112 {
         t.cmd("/whm test mob:lycanitesmobs:ventoraptor", "Chat preview", 60);
         t.cmd("/whm copyrecap", "Death recap copied", 40);
         t.waitFor("copy recap has the equipment block", () -> t.port.clipboard().contains("## Equipment"), 40);
-        t.cmd("/whm dump", "Wrote", 80);
         t.sleep(20);
     }
 }

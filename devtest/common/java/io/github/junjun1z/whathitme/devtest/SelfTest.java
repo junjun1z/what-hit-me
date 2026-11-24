@@ -492,17 +492,7 @@ public final class SelfTest {
         sleep(5);
         check("client /whm history respects chatHistoryLines", () -> countLines("[Copy ID]") == 3, (Supplier<?>) () -> "lines=" + countLines("[Copy ID]"));
         cmd("/whm config chatHistoryLines 15", "Saved: chatHistoryLines = 15", 40);
-        cmd("/whm dump", "hintMap / renameMap template", 80);
-        check("dump csv written", () -> new File(port.gameDir(), "config/whathitme/.cache/whathitme_dump.csv").length() > 1000, null);
-        check("hint template lists vanilla + mobs", () -> {
-            String t;
-            try {
-                t = new String(Files.readAllBytes(new File(port.gameDir(), "config/whathitme/hint_template.cfg").toPath()), StandardCharsets.UTF_8);
-            } catch (java.io.IOException ex) {
-                return false;
-            }
-            return t.contains("minecraft:fall = ") && t.contains("mob:minecraft:zombie = ") && t.contains("S:hintMap <");
-        }, null);
+        cmd("/whm dump", "Unknown", 40);
         cmd("/whm reload", "configuration reloaded", 40);
         cmd("/whm copy minecraft:fall", "Copied to the clipboard", 40);
         // the system clipboard can be busy for a moment (another program): retry for up to 2 s

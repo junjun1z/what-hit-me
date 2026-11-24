@@ -146,9 +146,9 @@ final class ScriptPlan {
         t.check("reload lists the script registrations", () -> has("Scripts:") && has("whmt_tagged") && has("whmt_var") && has("damageRecorded"), (Supplier<?>) t::chatText);
         t.check("reload: no warning for registered conditions, a warning for the unknown one", () -> !has("unknown script condition \"whmt_tagged\"")
             && has("unknown script condition \"whmt_unknown\""), (Supplier<?>) t::chatText);
-        t.check("register event entries merged (rename, rule)", () -> "WHMT-RUNTIME".equals(WhmConfig.pack.renameMap.get("whmt:runtime")) && scriptRules() == 1,
-            (Supplier<?>) () -> WhmConfig.pack.renameMap + " rules=" + scriptRules());
-        t.check("top level entry merged (hint)", () -> "WHMT-DIRECT".equals(WhmConfig.pack.hintMap.get("whmt:direct")), (Supplier<?>) () -> WhmConfig.pack.hintMap);
+        t.check("register event entries merged (rename, rule)", () -> "WHMT-RUNTIME".equals(PackQ.name("whmt:runtime")) && scriptRules() == 1,
+            (Supplier<?>) () -> PackQ.names() + " rules=" + scriptRules());
+        t.check("top level entry merged (hint)", () -> "WHMT-DIRECT".equals(PackQ.hint("whmt:direct")), (Supplier<?>) () -> PackQ.names());
         t.check("editor variable list has the script variable", () -> ClientCore.scriptVariables().containsKey("whmt_var"), (Supplier<?>) ClientCore::scriptVariables);
         // conditions
         whmTest(SelfTest.id("generic"));
@@ -181,7 +181,7 @@ final class ScriptPlan {
         t.srv(DevPort.Act.HEAL);
         t.sleep(2);
         t.hit(DevPort.Act.GENERIC, 17f);
-        t.waitFor("alert event ran", () -> "WHMT-ALERT-heavy".equals(WhmConfig.pack.renameMap.get("whmt:alert")), 80);
+        t.waitFor("alert event ran", () -> "WHMT-ALERT-heavy".equals(PackQ.name("whmt:alert")), 80);
         // death + respawn
         t.clearChat();
         t.srv(DevPort.Act.VOID, 1000f);
@@ -193,17 +193,17 @@ final class ScriptPlan {
         t.waitFor("respawned", () -> p.health() > 0f && p.noScreen(), 200);
         t.waitFor("respawn summary with the death event line and tip", () -> has("WHMT-SUMMARY " + p.playerName()) && has("WHMT-DEATHHINT"), 100);
         t.act(() -> t.info("summary: " + t.chatText().replace('\n', '|')));
-        t.waitFor("respawn event read lastDeath / history / stats / test", () -> "outOfWorld".equals(WhmConfig.pack.hintMap.get("whmt:last"))
-            && WhmConfig.pack.hintMap.containsKey("whmt:history") && WhmConfig.pack.hintMap.containsKey("whmt:stats") && WhmConfig.pack.hintMap.containsKey("whmt:test"), 80);
-        t.check("read API values", () -> Integer.parseInt(WhmConfig.pack.hintMap.get("whmt:stats")) >= 1 && Integer.parseInt(WhmConfig.pack.hintMap.get("whmt:history")) >= 1
-            && !WhmConfig.pack.hintMap.get("whmt:test").isEmpty(), (Supplier<?>) () -> WhmConfig.pack.hintMap);
+        t.waitFor("respawn event read lastDeath / history / stats / test", () -> "outOfWorld".equals(PackQ.hint("whmt:last"))
+            && (PackQ.hint("whmt:history") != null) && (PackQ.hint("whmt:stats") != null) && (PackQ.hint("whmt:test") != null), 80);
+        t.check("read API values", () -> Integer.parseInt(PackQ.hint("whmt:stats")) >= 1 && Integer.parseInt(PackQ.hint("whmt:history")) >= 1
+            && !PackQ.hint("whmt:test").isEmpty(), (Supplier<?>) () -> PackQ.names());
         tag(false, "whmt_ev");
         // lifecycle: /whm reload twice -> the same registrations, no duplicates
         t.cmd("/whm reload", "reloaded", 60);
         t.cmd("/whm reload", "reloaded", 60);
         t.check("no duplicates after two reloads", () -> scriptRules() == 1 && ScriptRegistry.conditions().size() == 2 && ScriptRegistry.variables().size() == 1,
             (Supplier<?>) () -> "rules=" + scriptRules() + " " + ScriptRegistry.registrations());
-        t.check("entries made by listeners stay over /whm reload", () -> "WHMT-ALERT-heavy".equals(WhmConfig.pack.renameMap.get("whmt:alert")), null);
+        t.check("entries made by listeners stay over /whm reload", () -> "WHMT-ALERT-heavy".equals(PackQ.name("whmt:alert")), null);
         // the script mod's own reload: everything of the scripts is registered again
         // KubeJS and CraftTweaker 1.16.5+ run their server scripts again on /reload, MineTweaker on /minetweaker reload
         // (CraftTweaker 1.12.2 does not)
@@ -215,8 +215,8 @@ final class ScriptPlan {
             t.clearChat();
             vanilla(reload, 200);
             t.check("after /reload: rebuilt once, listener entries gone, top level entries back", () -> scriptRules() == 1 && ScriptRegistry.conditions().size() == 2
-                && !WhmConfig.pack.renameMap.containsKey("whmt:alert") && "WHMT-DIRECT".equals(WhmConfig.pack.hintMap.get("whmt:direct")),
-                (Supplier<?>) () -> "rules=" + scriptRules() + " " + WhmConfig.pack.renameMap + " " + ScriptRegistry.registrations());
+                && (PackQ.name("whmt:alert") == null) && "WHMT-DIRECT".equals(PackQ.hint("whmt:direct")),
+                (Supplier<?>) () -> "rules=" + scriptRules() + " " + PackQ.names() + " " + ScriptRegistry.registrations());
         }
     }
 

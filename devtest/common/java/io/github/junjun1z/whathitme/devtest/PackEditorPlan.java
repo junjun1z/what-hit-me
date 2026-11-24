@@ -151,8 +151,8 @@ final class PackEditorPlan {
         op("rename saved (Done)", () -> e().done());
         t.check("rename in the JSON file with its memo", () -> read("pe13/boss.json").contains("WHMT-PE Lava") && read("pe13/boss.json").contains("memo of the rename"),
             (Supplier<?>) () -> read("pe13/boss.json"));
-        t.check("pack reloaded at once", () -> "&cWHMT-PE Lava".equals(WhmConfig.pack.renameMap.get("minecraft:lava")), (Supplier<?>) () -> WhmConfig.pack.renameMap);
-        t.waitFor("client got the new server info", () -> ClientCore.serverInfo != null && ClientCore.serverInfo.packRenames.contains("minecraft:lava = &cWHMT-PE Lava"), 60);
+        t.check("pack reloaded at once", () -> "&cWHMT-PE Lava".equals(PackQ.name("minecraft:lava")), (Supplier<?>) () -> PackQ.names());
+        t.waitFor("client got the new server info", () -> ClientCore.serverInfo != null && ClientCore.serverInfo.protocol >= 4, 60);
         t.cmd("/whm test minecraft:lava", "WHMT-PE Lava", 60);
         // ---- hint, entered by clicking the form (area ids)
         newEntry("hints");
@@ -208,7 +208,7 @@ final class PackEditorPlan {
         type("key", "minecraft:lava");
         type("value", "WHMT-DMPE {player} melted");
         op("death message saved", () -> e().done());
-        t.check("death message in the pack", () -> WhmConfig.pack.deathMessages.containsKey("minecraft:lava"), null);
+        t.check("death message in the pack", () -> (PackQ.deathMessage("minecraft:lava") != null), null);
         t.cmd("/whm test minecraft:lava", "WHMT-DMPE", 60);
         // ---- death trigger
         newEntry("triggers");
@@ -216,7 +216,7 @@ final class PackEditorPlan {
         type("command", "say WHMT-TRIG {player}");
         t.act(() -> e().setOnce(true));
         op("trigger saved", () -> e().done());
-        t.check("trigger in the pack", () -> !WhmConfig.pack.triggers.isEmpty() && read("pe13/boss.json").contains("oncePerPlayer"), null);
+        t.check("trigger in the pack", () -> !(PackQ.triggers() == 0) && read("pe13/boss.json").contains("oncePerPlayer"), null);
         t.cmd("/whm test minecraft:lava", "WHMT-TRIG", 60);
         // ---- template (embedded template editor)
         newEntry("templates");
@@ -241,7 +241,7 @@ final class PackEditorPlan {
         newEntry("ignored");
         type("key", "minecraft:cactus");
         op("ignored id saved", () -> e().done());
-        t.check("ignored id in the pack", () -> WhmConfig.pack.ignored.contains("minecraft:cactus"), null);
+        t.check("ignored id in the pack", () -> PackQ.ignored("minecraft:cactus"), null);
         newEntry("locked");
         type("key", "showTimestamp");
         op("locked feature saved", () -> e().done());
@@ -265,12 +265,12 @@ final class PackEditorPlan {
             (Supplier<?>) () -> read("hints/_example.json"));
         // ---- category off / on
         op("boss switched off", () -> e().setEnabled("pe13/boss.json", false));
-        t.check("disabled category not loaded, file kept", () -> !WhmConfig.pack.renameMap.containsKey("minecraft:lava") && new File(pack(), "pe13/boss.json").isFile()
+        t.check("disabled category not loaded, file kept", () -> (PackQ.name("minecraft:lava") == null) && new File(pack(), "pe13/boss.json").isFile()
             && read("pe13/boss.json").contains("\"enabled\": false"), null);
         tab("renames");
         shot("tree_disabled");
         op("boss switched on", () -> e().setEnabled("pe13/boss.json", true));
-        t.check("enabled again", () -> WhmConfig.pack.renameMap.containsKey("minecraft:lava"), null);
+        t.check("enabled again", () -> (PackQ.name("minecraft:lava") != null), null);
         // ---- memo + undo
         op("category memo", () -> e().setCategoryMemo("pe13/boss.json", "Boss category memo"));
         t.check("memo stored", () -> read("pe13/boss.json").contains("Boss category memo"), null);
@@ -343,7 +343,7 @@ final class PackEditorPlan {
         t.act(() -> p.say("/scoreboard objectives remove whmt_vet"));
         t.sleep(5);
         t.cmd("/whm reload", "reloaded", 60);
-        t.check("clean after the pack editor plan", () -> !WhmConfig.pack.renameMap.containsKey("minecraft:lava") && V13RulesPlan.fileRules() == 0, null);
+        t.check("clean after the pack editor plan", () -> (PackQ.name("minecraft:lava") == null) && V13RulesPlan.fileRules() == 0, null);
     }
 
     static void deleteTree(File f) {

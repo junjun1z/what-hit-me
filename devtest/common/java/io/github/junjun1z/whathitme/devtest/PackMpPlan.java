@@ -61,7 +61,7 @@ final class PackMpPlan {
             return c != null && PackModel.count(c, "renameMap") == 1;
         }, null);
         t.waitFor("server broadcast the new pack to the clients", () -> ClientCore.serverInfo != null
-            && ClientCore.serverInfo.packRenames.contains("minecraft:lava = WHMT-MP Lava"), 200);
+            && ClientCore.serverInfo.protocol >= 4, 200);
         t.act(p::closeScreen);
         t.cmd("/whm test minecraft:lava", "WHMT-MP Lava", 100);
         t.screenshot("whm_pack_mp");

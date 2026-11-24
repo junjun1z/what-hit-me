@@ -184,7 +184,7 @@ final class V12Plan {
         }, null);
         // ---- pack folder
         t.check("pack folder created with inert samples", () -> new File(whm(), "pack/hints/_example.json").isFile()
-            && new File(whm(), "pack/triggers/_example.json").isFile() && WhmConfig.pack.triggers.isEmpty() && WhmConfig.pack.errors.isEmpty(),
+            && new File(whm(), "pack/triggers/_example.json").isFile() && (PackQ.triggers() == 0) && WhmConfig.pack.errors.isEmpty(),
             (Supplier<?>) () -> WhmConfig.pack.files + " " + WhmConfig.pack.errors);
         t.act(() -> {
             write(new File(whm(), "pack/test/a_first.json"), "{\n // first\n \"renameMap\": {\"minecraft:magic\": \"PackA\", \"minecraft:fall\": \"PackFall\"},\n"
@@ -203,9 +203,9 @@ final class V12Plan {
         t.sleep(10);
         t.cmd("/whm reload", "reloaded", 60);
         t.sleep(10);
-        t.check("pack files merged in path order (b overrides a)", () -> "PackB".equals(WhmConfig.pack.renameMap.get("minecraft:magic"))
-            && "PackFall".equals(WhmConfig.pack.renameMap.get("minecraft:fall")) && WhmConfig.pack.triggers.size() == 2,
-            (Supplier<?>) () -> WhmConfig.pack.renameMap + " files=" + WhmConfig.pack.files + " errors=" + WhmConfig.pack.errors);
+        t.check("pack files merged in path order (b overrides a)", () -> "PackB".equals(PackQ.name("minecraft:magic"))
+            && "PackFall".equals(PackQ.name("minecraft:fall")) && PackQ.triggers() == 2,
+            (Supplier<?>) () -> PackQ.names() + " files=" + WhmConfig.pack.files + " errors=" + WhmConfig.pack.errors);
         t.check("pack rename reaches the client (server info)", () -> "PackB".equals(ClientCore.formatter().o.rename("minecraft:magic")),
             (Supplier<?>) () -> ClientCore.formatter().o.rename("minecraft:magic"));
         t.check("personal config beats the pack", () -> {
@@ -320,8 +320,7 @@ final class V12Plan {
             return Safe.count("reading a damage source") == before + 1 && t.find("unknown:unknown") != null;
         }, (Supplier<?>) t::ids);
         // ---- permissions of a non-operator (server command)
-        t.check("non-op: rename / test / dump / reload / config change refused", () -> has(asNonOp("rename", "minecraft:fall", "x"), "operator permission")
-            && has(asNonOp("test", "minecraft:fall"), "operator permission") && has(asNonOp("dump"), "operator permission")
+        t.check("non-op: test / reload / config change refused", () -> has(asNonOp("test", "minecraft:fall"), "operator permission")
             && has(asNonOp("reload"), "operator permission") && has(asNonOp("config", "historySize", "20"), "operator permission"), null);
         t.check("non-op: config view, search, help allowed", () -> has(asNonOp("config", "historySize"), "historySize = ") && has(asNonOp("search", "fall"), "Search:")
             && has(asNonOp("help"), "commands"), null);
@@ -368,8 +367,6 @@ final class V12Plan {
         }, (Supplier<?>) () -> read(Stats.file(p.playerId())));
         t.cmd("/whm stats", "Death Statistics", 60);
         t.check("stats lists causes", () -> t.chatHas("Deaths: ") && t.chatHas("Top causes"), (Supplier<?>) t::chatText);
-        t.cmd("/whm dump", "Wrote", 80);
-        t.check("dump csv written to .cache", () -> new File(whm(), ".cache/whathitme_dump.csv").length() > 1000, null);
         // clean up the pack test files
         t.act(() -> {
             for (String n : Arrays.asList("a_first.json", "b_second.json")) new File(whm(), "pack/test/" + n).delete();

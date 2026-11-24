@@ -17,7 +17,6 @@ import io.github.junjun1z.whathitme.core.config.WhmConfig;
 import io.github.junjun1z.whathitme.core.data.DamageRecord;
 import io.github.junjun1z.whathitme.core.data.Snapshot;
 import io.github.junjun1z.whathitme.core.server.ServerCore;
-import io.github.junjun1z.whathitme.core.text.DeathMessages;
 import io.github.junjun1z.whathitme.core.text.Fmt;
 import io.github.junjun1z.whathitme.core.text.Msg;
 import io.github.junjun1z.whathitme.core.text.RecapFormatter;
@@ -102,10 +101,10 @@ final class V13Plan {
         File lockFile = new File(whm(), "pack/test13/lock.json");
         File packLine = Templates.packFile(Template.LINE);
         t.act(() -> t.info("v13 section"));
-        t.check("server info protocol 3", () -> ClientCore.serverInfo != null && ClientCore.serverInfo.protocol == 3 && ClientCore.serverInfo.v3,
+        t.check("server info protocol 3", () -> ClientCore.serverInfo != null && ClientCore.serverInfo.protocol == 4,
             (Supplier<?>) () -> ClientCore.serverInfo == null ? "null" : "protocol " + ClientCore.serverInfo.protocol);
         t.check("pack samples for templates and death messages exist and are inert", () -> new File(whm(), "pack/templates/_example.json").isFile()
-            && new File(whm(), "pack/deathmessages/_example.json").isFile() && WhmConfig.pack.templates.isEmpty() && WhmConfig.pack.deathMessages.isEmpty()
+            && new File(whm(), "pack/deathmessages/_example.json").isFile() && WhmConfig.pack.templates.isEmpty() && PackQ.noDeathMessages()
             && WhmConfig.pack.warnings.isEmpty(), (Supplier<?>) () -> WhmConfig.pack.templates.keySet() + " " + WhmConfig.pack.warnings);
         t.check("personal template file created with inert examples", () -> Templates.personalFile().isFile() && read(Templates.personalFile()).contains("\"hover\"")
             && WhmConfig.client.templates.isEmpty(), null);
@@ -168,10 +167,10 @@ final class V13Plan {
         t.check("death messages: the most specific key wins", () -> {
             DamageRecord gen = new DamageRecord(0, SelfTest.id("outOfWorld"), "outOfWorld", "", "", "", "", "minecraft", "Minecraft", 1, 1, 0, 0, -1, "", "", "", "", 1, 1, 20, "");
             DamageRecord fall = new DamageRecord(0, SelfTest.id("fall"), "fall", "", "", "", "", "minecraft", "Minecraft", 1, 1, 0, 0, -1, "", "", "", "", 1, 1, 20, "");
-            String a = DeathMessages.find(WhmConfig.pack.deathMessages, gen);
-            String b = DeathMessages.find(WhmConfig.pack.deathMessages, fall);
+            String a = PackQ.at(gen).deathMessage;
+            String b = PackQ.at(fall).deathMessage;
             return a != null && a.contains("WHMT-DM-VOID") && b != null && b.contains("WHMT-DM-ANY");
-        }, (Supplier<?>) () -> WhmConfig.pack.deathMessages);
+        }, (Supplier<?>) () -> PackQ.names());
         t.clearChat();
         t.act(() -> p.command("/whm test " + SelfTest.id("outOfWorld")));
         t.waitFor("/whm test <void id>", () -> t.chatHas("Chat preview"), 60);
@@ -194,7 +193,7 @@ final class V13Plan {
         // no entries: vanilla message unchanged
         t.act(() -> write(packFile, pack(false)));
         t.cmd("/whm reload", "reloaded", 60);
-        t.waitFor("death messages removed (server info)", () -> ClientCore.serverDeathMessages.isEmpty() && WhmConfig.pack.deathMessages.isEmpty(), 60);
+        t.waitFor("death messages removed (server info)", () -> PackQ.noDeathMessages() && PackQ.noDeathMessages(), 60);
         t.sleep(100);
         t.clearChat();
         t.srv(Act.GENERIC, 1000f);

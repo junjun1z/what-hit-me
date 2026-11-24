@@ -152,12 +152,12 @@ final class MultiplayerPlan {
         t.waitFor("respawn summary", () -> t.chatHas("Killing Blow"), 100);
         t.act(() -> t.info("summary: " + t.chatText().replace('\n', '|')));
         if (serverMod && p.v13()) {
-            t.check("server protocol 3", () -> ClientCore.serverInfo != null && ClientCore.serverInfo.protocol == 3, null);
-            t.check("server pack death message replaced the vanilla one (if the server pack has one)", () -> ClientCore.serverDeathMessages.isEmpty()
+            t.check("server protocol 3", () -> ClientCore.serverInfo != null && ClientCore.serverInfo.protocol == 4, null);
+            t.check("server pack death message replaced the vanilla one (if the server pack has one)", () -> PackQ.noDeathMessages()
                 || t.chatHas("WHMT-DM " + p.playerName()), (Supplier<?>) t::chatText);
             t.check("server pack summary template (if the server pack has one)", () -> !ClientCore.serverTemplates.containsKey("summary") || t.chatHas("WHMT-SUM"),
                 (Supplier<?>) t::chatText);
-            t.act(() -> t.info("server pack: templates " + ClientCore.serverTemplates.keySet() + ", death messages " + ClientCore.serverDeathMessages.keySet()));
+            t.act(() -> t.info("server pack: templates " + ClientCore.serverTemplates.keySet() + ", death messages " + PackQ.names().keySet()));
         }
         t.cmd("/whm last", "Death Recap", 60);
         if (vc.hasTotem()) t.cmd("/whm snapshot 1", "Totem of Undying", 60);
@@ -177,7 +177,6 @@ final class MultiplayerPlan {
                 (Supplier<?>) () -> "lines=" + t.countLines("[Copy ID]"));
             t.cmd("/whm config chatHistoryLines 15", "Saved", 40);
         }
-        t.cmd("/whm dump", "Wrote", 80);
         if (serverMod) t.cmd("/whm server history", "Damage History", 60);
         t.cmd("/whm reload", "reloaded", 40);
         if (!serverMod) t.act(() -> WhmConfig.common.set("historySize", "50"));

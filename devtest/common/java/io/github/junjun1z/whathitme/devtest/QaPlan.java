@@ -51,13 +51,8 @@ final class QaPlan {
         io.github.junjun1z.whathitme.core.net.Packets.ServerInfo i = ClientCore.serverInfo;
         if (i == null) return null;
         switch (name) {
-            case "renames": return i.renames;
-            case "hints": return i.hints;
-            case "ignored": return i.ignored;
-            case "packRenames": return i.packRenames;
-            case "packHints": return i.packHints;
             case "templates": return i.templates;
-            case "deathMessages": return i.deathMessages;
+            case "scriptVars": return i.scriptVars;
             default: return null;
         }
     }
