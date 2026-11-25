@@ -338,6 +338,11 @@ public final class SelfTest {
     // ------------------------------------------------------------------ single player plan
 
     private void planSingleplayer() {
+        // leftovers of an aborted earlier run would change the pack of this run
+        act(() -> {
+            PackEditorPlan.cleanFiles();
+            for (String d : new String[] {"test", "test13", "test13r"}) PackEditorPlan.deleteTree(new java.io.File(io.github.junjun1z.whathitme.core.Platform.whmConfigDir(), "pack/" + d));
+        });
         loadWorld("whm_selftest");
         waitFor("server info received (server has the mod)", () -> ClientCore.serverHasMod, 400);
         srv(Act.SETUP);

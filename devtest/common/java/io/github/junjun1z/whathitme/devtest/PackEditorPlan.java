@@ -139,7 +139,8 @@ final class PackEditorPlan {
         return false;
     }
 
-    private void cleanFiles() {
+    /** Files of an aborted pack editor / 1.2 / 1.3 test run (sp mode calls this before the world loads) */
+    static void cleanFiles() {
         deleteTree(new File(pack(), "pe20"));
         deleteTree(new File(pack(), "old13"));
         new File(pack(), "settings/pack-settings.json").delete();

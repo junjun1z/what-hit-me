@@ -31,7 +31,13 @@ final class LoaderConfig {
         for (String ml : new String[] {"net.minecraftforge.fml.ModList", "net.neoforged.fml.ModList"}) {
             try {
                 Class<?> mlc = Class.forName(ml);
-                Object list = mlc.getMethod("get").invoke(null);
+                // Forge 26.x: static ModList methods (no get())
+                Object list = null;
+                try {
+                    list = mlc.getMethod("get").invoke(null);
+                } catch (NoSuchMethodException e) {
+                    // static
+                }
                 Object cont = ((Optional<?>) mlc.getMethod("getModContainerById", String.class).invoke(list, "whathitme")).orElse(null);
                 if (cont == null) return new Object[] {null, "no mod container"};
                 for (String ext : new String[] {"net.neoforged.neoforge.client.gui.IConfigScreenFactory", "net.neoforged.neoforge.client.ConfigScreenHandler$ConfigScreenFactory",
