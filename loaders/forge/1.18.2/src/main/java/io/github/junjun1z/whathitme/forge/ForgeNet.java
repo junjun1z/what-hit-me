@@ -19,7 +19,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
  */
 public final class ForgeNet {
 
-    private static final String VERSION = String.valueOf(Packets.PROTOCOL);
+    private static final String VERSION = String.valueOf(Packets.CHANNEL_VERSION);
     static SimpleChannel channel;
 
     private ForgeNet() {}
@@ -35,7 +35,7 @@ public final class ForgeNet {
 
     static void init() {
         channel = NetworkRegistry.newSimpleChannel(new ResourceLocation(io.github.junjun1z.whathitme.core.Platform.MODID, Packets.CHANNEL_PATH), () -> VERSION,
-            NetworkRegistry.acceptMissingOr(VERSION), NetworkRegistry.acceptMissingOr(VERSION));
+            v -> true, v -> true); // any version: older / newer builds count as without the mod
         channel.messageBuilder(Raw.class, 0)
             .encoder((m, buf) -> buf.writeBytes(m.data))
             .decoder(buf -> {

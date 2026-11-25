@@ -18,6 +18,11 @@ public final class Packets {
     public static final int PROTOCOL = 4;
     /** Channel name for loaders with namespaced channels ("whathitme:main") */
     public static final String CHANNEL_PATH = "main";
+    /**
+     * Version the loader channels announce (Forge / NeoForge handshakes). Stays 3 (the 1.3 value) so clients and servers of 1.3
+     * still connect; the real protocol is the one in Hello / ServerInfo, and every version is accepted.
+     */
+    public static final int CHANNEL_VERSION = 3;
 
     public static final int HELLO = 0;
     public static final int REQUEST = 1;

@@ -24,7 +24,7 @@ import net.minecraftforge.fml.network.simple.SimpleChannel;
  */
 public final class ForgeNet {
 
-    private static final String VERSION = String.valueOf(Packets.PROTOCOL);
+    private static final String VERSION = String.valueOf(Packets.CHANNEL_VERSION);
     static SimpleChannel channel;
     /** Players whose client has the mod (they sent a packet); cleared on logout */
     static final java.util.Set<java.util.UUID> MOD_CLIENTS = java.util.concurrent.ConcurrentHashMap.newKeySet();

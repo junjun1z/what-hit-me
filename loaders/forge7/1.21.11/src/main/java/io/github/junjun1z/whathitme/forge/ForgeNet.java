@@ -32,8 +32,8 @@ public final class ForgeNet {
 
     static void init() {
         channel = ChannelBuilder.named(Identifier.fromNamespaceAndPath(io.github.junjun1z.whathitme.core.Platform.MODID, Packets.CHANNEL_PATH))
-            .networkProtocolVersion(Packets.PROTOCOL)
-            .acceptedVersions(Channel.VersionTest.ACCEPT_MISSING.or(Channel.VersionTest.exact(Packets.PROTOCOL)))
+            .networkProtocolVersion(Packets.CHANNEL_VERSION)
+            .acceptedVersions((status, version) -> true)
             .simpleChannel();
         channel.messageBuilder(Raw.class, 0)
             .encoder((m, buf) -> buf.writeBytes(m.data))
