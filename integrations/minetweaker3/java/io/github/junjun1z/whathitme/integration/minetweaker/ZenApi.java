@@ -38,6 +38,11 @@ public class ZenApi {
     }
 
     @ZenMethod
+    public void setSettingRule(String key, String json) {
+        WhatHitMeZS.setSettingRule(key, json);
+    }
+
+    @ZenMethod
     public void lock(String group, String name) {
         WhatHitMeZS.lock(group, name);
     }

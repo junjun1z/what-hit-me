@@ -83,6 +83,28 @@ public final class WhatHitMeApi {
     }
 
     /**
+     * A setting with unlock conditions (2.0): a display switch key or "command.&lt;name&gt;" and its object, e.g.
+     * {"if": ["stage:armor"], "value": true, "locked": true, "else": {"value": false, "locked": true}, "message": "..."}.
+     * The server decides it per player. Replaces the pack files' entry of that key.
+     */
+    public static void setSettingRule(String owner, String key, Map<String, Object> rule) {
+        if (rule == null) return;
+        ScriptRegistry.entry(owner, "setting", key, ScriptRegistry.plain(rule));
+    }
+
+    /** {@link #setSettingRule(String, String, Map)} with the object as JSON text */
+    public static void setSettingRule(String owner, String key, String json) {
+        Object o;
+        try {
+            o = io.github.junjun1z.whathitme.core.data.Json.parse(json == null ? "" : json);
+        } catch (RuntimeException e) {
+            io.github.junjun1z.whathitme.core.Platform.log.warn("What Hit Me? script " + owner + ": setSettingRule " + key + ": " + e.getMessage(), null);
+            return;
+        }
+        if (o instanceof Map) ScriptRegistry.entry(owner, "setting", key, o);
+    }
+
+    /**
      * Locks a player command ({@link #LOCK_COMMANDS}: history, last, snapshot, effects, stats, search, togglechat, ignore,
      * rename, sethint, template), a personal feature ({@link #LOCK_PERSONAL}: renames, hints, ignore, templates) or a
      * template output ({@link #LOCK_TEMPLATES}: hover, line, summary, alert, copy)

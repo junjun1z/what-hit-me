@@ -42,6 +42,11 @@ public class WhatHitMeJS {
         WhatHitMeApi.setSetting(OWNER, key, value, locked);
     }
 
+    /** A setting with unlock conditions: key and its JSON object (if / any / unless, value, locked, else, message) */
+    public void setSettingRule(String key, String json) {
+        WhatHitMeApi.setSettingRule(OWNER, key, json);
+    }
+
     /** Locks a command, a personal feature or a template output (group: commands, personal, templates) */
     public void lock(String group, String name) {
         WhatHitMeApi.lock(OWNER, group, name);

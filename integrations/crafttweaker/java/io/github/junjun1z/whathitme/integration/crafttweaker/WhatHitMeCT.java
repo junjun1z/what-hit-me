@@ -90,6 +90,13 @@ public class WhatHitMeCT {
         WhatHitMeApi.setSetting(OWNER, key, value, locked);
     }
 
+    /** A setting with unlock conditions: key and its JSON object (if / any / unless, value, locked, else, message) */
+    @ZenCodeType.Method
+    public static void setSettingRule(String key, String json) {
+        startRun();
+        WhatHitMeApi.setSettingRule(OWNER, key, json);
+    }
+
     /** Locks a command, a personal feature or a template output (group: commands, personal, templates) */
     @ZenCodeType.Method
     public static void lock(String group, String name) {

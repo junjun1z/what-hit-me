@@ -505,6 +505,7 @@ public final class ServerCore {
      * unless a lethal / heavy hit happened this tick.
      */
     public static void onTickEnd() {
+        if (settingsCheckDue) Safe.run("unlock conditions", ServerCore::checkSettings);
         if (PENDING.isEmpty()) return;
         List<Pending> list = new ArrayList<>(PENDING);
         PENDING.clear();
@@ -569,6 +570,9 @@ public final class ServerCore {
             tracker().remove(id);
             Stats.unload(id);
             io.github.junjun1z.whathitme.core.pack.PackStore.onLogout(id);
+            PLAYER_SETTINGS.remove(id);
+            PLAYER_SETTINGS_JSON.remove(id);
+            PLAYER_MET.remove(id);
             for (int i = PENDING.size() - 1; i >= 0; i--) if (PENDING.get(i).id.equals(id)) PENDING.remove(i);
         });
     }
@@ -580,6 +584,7 @@ public final class ServerCore {
 
     public static void serverStarted(ServerPort p) {
         port = p;
+        Safe.run("unlock conditions", () -> startSettingsChecks(p));
         // single player: pack files edited since the game started apply to the world being opened
         Safe.run("config reload", WhmConfig::reloadCommon);
         Safe.run("script registration", ScriptRegistry::rebuild);
@@ -712,6 +717,9 @@ public final class ServerCore {
     /** Server stopped (also the integrated server of single player) */
     public static void serverStopped() {
         Safe.run("server stop", Stats::unloadAll);
+        PLAYER_SETTINGS.clear();
+        PLAYER_SETTINGS_JSON.clear();
+        PLAYER_MET.clear();
         tracker().clear();
         PENDING.clear();
         TRIGGER_TIMES.clear();
@@ -803,8 +811,113 @@ public final class ServerCore {
         return WhmConfig.pack.settings.commandLocked(sub);
     }
 
-    private static void requireUnlocked(String sub, Msg m) {
-        if (commandLocked(sub)) throw CommandText.err(m, "whathitme.command.locked", sub);
+    /** A command locked for this player (conditional locks follow the player's progress) */
+    public static boolean commandLocked(String sub, PlayerHandle p) {
+        return settingsFor(p).commandLocked(sub);
+    }
+
+    private static void requireUnlocked(String sub, Msg m, PlayerHandle p) {
+        if (commandLocked(sub, p)) throw CommandText.err(m, "whathitme.command.locked", sub);
+    }
+
+    // ------------------------------------------------------------ 2.0: settings with unlock conditions (spec 8)
+
+    /** Seconds between two checks of the unlock conditions of every online player */
+    static final int SETTINGS_CHECK_SECONDS = 5;
+    private static final Map<UUID, io.github.junjun1z.whathitme.core.config.PackSettings> PLAYER_SETTINGS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, String> PLAYER_SETTINGS_JSON = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, Map<String, Boolean>> PLAYER_MET = new java.util.concurrent.ConcurrentHashMap<>();
+    private static java.util.TimerTask settingsTask;
+    private static volatile boolean settingsCheckDue;
+
+    /** The pack settings for one player: conditional rows decided by the player's progress (null player = global) */
+    public static io.github.junjun1z.whathitme.core.config.PackSettings settingsFor(PlayerHandle p) {
+        io.github.junjun1z.whathitme.core.config.PackSettings base = WhmConfig.pack.settings;
+        if (p == null || !base.hasConditions()) return base;
+        io.github.junjun1z.whathitme.core.config.PackSettings s = PLAYER_SETTINGS.get(p.uuid());
+        if (s == null) {
+            evaluateSettings(p, false);
+            s = PLAYER_SETTINGS.get(p.uuid());
+        }
+        return s == null ? base : s;
+    }
+
+    /**
+     * Evaluates the unlock conditions of one player; announce: chat the unlock message of rows that became met.
+     *
+     * @return true when the effective settings changed
+     */
+    static boolean evaluateSettings(PlayerHandle p, boolean announce) {
+        io.github.junjun1z.whathitme.core.config.PackSettings base = WhmConfig.pack.settings;
+        UUID id = p.uuid();
+        if (!base.hasConditions()) {
+            PLAYER_SETTINGS.remove(id);
+            PLAYER_MET.remove(id);
+            return PLAYER_SETTINGS_JSON.remove(id) != null;
+        }
+        final RuleEval e = RuleEval.of(p);
+        java.util.function.Predicate<io.github.junjun1z.whathitme.core.rules.Conds> met = c -> c.met(e);
+        Map<String, Boolean> now = base.metStates(met);
+        io.github.junjun1z.whathitme.core.config.PackSettings resolved = base.resolve(met);
+        Map<String, Boolean> before = PLAYER_MET.put(id, now);
+        if (announce && before != null) {
+            for (Map.Entry<String, Boolean> r : now.entrySet()) {
+                if (!r.getValue() || Boolean.TRUE.equals(before.get(r.getKey()))) continue;
+                io.github.junjun1z.whathitme.core.config.PackSettings.Cond c = base.condition(r.getKey());
+                if (c != null && c.message != null) p.chat(Txt.lit(c.message.replace('&', '\u00a7')));
+            }
+        }
+        PLAYER_SETTINGS.put(id, resolved);
+        String json = io.github.junjun1z.whathitme.core.data.Json.write(resolved.toJson()) + "|" + maskFor(p, resolved);
+        String old = PLAYER_SETTINGS_JSON.put(id, json);
+        return old != null && !old.equals(json);
+    }
+
+    /** Re-checks every online player; sends a new info to players with the mod whose settings changed */
+    static void checkSettings() {
+        settingsCheckDue = false;
+        ServerPort srv = port;
+        if (srv == null || !WhmConfig.pack.settings.hasConditions()) return;
+        for (String name : Safe.get("players", srv::onlinePlayerNames, new ArrayList<String>())) {
+            PlayerHandle p = srv.playerByName(name);
+            if (p == null) continue;
+            Safe.run("unlock conditions", () -> {
+                if (evaluateSettings(p, true) && tracker().isModded(p.uuid())) sendInfo(p, tracker().protocol(p.uuid()));
+            });
+        }
+    }
+
+    private static synchronized void startSettingsChecks(ServerPort srv) {
+        if (settingsTask != null) settingsTask.cancel();
+        settingsTask = new java.util.TimerTask() {
+            @Override
+            public void run() {
+                if (port != srv || !WhmConfig.pack.settings.hasConditions()) return;
+                boolean scheduled = Safe.get("schedule", () -> srv.schedule(() -> Safe.run("unlock conditions", ServerCore::checkSettings)), false);
+                // no scheduler on this loader: the next tick end runs it
+                if (!scheduled) settingsCheckDue = true;
+            }
+        };
+        timer().schedule(settingsTask, SETTINGS_CHECK_SECONDS * 1000L, SETTINGS_CHECK_SECONDS * 1000L);
+    }
+
+    /** The display switches for one player: conditional switches follow the player's settings */
+    public static int maskFor(PlayerHandle p) {
+        io.github.junjun1z.whathitme.core.config.PackSettings base = WhmConfig.pack.settings;
+        if (p == null || !base.hasConditions()) return WhmConfig.common.mask;
+        return maskFor(p, settingsFor(p));
+    }
+
+    private static int maskFor(PlayerHandle p, io.github.junjun1z.whathitme.core.config.PackSettings ps) {
+        WhmConfig.Common c = WhmConfig.common;
+        int m = c.mask;
+        for (String key : WhmConfig.pack.settings.conditionalSettings().keySet()) {
+            Flag f = Flag.byKey(key);
+            if (f == null || !c.has(f)) continue;
+            boolean on = Boolean.parseBoolean(c.effective(f.setting, ps));
+            m = on ? m | f.bit() : m & ~f.bit();
+        }
+        return m;
     }
 
     /** A packet from a client (call on the server thread) */
@@ -835,17 +948,22 @@ public final class ServerCore {
      * tips, death messages and ignores are not sent: the server applies the rules to every record it sends.
      */
     public static Packets.ServerInfo info(int protocol) {
+        return info(null, protocol);
+    }
+
+    /** Server info for one player: display switches and settings / locks with the player's unlock conditions decided */
+    public static Packets.ServerInfo info(PlayerHandle p, int protocol) {
         WhmConfig.Common c = WhmConfig.common;
         PackConfig pack = WhmConfig.pack;
         Packets.ServerInfo i = new Packets.ServerInfo();
-        i.mask = c.mask;
+        i.mask = maskFor(p);
         i.summarySeconds = c.summarySeconds;
         i.protocol = Packets.PROTOCOL;
         for (Map.Entry<String, io.github.junjun1z.whathitme.core.text.Template> e : pack.templates.entrySet()) {
             i.templates.add(e.getKey() + "\n" + String.join("\n", e.getValue().lines));
         }
         for (ScriptRegistry.Fn<?> f : ScriptRegistry.variables()) i.scriptVars.add(f.name + "\n" + f.description);
-        i.settings = io.github.junjun1z.whathitme.core.data.Json.write(pack.settings.toJson());
+        i.settings = io.github.junjun1z.whathitme.core.data.Json.write(settingsFor(p).toJson());
         return i;
     }
 
@@ -853,6 +971,9 @@ public final class ServerCore {
     public static void broadcastInfo() {
         ServerPort srv = port;
         if (srv == null) return;
+        // the pack changed: decide the unlock conditions again (no unlock messages for that)
+        PLAYER_SETTINGS.clear();
+        PLAYER_SETTINGS_JSON.clear();
         for (UUID id : tracker().modded()) {
             PlayerHandle p = srv.player(id);
             if (p != null) Safe.run("server info", () -> sendInfo(p, tracker().protocol(id)));
@@ -862,7 +983,7 @@ public final class ServerCore {
     /** The info in parts (2.0 clients only) */
     static void sendInfo(PlayerHandle p, int protocol) {
         if (protocol < Packets.PROTOCOL) return;
-        Packets.ServerInfo i = info(protocol);
+        Packets.ServerInfo i = info(p, protocol);
         byte[] all = i.full();
         // too large: the client keeps its previous lists (listWarnings reports it)
         if (all.length > Packets.InfoPart.MAX_TOTAL) return;
@@ -885,7 +1006,7 @@ public final class ServerCore {
         long now = System.currentTimeMillis();
         String cmd = r.kind == Packets.Request.HISTORY ? "history" : r.kind == Packets.Request.LAST ? "last" : r.kind == Packets.Request.SNAPSHOT ? "snapshot"
             : r.kind == Packets.Request.EFFECTS ? "effects" : r.kind == Packets.Request.SEARCH ? "search" : null;
-        if (cmd != null && commandLocked(cmd)) {
+        if (cmd != null && commandLocked(cmd, p)) {
             p.send(new Packets.Message(true, "whathitme.command.locked", cmd));
             return;
         }
@@ -999,7 +1120,7 @@ public final class ServerCore {
     public static DisplayOptions options(PlayerHandle p, boolean clientActions) {
         WhmConfig.Common c = WhmConfig.common;
         PackConfig pack = WhmConfig.pack;
-        DisplayOptions o = new DisplayOptions(c.mask, clientActions, c.summarySeconds).rules(RuleEval.of(p)).templates(pack.templates).packTemplates(pack.templates);
+        DisplayOptions o = new DisplayOptions(maskFor(p), clientActions, c.summarySeconds).rules(RuleEval.of(p)).templates(pack.templates).packTemplates(pack.templates);
         if (p != null) {
             if (!pack.settings.personalLocked("ignore")) o.ignore(Safe.get("personal ignore", p::personalIgnored, Collections.<String>emptyList()));
             o.player(Safe.get("player name", p::name, ""));
@@ -1046,7 +1167,7 @@ public final class ServerCore {
         String sub = args.length == 0 ? "history" : args[0].toLowerCase(Locale.ROOT);
         long now = System.currentTimeMillis();
         WhmConfig.Common c = WhmConfig.common;
-        requireUnlocked(sub, m);
+        requireUnlocked(sub, m, sender.player());
         switch (sub) {
             case "history": {
                 if (player == null) throw CommandText.err(m, "whathitme.error.player");
@@ -1166,11 +1287,11 @@ public final class ServerCore {
                 break;
             }
             case "help":
-                CommandText.help(sender, m, false, sender.isAdmin(), WhmConfig.pack.settings);
+                CommandText.help(sender, m, false, sender.isAdmin(), settingsFor(sender.player()));
                 break;
             default:
                 sender.send(m.tr(Fmt.RED, "whathitme.error.unknown", sub));
-                CommandText.help(sender, m, false, sender.isAdmin(), WhmConfig.pack.settings);
+                CommandText.help(sender, m, false, sender.isAdmin(), settingsFor(sender.player()));
         }
     }
 
@@ -1186,7 +1307,7 @@ public final class ServerCore {
 
     private static List<String> completeImpl(CommandSource sender, String[] args) {
         if (modded(sender)) return Collections.emptyList(); // the client command completes itself
-        List<String> subs = CommandText.visible(CommandText.SERVER_SUBS, sender.isAdmin(), WhmConfig.pack.settings);
+        List<String> subs = CommandText.visible(CommandText.SERVER_SUBS, sender.isAdmin(), settingsFor(sender.player()));
         if (args.length <= 1) return Completion.matching(args, subs);
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (!subs.contains(sub)) return Collections.emptyList();

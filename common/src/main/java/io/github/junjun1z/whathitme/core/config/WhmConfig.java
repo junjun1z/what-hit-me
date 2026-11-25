@@ -177,9 +177,14 @@ public final class WhmConfig {
          * did not choose one (the file still has the built-in default and the key was never set in game)
          */
         public String effective(Setting s) {
+            return effective(s, packSettings());
+        }
+
+        /** {@link #effective(Setting)} with other pack settings (a player's settings with unlock conditions decided) */
+        public String effective(Setting s, PackSettings ps) {
             String raw = backend.get(s);
             if (s.isList()) return raw;
-            PackSettings.Value pv = packSettings().value(s.key);
+            PackSettings.Value pv = ps.value(s.key);
             if (pv == null) return raw;
             if (pv.locked) {
                 String v = pv.value == null ? s.def : normalize(s, pv.value);

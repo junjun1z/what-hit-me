@@ -30,6 +30,10 @@ public class RegisterKubeEvent extends EventJS {
         w.setSetting(key, value, locked);
     }
 
+    public void setSettingRule(String key, String json) {
+        w.setSettingRule(key, json);
+    }
+
     public void lock(String group, String name) {
         w.lock(group, name);
     }

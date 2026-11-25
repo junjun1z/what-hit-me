@@ -43,6 +43,29 @@ public final class PackSettings {
         }
     }
 
+    /**
+     * 2.0 (spec 8): a display setting or command lock that depends on the player's progress. Met: value / locked; not
+     * met: elseValue / elseLocked (also what {@link #value} reports before a player is known). message: chat line when
+     * the conditions become met (null = none).
+     */
+    public static final class Cond {
+        public final io.github.junjun1z.whathitme.core.rules.Conds conds;
+        public final String value;
+        public final boolean locked;
+        public final String elseValue;
+        public final boolean elseLocked;
+        public final String message;
+
+        public Cond(io.github.junjun1z.whathitme.core.rules.Conds conds, String value, boolean locked, String elseValue, boolean elseLocked, String message) {
+            this.conds = conds;
+            this.value = value;
+            this.locked = locked;
+            this.elseValue = elseValue;
+            this.elseLocked = elseLocked;
+            this.message = message;
+        }
+    }
+
     public static final PackSettings EMPTY = new PackSettings();
 
     /** Setting key (as declared) -> value */
@@ -51,6 +74,69 @@ public final class PackSettings {
     private final Set<String> personal = new LinkedHashSet<>();
     private final Set<String> templates = new LinkedHashSet<>();
     private final Set<String> variables = new LinkedHashSet<>();
+    /** Conditional display settings (key as declared) and command locks (command name) */
+    private final Map<String, Cond> condSettings = new LinkedHashMap<>();
+    private final Map<String, Cond> condCommands = new LinkedHashMap<>();
+
+    public Map<String, Cond> conditionalSettings() {
+        return Collections.unmodifiableMap(condSettings);
+    }
+
+    public Map<String, Cond> conditionalCommands() {
+        return Collections.unmodifiableMap(condCommands);
+    }
+
+    /** Some row depends on the player's progress */
+    public boolean hasConditions() {
+        return !condSettings.isEmpty() || !condCommands.isEmpty();
+    }
+
+    /** Conditions of a setting key or "command.&lt;name&gt;" (null = none) */
+    public Cond condition(String key) {
+        if (key == null) return null;
+        String k = key.toLowerCase(Locale.ROOT);
+        if (k.startsWith("command.")) return condCommands.get(k.substring(8));
+        for (Map.Entry<String, Cond> e : condSettings.entrySet()) if (e.getKey().equalsIgnoreCase(key)) return e.getValue();
+        return null;
+    }
+
+    /** Settings with every conditional row decided by met (no conditions left) */
+    public PackSettings resolve(java.util.function.Predicate<io.github.junjun1z.whathitme.core.rules.Conds> met) {
+        PackSettings r = new PackSettings();
+        r.values.putAll(values);
+        r.commands.addAll(commands);
+        r.personal.addAll(personal);
+        r.templates.addAll(templates);
+        r.variables.addAll(variables);
+        for (Map.Entry<String, Cond> e : condSettings.entrySet()) {
+            Cond c = e.getValue();
+            boolean m = met.test(c.conds);
+            String v = m ? c.value : c.elseValue;
+            boolean l = m ? c.locked : c.elseLocked;
+            if (v == null && !l) r.values.remove(e.getKey());
+            else r.values.put(e.getKey(), new Value(v, l));
+        }
+        for (Map.Entry<String, Cond> e : condCommands.entrySet()) {
+            Cond c = e.getValue();
+            if (met.test(c.conds) ? c.locked : c.elseLocked) r.commands.add(e.getKey());
+            else r.commands.remove(e.getKey());
+        }
+        return r;
+    }
+
+    /** Row ("setting key" or "command.name") -&gt; conditions met */
+    public Map<String, Boolean> metStates(java.util.function.Predicate<io.github.junjun1z.whathitme.core.rules.Conds> met) {
+        Map<String, Boolean> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Cond> e : condSettings.entrySet()) out.put(e.getKey(), met.test(e.getValue().conds));
+        for (Map.Entry<String, Cond> e : condCommands.entrySet()) out.put("command." + e.getKey(), met.test(e.getValue().conds));
+        return out;
+    }
+
+    /** A setting that may carry conditions: display switches (layout and server limits are global) */
+    public static boolean conditional(String key) {
+        Setting s = WhmConfig.setting(key);
+        return s != null && WhmConfig.CAT_DISPLAY.equals(s.category);
+    }
 
     public Map<String, Value> values() {
         return Collections.unmodifiableMap(values);
@@ -115,7 +201,7 @@ public final class PackSettings {
     }
 
     public boolean isEmpty() {
-        return values.isEmpty() && commands.isEmpty() && personal.isEmpty() && templates.isEmpty() && variables.isEmpty();
+        return values.isEmpty() && commands.isEmpty() && personal.isEmpty() && templates.isEmpty() && variables.isEmpty() && !hasConditions();
     }
 
     // ---------------------------------------------------------------- reading
@@ -133,7 +219,12 @@ public final class PackSettings {
             Object sv = root.get("settings");
             if (sv != null && !(sv instanceof Map)) warnings.add(file + ": settings is ignored: expected an object { ... }");
             for (Map.Entry<String, Object> e : Json.obj(sv).entrySet()) {
-                String key = canonicalKey(e.getKey().trim(), known);
+                String raw = e.getKey().trim();
+                if (raw.toLowerCase(Locale.ROOT).startsWith("command.")) {
+                    commandRow(raw.substring(8).trim().toLowerCase(Locale.ROOT), e.getValue(), file, warnings);
+                    continue;
+                }
+                String key = canonicalKey(raw, known);
                 if (key == null) {
                     warnings.add(file + ": settings: unknown setting \"" + e.getKey() + "\"");
                     continue;
@@ -142,6 +233,19 @@ public final class PackSettings {
                 if (v instanceof Map) {
                     Map<String, Object> o = Json.obj(v);
                     Object val = o.get("value");
+                    io.github.junjun1z.whathitme.core.rules.Conds c = io.github.junjun1z.whathitme.core.rules.Conds.read(o);
+                    if (!c.isEmpty() && (known == null || conditional(key))) {
+                        Map<String, Object> els = Json.obj(o.get("else"));
+                        Object ev = els.get("value");
+                        Cond cd = new Cond(c, val == null ? null : text(val), Json.bool(o.get("locked"), false), ev == null ? null : text(ev),
+                            Json.bool(els.get("locked"), false), message(o));
+                        s.condSettings.put(key, cd);
+                        s.values.remove(key);
+                        if (cd.elseValue != null || cd.elseLocked) s.values.put(key, new Value(cd.elseValue, cd.elseLocked));
+                        continue;
+                    }
+                    if (!c.isEmpty()) warnings.add(file + ": settings \"" + key + "\": conditions only work for display switches and command locks (ignored)");
+                    s.condSettings.remove(key);
                     s.values.put(key, new Value(val == null ? null : text(val), Json.bool(o.get("locked"), false)));
                 } else if (v != null && !(v instanceof List)) {
                     s.values.put(key, new Value(text(v), false));
@@ -163,6 +267,31 @@ public final class PackSettings {
                 s.variables.add(n);
             }
             return this;
+        }
+
+        /** "command.&lt;name&gt;": a command lock, with conditions when it has them */
+        private void commandRow(String cmd, Object v, String file, List<String> warnings) {
+            if (!COMMANDS.contains(cmd)) {
+                warnings.add(file + ": settings: unknown command \"" + cmd + "\" (known: " + String.join(", ", COMMANDS) + ")");
+                return;
+            }
+            Map<String, Object> o = v instanceof Map ? Json.obj(v) : new LinkedHashMap<String, Object>();
+            boolean locked = v instanceof Boolean ? (Boolean) v : Json.bool(o.get("locked"), false);
+            io.github.junjun1z.whathitme.core.rules.Conds c = io.github.junjun1z.whathitme.core.rules.Conds.read(o);
+            s.condCommands.remove(cmd);
+            if (c.isEmpty()) {
+                if (locked) s.commands.add(cmd);
+                return;
+            }
+            Cond cd = new Cond(c, null, locked, null, Json.bool(Json.obj(o.get("else")).get("locked"), false), message(o));
+            s.condCommands.put(cmd, cd);
+            if (cd.elseLocked) s.commands.add(cmd);
+            else s.commands.remove(cmd);
+        }
+
+        private static String message(Map<String, Object> o) {
+            String m = Json.str(o.get("message"), "");
+            return m.trim().isEmpty() ? null : m;
         }
 
         public PackSettings build() {
@@ -203,23 +332,48 @@ public final class PackSettings {
     /** The pack JSON shape ("settings", "locks", "disabledVariables"; empty parts left out) */
     public Map<String, Object> toJson() {
         Map<String, Object> root = new LinkedHashMap<>();
-        if (!values.isEmpty()) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            for (Map.Entry<String, Value> e : values.entrySet()) {
-                Map<String, Object> o = new LinkedHashMap<>();
-                if (e.getValue().value != null) o.put("value", e.getValue().value);
-                if (e.getValue().locked) o.put("locked", true);
-                m.put(e.getKey(), o);
-            }
-            root.put("settings", m);
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (Map.Entry<String, Value> e : values.entrySet()) {
+            if (condSettings.containsKey(e.getKey())) continue;
+            Map<String, Object> o = new LinkedHashMap<>();
+            if (e.getValue().value != null) o.put("value", e.getValue().value);
+            if (e.getValue().locked) o.put("locked", true);
+            m.put(e.getKey(), o);
         }
+        for (Map.Entry<String, Cond> e : condSettings.entrySet()) m.put(e.getKey(), condJson(e.getValue(), true));
+        for (Map.Entry<String, Cond> e : condCommands.entrySet()) m.put("command." + e.getKey(), condJson(e.getValue(), false));
+        if (!m.isEmpty()) root.put("settings", m);
         Map<String, Object> locks = new LinkedHashMap<>();
-        if (!commands.isEmpty()) locks.put("commands", new ArrayList<Object>(commands));
+        List<Object> cmds = new ArrayList<>();
+        for (String c : commands) if (!condCommands.containsKey(c)) cmds.add(c);
+        if (!cmds.isEmpty()) locks.put("commands", cmds);
         if (!personal.isEmpty()) locks.put("personal", new ArrayList<Object>(personal));
         if (!templates.isEmpty()) locks.put("templates", new ArrayList<Object>(templates));
         if (!locks.isEmpty()) root.put("locks", locks);
         if (!variables.isEmpty()) root.put("disabledVariables", new ArrayList<Object>(variables));
         return root;
+    }
+
+    /** The JSON object of a conditional row */
+    public static Map<String, Object> condJson(Cond c, boolean withValue) {
+        Map<String, Object> o = new LinkedHashMap<>();
+        if (!c.conds.all.isEmpty()) o.put("if", names(c.conds.all));
+        if (!c.conds.any.isEmpty()) o.put("any", names(c.conds.any));
+        if (!c.conds.unless.isEmpty()) o.put("unless", names(c.conds.unless));
+        if (withValue && c.value != null) o.put("value", c.value);
+        if (c.locked) o.put("locked", true);
+        Map<String, Object> els = new LinkedHashMap<>();
+        if (withValue && c.elseValue != null) els.put("value", c.elseValue);
+        if (c.elseLocked) els.put("locked", true);
+        if (!els.isEmpty()) o.put("else", els);
+        if (c.message != null) o.put("message", c.message);
+        return o;
+    }
+
+    private static List<Object> names(List<io.github.junjun1z.whathitme.core.rules.Condition> l) {
+        List<Object> out = new ArrayList<>();
+        for (io.github.junjun1z.whathitme.core.rules.Condition c : l) out.add(c.toString());
+        return out;
     }
 
     /** Parses {@link #toJson()} text (from the server); bad text = no settings */
