@@ -326,16 +326,22 @@ public final class ConfigEditor implements CoreScreen {
         return child;
     }
 
-    /** Opens the template editor inside this screen ("Templates...") */
-    public void openTemplates() {
-        setFocus(null);
-        child = new TemplateEditor();
+    /** In a world the version opens the editor as its own screen over this one (Esc comes back), else inside this screen */
+    private static boolean viaPort(java.util.function.Predicate<ClientPort> open) {
+        ClientPort p = ClientCore.port;
+        return p != null && Safe.get("connected", p::connected, false) && Safe.get("open editor", () -> open.test(p), false);
     }
 
-    /** Opens the pack editor inside this screen ("Pack editor..."; personal mode unless the player may edit the pack) */
+    /** "Templates...": the template editor */
+    public void openTemplates() {
+        setFocus(null);
+        if (!viaPort(ClientPort::openTemplateEditor)) child = new TemplateEditor();
+    }
+
+    /** "Pack editor...": pack mode for operators of a server with the mod, otherwise the personal lists */
     public void openPackEditor() {
         setFocus(null);
-        child = new PackEditor(false);
+        if (!viaPort(p -> p.openPackEditor(false))) child = new PackEditor(false);
     }
 
     public void toggleGroup(String g) {
@@ -478,13 +484,14 @@ public final class ConfigEditor implements CoreScreen {
     // ------------------------------------------------------------ drawing
 
     public void render(Gfx g, int w, int h, int mx, int my) {
+        // shown again after an editor opened over it
+        current = this;
         try {
             if (child != null) {
                 child.render(g, w, h, mx, my);
                 if (child.wantsClose()) {
                     child.closed();
                     child = null;
-                    current = this;
                 }
                 return;
             }

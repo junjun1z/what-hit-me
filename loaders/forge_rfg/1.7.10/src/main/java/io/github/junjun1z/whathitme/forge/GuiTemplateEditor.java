@@ -13,7 +13,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 
 /** Screen host of the core screens (template editor, pack editor) on 1.7.10: forwards drawing, mouse, keys and typed characters. */
 @SideOnly(Side.CLIENT)
-public final class GuiTemplateEditor extends GuiScreen {
+public class GuiTemplateEditor extends GuiScreen {
 
     private final GuiScreen parent;
     /** The hosted screen */

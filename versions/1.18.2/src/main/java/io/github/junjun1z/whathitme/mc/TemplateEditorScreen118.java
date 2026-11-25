@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.TextComponent;
 
 /** Screen host of the core screens (template editor, pack editor) on 1.18.2: forwards drawing, mouse, keys and typed characters. */
-public final class TemplateEditorScreen118 extends Screen {
+public class TemplateEditorScreen118 extends Screen {
 
     private final Screen parent;
     /** The hosted screen */

@@ -145,9 +145,22 @@ public interface DevPort {
 
     default void closeScreen() {}
 
-    /** The entry of a config key is shown greyed out in the config screen */
+    /** The row of a config key is shown locked by the modpack in the config screen (core screen, all versions) */
     default boolean configGuiLocked(String key) {
-        return false;
+        io.github.junjun1z.whathitme.core.client.ConfigEditor before = io.github.junjun1z.whathitme.core.client.ConfigEditor.current;
+        io.github.junjun1z.whathitme.core.client.ConfigEditor e = new io.github.junjun1z.whathitme.core.client.ConfigEditor();
+        io.github.junjun1z.whathitme.core.client.ConfigEditor.current = before;
+        return "locked".equals(e.rowState(key));
+    }
+
+    // ---- 2.0
+
+    /**
+     * Opens the screen the loader's config button opens (Forge / NeoForge mod list, Mod Menu) through the loader's own
+     * lookup; returns how it was found, "unsupported" when this version has no such check
+     */
+    default String openLoaderConfig() {
+        return "unsupported";
     }
 
     // ---- 1.3

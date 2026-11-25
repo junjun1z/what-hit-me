@@ -33,10 +33,7 @@ import net.minecraft.world.GameType;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
 import net.minecraftforge.client.ClientCommandHandler;
-import net.minecraftforge.fml.client.config.GuiConfig;
-import net.minecraftforge.fml.client.config.IConfigElement;
 import net.minecraftforge.fml.common.FMLCommonHandler;
-import io.github.junjun1z.whathitme.forge.WhmGuiFactory;
 
 /** {@link DevPort} for Minecraft 1.12.2 (Forge). */
 final class DevPort112 implements DevPort {
@@ -217,49 +214,35 @@ final class DevPort112 implements DevPort {
     }
 
     @Override
+    public String openLoaderConfig() {
+        Object[] r = LoaderConfig.build(mc(), mc().currentScreen);
+        if (r[0] != null) mc().displayGuiScreen((net.minecraft.client.gui.GuiScreen) r[0]);
+        return (String) r[1];
+    }
+
+    @Override
     public void pressConfigPackButton() {
         io.github.junjun1z.whathitme.forge.WhmGuiFactory.WithTemplates s = new io.github.junjun1z.whathitme.forge.WhmGuiFactory.WithTemplates(null);
         mc().displayGuiScreen(s);
-        s.pressPackEditor();
+        s.config().openPackEditor();
     }
 
     @Override
     public void pressConfigTemplatesButton() {
         io.github.junjun1z.whathitme.forge.WhmGuiFactory.WithTemplates s = new io.github.junjun1z.whathitme.forge.WhmGuiFactory.WithTemplates(null);
         mc().displayGuiScreen(s);
-        s.pressTemplates();
+        s.config().openTemplates();
     }
 
     @Override
     public boolean configScreenOpen() {
-
-        return mc().currentScreen instanceof GuiConfig && "whathitme".equals(((GuiConfig) mc().currentScreen).modID);
+        return mc().currentScreen instanceof io.github.junjun1z.whathitme.forge.GuiTemplateEditor
+            && ((io.github.junjun1z.whathitme.forge.GuiTemplateEditor) mc().currentScreen).screen instanceof io.github.junjun1z.whathitme.core.client.ConfigEditor;
     }
 
     @Override
     public void closeScreen() {
         mc().displayGuiScreen(null);
-    }
-
-    @Override
-    public boolean configGuiLocked(String key) {
-        return locked(WhmGuiFactory.elements(), key);
-    }
-
-    private static boolean locked(List<IConfigElement> list, String key) {
-        for (IConfigElement e : list) {
-            if (e.isProperty()) {
-                if (key.equals(e.getName()) && e.getConfigEntryClass() != null && e.getConfigEntryClass().getSimpleName().startsWith("Locked")) {
-                    // build the real screen entry: it must exist and be disabled
-                    GuiConfig g = new GuiConfig(null, java.util.Collections.singletonList(e), "whathitme", false, false, "locked test");
-                    g.setWorldAndResolution(mc(), 427, 240);
-                    return !g.entryList.listEntries.isEmpty() && !g.entryList.listEntries.get(0).enabled();
-                }
-            } else if (e.getChildElements() != null && locked(e.getChildElements(), key)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @Override

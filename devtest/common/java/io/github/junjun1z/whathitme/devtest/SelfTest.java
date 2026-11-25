@@ -100,6 +100,11 @@ public final class SelfTest {
             new QuestPlan(this).plan();
             return true;
         }
+        if (mode.equals("sp-config")) {
+            // 2.0 /whm config screen (starts at the main menu: the loader's config button)
+            new ConfigPlan(this).plan();
+            return true;
+        }
         if (mode.equals("sp-pack")) {
             // only the pack editor section (development shortcut)
             loadWorld("whm_selftest");

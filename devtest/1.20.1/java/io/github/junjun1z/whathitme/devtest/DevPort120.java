@@ -221,17 +221,24 @@ public class DevPort120 implements DevPort {
     }
 
     @Override
+    public String openLoaderConfig() {
+        Object[] r = LoaderConfig.build(mc(), mc().screen);
+        if (r[0] != null) mc().setScreen((net.minecraft.client.gui.screens.Screen) r[0]);
+        return (String) r[1];
+    }
+
+    @Override
     public void pressConfigPackButton() {
         io.github.junjun1z.whathitme.mc.ConfigScreen120 s = new io.github.junjun1z.whathitme.mc.ConfigScreen120(null);
         mc().setScreen(s);
-        s.packEditorButton().onPress();
+        s.config().openPackEditor();
     }
 
     @Override
     public void pressConfigTemplatesButton() {
         io.github.junjun1z.whathitme.mc.ConfigScreen120 s = new io.github.junjun1z.whathitme.mc.ConfigScreen120(null);
         mc().setScreen(s);
-        s.templatesButton().onPress();
+        s.config().openTemplates();
     }
 
     @Override
@@ -257,15 +264,6 @@ public class DevPort120 implements DevPort {
     @Override
     public void closeScreen() {
         mc().setScreen(null);
-    }
-
-    /** Builds the real config screen: the entry must exist and be disabled */
-    @Override
-    public boolean configGuiLocked(String key) {
-        io.github.junjun1z.whathitme.mc.ConfigScreen120 s = new io.github.junjun1z.whathitme.mc.ConfigScreen120(null);
-        s.init(mc(), 427, 240);
-        Boolean active = s.entryActive(key);
-        return active != null && !active;
     }
 
     @Override
