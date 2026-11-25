@@ -386,7 +386,7 @@ public final class MediaScene121 {
     }
 
     private void templateEditorLocked() {
-        writePack("templates_locked_media.json", "{\n  \"lockedFeatures\": [\"templates.hover\"],\n  \"templates\": {\n    \"hover\": [\n"
+        writePack("templates_locked_media.json", "{\n  \"locks\": {\"templates\": [\"hover\"]},\n  \"templates\": {\n    \"hover\": [\n"
             + "      \"&l{name}\",\n"
             + "      \"" + L("&cDamage: {damage:2} ❤ &7({mitigation}% mitigated)", "&cダメージ: {damage:2} ❤ &7（{mitigation}% 軽減）") + "\",\n"
             + "      \"" + L("&fAttacker: {mob_name|unknown}", "&f攻撃者: {mob_name|不明}") + "\",\n"

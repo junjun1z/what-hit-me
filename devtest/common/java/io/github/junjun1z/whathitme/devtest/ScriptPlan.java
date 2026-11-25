@@ -83,9 +83,9 @@ final class ScriptPlan {
         String gen = SelfTest.id("generic");
         String fall = SelfTest.id("fall");
         return "{\n \"rules\": [\n"
-            + "  {\"match\": \"" + gen + "\", \"if\": [\"script:whmt_tagged\"], \"name\": \"WHMT-SCOND\"},\n"
-            + "  {\"match\": \"" + fall + "\", \"if\": [\"script:whmt_throws\"], \"name\": \"WHMT-THROWN\"},\n"
-            + "  {\"match\": \"minecraft:cactus\", \"if\": [\"script:whmt_unknown\"], \"name\": \"never\"}\n"
+            + "  {\"match\": \"" + gen + "\", \"if\": [\"script:whmt_tagged\"], \"then\": {\"name\": \"WHMT-SCOND\"}},\n"
+            + "  {\"match\": \"" + fall + "\", \"if\": [\"script:whmt_throws\"], \"then\": {\"name\": \"WHMT-THROWN\"}},\n"
+            + "  {\"match\": \"minecraft:cactus\", \"if\": [\"script:whmt_unknown\"], \"then\": {\"name\": \"never\"}}\n"
             + " ],\n"
             + " \"templates\": {\"line\": [\"{name} {badges} WHMV:{script:whmt_var|none}\"]}\n}\n";
     }

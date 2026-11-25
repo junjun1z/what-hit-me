@@ -182,20 +182,29 @@ final class V12Plan {
                 && sub != null && (sub & DamageRecord.MAGIC) != 0 && found.containsKey("whathitme:whm_probe_named")
                 && found.containsKey("whathitme:whm_probe_child") && found.containsKey("whathitme:whm_probe_anon") && !dyn && r.errors == 0;
         }, null);
-        // ---- pack folder
-        t.check("pack folder created with inert samples", () -> new File(whm(), "pack/hints/_example.json").isFile()
-            && new File(whm(), "pack/triggers/_example.json").isFile() && (PackQ.triggers() == 0) && WhmConfig.pack.errors.isEmpty(),
-            (Supplier<?>) () -> WhmConfig.pack.files + " " + WhmConfig.pack.errors);
+        // ---- pack folder (2.0 rules; 1.3 sample files of an instance used with 1.3 are removed first)
         t.act(() -> {
-            write(new File(whm(), "pack/test/a_first.json"), "{\n // first\n \"renameMap\": {\"minecraft:magic\": \"PackA\", \"minecraft:fall\": \"PackFall\"},\n"
-                + " \"lockedFeatures\": [\"showInternalDamageId\"],\n}\n");
-            write(new File(whm(), "pack/test/b_second.json"), "{\n \"renameMap\": {\"minecraft:magic\": \"PackB\", \"minecraft:lava @dim:minecraft:overworld\": \"Overworld Lava\",\n"
-                + "   \"minecraft:lava\": \"Plain Lava\", \"@item:minecraft:iron_sword mob:minecraft:zombie\": \"Armed Zombie\"},\n"
-                + " \"hintMap\": {\"minecraft:magic\": \"PackHint\"},\n"
-                + " \"defaultIgnoredDamageIds\": [\"minecraft:cactus @dim:minecraft:the_end\"],\n"
-                + " \"deathTriggers\": [\n"
-                + "   {\"match\": \"minecraft:generic\", \"command\": \"say WHMTRIGGER {player} {damage}\"},\n"
-                + "   {\"match\": \"minecraft:magic\", \"command\": \"scoreboard objectives add whmonce dummy\", \"oncePerPlayer\": true}\n"
+            for (io.github.junjun1z.whathitme.core.config.PackLegacy.Finding f : io.github.junjun1z.whathitme.core.config.PackLegacy.list()) {
+                if (f.path.endsWith("/_example.json")) new File(whm(), "pack/" + f.path).delete();
+            }
+            WhmConfig.reloadCommon();
+        });
+        t.check("pack folder created with inert 2.0 samples", () -> new File(whm(), "pack/rules/_example.json").isFile()
+            && new File(whm(), "pack/settings/_example.json").isFile() && PackQ.triggers() == 0 && WhmConfig.pack.errors.isEmpty()
+            && WhmConfig.pack.legacy.isEmpty(), (Supplier<?>) () -> WhmConfig.pack.files + " " + WhmConfig.pack.errors + " " + WhmConfig.pack.legacy.size());
+        t.act(() -> {
+            write(new File(whm(), "pack/test/a_first.json"), "{\n // first\n \"rules\": [\n"
+                + "  {\"match\": \"minecraft:magic\", \"then\": {\"name\": \"PackA\"}},\n"
+                + "  {\"match\": \"minecraft:fall\", \"then\": {\"name\": \"PackFall\"}}\n ],\n"
+                + " \"settings\": {\"showInternalDamageId\": {\"value\": true, \"locked\": true}},\n}\n");
+            write(new File(whm(), "pack/test/b_second.json"), "{\n \"rules\": [\n"
+                + "  {\"match\": \"minecraft:magic\", \"then\": {\"name\": \"PackB\", \"hint\": \"PackHint\"}},\n"
+                + "  {\"match\": \"minecraft:lava @dim:minecraft:overworld\", \"then\": {\"name\": \"Overworld Lava\"}},\n"
+                + "  {\"match\": \"minecraft:lava\", \"then\": {\"name\": \"Plain Lava\"}},\n"
+                + "  {\"match\": \"@item:minecraft:iron_sword mob:minecraft:zombie\", \"then\": {\"name\": \"Armed Zombie\"}},\n"
+                + "  {\"match\": \"minecraft:cactus @dim:minecraft:the_end\", \"then\": {\"ignore\": true}},\n"
+                + "  {\"match\": \"minecraft:generic\", \"then\": {\"triggers\": {\"commands\": [\"say WHMTRIGGER {player} {damage}\"]}}},\n"
+                + "  {\"match\": \"minecraft:magic\", \"then\": {\"triggers\": {\"commands\": [\"scoreboard objectives add whmonce dummy\"], \"oncePerPlayer\": true}}}\n"
                 + " ]\n}\n");
         });
         // the oncePerPlayer command fails (and is not counted) when an earlier run left the objective
@@ -203,54 +212,48 @@ final class V12Plan {
         t.sleep(10);
         t.cmd("/whm reload", "reloaded", 60);
         t.sleep(10);
-        t.check("pack files merged in path order (b overrides a)", () -> "PackB".equals(PackQ.name("minecraft:magic"))
-            && "PackFall".equals(PackQ.name("minecraft:fall")) && PackQ.triggers() == 2,
+        t.check("rules of all files in load order: first rule per field wins (a before b), fields from different rules", () -> "PackA".equals(PackQ.name("minecraft:magic"))
+            && "PackHint".equals(PackQ.hint("minecraft:magic")) && "PackFall".equals(PackQ.name("minecraft:fall")) && PackQ.triggers() == 2,
             (Supplier<?>) () -> PackQ.names() + " files=" + WhmConfig.pack.files + " errors=" + WhmConfig.pack.errors);
-        t.check("pack rename reaches the client (server info)", () -> "PackB".equals(ClientCore.formatter().o.rename("minecraft:magic")),
-            (Supplier<?>) () -> ClientCore.formatter().o.rename("minecraft:magic"));
-        t.check("personal config beats the pack", () -> {
+        t.srv(Act.HEAL);
+        t.hit(Act.MAGIC, 1f);
+        t.cmd("/whm", "PackA", 60);
+        t.check("personal rename beats the pack rule (not enforced)", () -> {
+            DamageRecord r = PackQ.marked(t.find(SelfTest.id("magic")));
+            boolean pack = ClientCore.formatter().displayName(r).toPlain(Msg.ENGLISH_LANG).contains("PackA");
             WhmConfig.client.putMapEntry("renameMap", "minecraft:magic", "Mine");
-            boolean ok = "Mine".equals(ClientCore.formatter().o.rename("minecraft:magic"));
+            boolean ok = ClientCore.formatter().displayName(r).toPlain(Msg.ENGLISH_LANG).contains("Mine");
             WhmConfig.client.putMapEntry("renameMap", "minecraft:magic", "");
-            return ok;
+            return pack && ok;
         }, null);
-        t.check("composite keys: most specific wins", () -> {
+        t.check("composite keys: list order decides, more specific rule listed first", () -> {
             MatchKey.Target ow = new MatchKey.Target("minecraft:lava", "", "", "minecraft:overworld");
             MatchKey.Target ne = new MatchKey.Target("minecraft:lava", "", "", "minecraft:the_nether");
             MatchKey.Target armed = new MatchKey.Target("mob:minecraft:zombie", "minecraft:zombie", "minecraft:iron_sword", "minecraft:overworld");
             MatchKey.Target bare = new MatchKey.Target("mob:minecraft:zombie", "minecraft:zombie", "", "minecraft:overworld");
             MatchKey.Target endCactus = new MatchKey.Target("minecraft:cactus", "", "", "minecraft:the_end");
             MatchKey.Target owCactus = new MatchKey.Target("minecraft:cactus", "", "", "minecraft:overworld");
-            return "Overworld Lava".equals(ClientCore.formatter().o.rename(ow)) && "Plain Lava".equals(ClientCore.formatter().o.rename(ne))
-                && "Armed Zombie".equals(ClientCore.formatter().o.rename(armed)) && ClientCore.formatter().o.rename(bare) == null
+            return "Overworld Lava".equals(PackQ.at(ow).name) && "Plain Lava".equals(PackQ.at(ne).name)
+                && "Armed Zombie".equals(PackQ.at(armed).name) && PackQ.at(bare).name == null
                 && MatchKey.parse("@mob:minecraft:* @dim:*nether").matches(new MatchKey.Target("x", "minecraft:blaze", "", "minecraft:the_nether"))
-                && !ClientCore.formatter().o.ignored("x")
-                && MatchKey.parse("minecraft:cactus @dim:minecraft:the_end").matches(endCactus) && !MatchKey.parse("minecraft:cactus @dim:minecraft:the_end").matches(owCactus);
+                && PackQ.at(endCactus).ignored() && !PackQ.at(owCactus).ignored();
         }, null);
-        t.check("composite keys: @ without separator, wildcard priority", () -> {
+        t.check("composite keys: @ without separator, wildcards", () -> {
             MatchKey.Target lich = new MatchKey.Target("twilightforest:lich_bolt", "twilightforest:lich", "", "minecraft:overworld");
-            Map<String, String> m = new LinkedHashMap<>();
-            m.put("*@twilightforest:lich", "A");
-            m.put("@twilightforest:lich", "B");
-            m.put("*", "Z");
-            boolean tie = "B".equals(MatchKey.best(m, MatchKey.parseAll(m.keySet()), lich));
-            m.put("twilightforest:lich_bolt@twilightforest:lich", "C");
-            boolean specific = "C".equals(MatchKey.best(m, MatchKey.parseAll(m.keySet()), lich));
-            boolean catchAll = "Z".equals(MatchKey.best(m, MatchKey.parseAll(m.keySet()), MatchKey.Target.id("minecraft:fall")));
-            return tie && specific && catchAll && MatchKey.parse("*@twilightforest:lich").matches(lich)
+            return MatchKey.parse("*@twilightforest:lich").matches(lich) && MatchKey.parse("@twilightforest:lich").matches(lich)
+                && MatchKey.parse("twilightforest:lich_bolt@twilightforest:lich").matches(lich) && MatchKey.parse("*").matches(MatchKey.Target.id("minecraft:fall"))
                 && MatchKey.parse("*lich*").matches(lich) && !MatchKey.parse("*@twilightforest:lich").matches(MatchKey.Target.id("minecraft:fall"));
         }, null);
-        t.check("pack hint used as tip", () -> {
-            DamageRecord r = new DamageRecord(0, "minecraft:magic", "magic", "", "", "", "", "minecraft", "Minecraft", 1, 1, 0, 0, -1, "", "", "", "", 1, 1, 20, "");
-            return ClientCore.formatter().tip(r).toPlain(Msg.ENGLISH_LANG).contains("PackHint");
-        }, null);
+        t.cmd("/whm test minecraft:magic", "Chat preview", 60);
+        t.check("pack hint used as tip (/whm test names the rule of each field)", () -> t.chatHas("PackHint") && t.chatHas("name from rule minecraft:magic (test/a_first.json")
+            && t.chatHas("hint from rule minecraft:magic (test/b_second.json"), (Supplier<?>) t::chatText);
         t.check("a bare translation key as rename value is translated", () -> {
             WhmConfig.client.putMapEntry("renameMap", "minecraft:anvil", "whathitme.damage.indirectMagic");
             String v = ClientCore.formatter().custom(ClientCore.formatter().o.rename("minecraft:anvil")).toPlain(Msg.LOCAL.lang());
             WhmConfig.client.putMapEntry("renameMap", "minecraft:anvil", "");
             return !v.contains("whathitme.damage");
         }, null);
-        t.check("lockedFeatures: greyed out in the config screen", () -> p.configGuiLocked("showInternalDamageId") && !p.configGuiLocked("showTimestamp"), null);
+        t.check("pack settings lock: greyed out in the config screen", () -> p.configGuiLocked("showInternalDamageId") && !p.configGuiLocked("showTimestamp"), null);
         t.cmd("/whm config showInternalDamageId false", "locked by the modpack", 40);
         t.check("locked key unchanged", () -> (WhmConfig.client.mask & WhmConfig.Flag.INTERNAL_DAMAGE_ID.bit()) != 0, null);
         // ---- config screen from /whm config

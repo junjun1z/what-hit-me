@@ -521,12 +521,12 @@ final class QuestPlan {
         t.act(() -> {
             StringBuilder r = new StringBuilder("{\"rules\": [\n");
             String gen = SelfTest.id("generic");
-            r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"stage:whmt_stage\"], \"name\": \"WHMT-STAGE\"},\n");
-            r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"bq:").append(bqUuids() ? BQ_UUID.toString() : String.valueOf(BQ_ID)).append("\"], \"name\": \"WHMT-BQ\"},\n");
+            r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"stage:whmt_stage\"], \"then\": {\"name\": \"WHMT-STAGE\"}},\n");
+            r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"bq:").append(bqUuids() ? BQ_UUID.toString() : String.valueOf(BQ_ID)).append("\"], \"then\": {\"name\": \"WHMT-BQ\"}},\n");
             // GTNH: the Base64 form the quest book and commands show
-            if (bqUuids()) r.append("{\"match\": \"").append(SelfTest.id("magic")).append("\", \"if\": [\"bq:").append(bqCommandId()).append("\"], \"name\": \"WHMT-BQ64\"},\n");
-            r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"heracles:").append(HER_ID).append("\"], \"name\": \"WHMT-HER\"},\n");
-            r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"ftbquests:").append(ftbId.isEmpty() ? "0" : ftbId).append("\"], \"name\": \"WHMT-FTBQ\"}\n");
+            if (bqUuids()) r.append("{\"match\": \"").append(SelfTest.id("magic")).append("\", \"if\": [\"bq:").append(bqCommandId()).append("\"], \"then\": {\"name\": \"WHMT-BQ64\"}},\n");
+            r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"heracles:").append(HER_ID).append("\"], \"then\": {\"name\": \"WHMT-HER\"}},\n");
+            r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"ftbquests:").append(ftbId.isEmpty() ? "0" : ftbId).append("\"], \"then\": {\"name\": \"WHMT-FTBQ\"}}\n");
             r.append("]}\n");
             try {
                 rules.getParentFile().mkdirs();

@@ -95,19 +95,16 @@ final class V13RulesPlan {
         String voidId = SelfTest.id("outOfWorld");
         String fall = SelfTest.id("fall");
         return "{\n \"rules\": [\n"
-            + "  {\"match\": \"" + zombie + "\", \"unless\": [\"" + advCond() + "\"], \"name\": \"&5WHMT-HIDDEN\", \"hint\": \"\",\n"
-            + "   \"hide\": [\"damage_id\", \"attacker\", \"mod\", \"weapon\", \"death_message\"], \"commands\": [\"say WHMT-RULECMD {player}\"]},\n"
-            + "  {\"match\": \"" + zombie + "\", \"name\": \"WHMT-KNOWN {attacker_name}\", \"hint\": \"WHMT-ZTIP\"},\n"
-            + "  {\"match\": \"" + voidId + "\", \"if\": [\"" + tc("whmt_tag") + "\"], \"name\": \"WHMT-VOID-TAG\"},\n"
-            + "  {\"match\": \"" + voidId + "\", \"if\": [\"score:whmt_s>=5\"], \"name\": \"WHMT-VOID-SCORE\"},\n"
-            + "  {\"match\": \"" + voidId + "\", \"any\": [\"" + tc("whmt_dm") + "\", \"" + tc("whmt_other") + "\"], \"unless\": [\"" + tc("whmt_never") + "\"], \"hide\": [\"death_message\"]},\n"
-            + "  {\"match\": \"" + fall + "\", \"if\": [\"!" + tc("whmt_pro") + "\"], \"name\": \"WHMT-FALL\", \"hide\": [\"tip\"], \"enforce\": false},\n"
-            + "  {\"match\": \"minecraft:cactus\", \"if\": [\"nosuch:thing\"], \"name\": \"never\"}" + (adv ? "" : ",\n"
-            + "  {\"match\": \"minecraft:cactus\", \"if\": [\"advancement:" + ADV + "\"], \"name\": \"never\"}") + "\n"
-            + " ],\n"
-            + " \"deathTriggers\": [\n"
-            + "  {\"match\": \"" + voidId + "\", \"command\": \"say WHMT-TRIG-IF {player}\", \"if\": [\"" + tc("whmt_tag") + "\"]},\n"
-            + "  {\"match\": \"" + voidId + "\", \"command\": \"say WHMT-TRIG-UNLESS {player}\", \"unless\": [\"" + tc("whmt_tag") + "\"]}\n"
+            + "  {\"match\": \"" + zombie + "\", \"unless\": [\"" + advCond() + "\"], \"then\": {\"name\": \"&5WHMT-HIDDEN\",\n"
+            + "   \"hide\": [\"damage_id\", \"attacker\", \"mod\", \"weapon\", \"death_message\"], \"triggers\": {\"commands\": [\"say WHMT-RULECMD {player}\"]}}},\n"
+            + "  {\"match\": \"" + zombie + "\", \"then\": {\"name\": \"WHMT-KNOWN {attacker_name}\", \"hint\": \"WHMT-ZTIP\"}},\n"
+            + "  {\"match\": \"" + voidId + "\", \"if\": [\"" + tc("whmt_tag") + "\"], \"then\": {\"name\": \"WHMT-VOID-TAG\", \"triggers\": {\"commands\": [\"say WHMT-TRIG-IF {player}\"]}},\n"
+            + "   \"else\": {\"triggers\": {\"commands\": [\"say WHMT-TRIG-UNLESS {player}\"]}}},\n"
+            + "  {\"match\": \"" + voidId + "\", \"if\": [\"score:whmt_s>=5\"], \"then\": {\"name\": \"WHMT-VOID-SCORE\"}},\n"
+            + "  {\"match\": \"" + voidId + "\", \"any\": [\"" + tc("whmt_dm") + "\", \"" + tc("whmt_other") + "\"], \"unless\": [\"" + tc("whmt_never") + "\"], \"then\": {\"hide\": [\"death_message\"]}},\n"
+            + "  {\"match\": \"" + fall + "\", \"if\": [\"!" + tc("whmt_pro") + "\"], \"then\": {\"name\": \"WHMT-FALL\", \"hide\": [\"tip\"]}},\n"
+            + "  {\"match\": \"minecraft:cactus\", \"if\": [\"nosuch:thing\"], \"then\": {\"name\": \"never\"}}" + (adv ? "" : ",\n"
+            + "  {\"match\": \"minecraft:cactus\", \"if\": [\"advancement:" + ADV + "\"], \"then\": {\"name\": \"never\"}}") + "\n"
             + " ]\n}\n";
     }
 
@@ -195,9 +192,12 @@ final class V13RulesPlan {
         t.check("hidden: no attacker / weapon / id / buttons, personal rename ignored (enforced)", () -> hiddenLinesClean() && !has("WHMT-PERSONAL")
             && !has("mob:minecraft:zombie") && !has("Iron Sword"), (Supplier<?>) t::chatText);
         t.cmd("/whm test mob:minecraft:zombie", "Chat preview", 60);
-        t.check("/whm test shows the rule, the hidden fields and the hidden death message", () -> has("Rule: mob:minecraft:zombie")
+        t.check("/whm test shows the rule, the hidden fields and the hidden death message", () -> has("name from rule mob:minecraft:zombie")
             && has("Hidden: damage_id, attacker, mod, weapon, death_message") && has("Name: WHMT-HIDDEN") && has("was killed by WHMT-HIDDEN")
             && has("WHMT-RULECMD"), (Supplier<?>) t::chatText);
+        t.check("fields from different rules: name from the first, tip from the second zombie rule", () -> has("Tip: WHMT-ZTIP")
+            && has("hint from rule mob:minecraft:zombie (test13r/rules.json #2)") && has("name from rule mob:minecraft:zombie (test13r/rules.json #1)"),
+            (Supplier<?>) t::chatText);
         t.cmd("/whm test mob:minecraft:zombie --assume " + advCond(), "Chat preview", 60);
         t.check("--assume: the next rule matches", () -> has("Assumed: " + advCond()) && has("Name: WHMT-KNOWN Zombie") && has("WHMT-ZTIP"),
             (Supplier<?>) t::chatText);
@@ -214,25 +214,25 @@ final class V13RulesPlan {
         t.cmd("/whm", "WHMT-KNOWN Zombie", 60);
         // ---- tag / score / first match / negation (through /whm test)
         cmd(() -> "/whm test " + voidId(), "Chat preview", 60);
-        t.check("no tag / score: no void rule, unless-trigger listed", () -> has("Rule: none matches") && has("WHMT-TRIG-UNLESS") && !has("WHMT-TRIG-IF"),
+        t.check("no tag / score: no void name, else-branch trigger listed", () -> !has("Name: WHMT-VOID") && has("WHMT-TRIG-UNLESS") && !has("WHMT-TRIG-IF"),
             (Supplier<?>) t::chatText);
         vanilla(tag(true, "whmt_tag"));
         cmd(() -> "/whm test " + voidId(), "Chat preview", 60);
-        t.check("tag condition", () -> has("Name: WHMT-VOID-TAG") && has("WHMT-TRIG-IF") && !has("WHMT-TRIG-UNLESS"), (Supplier<?>) t::chatText);
+        t.check("tag condition: then branch (name + trigger)", () -> has("Name: WHMT-VOID-TAG") && has("WHMT-TRIG-IF") && !has("WHMT-TRIG-UNLESS"), (Supplier<?>) t::chatText);
         vanilla("/scoreboard players set @p whmt_s 5");
         cmd(() -> "/whm test " + voidId(), "Chat preview", 60);
-        t.check("first match wins (tag rule before score rule)", () -> has("Name: WHMT-VOID-TAG"), (Supplier<?>) t::chatText);
+        t.check("list order wins (tag rule before score rule)", () -> has("Name: WHMT-VOID-TAG"), (Supplier<?>) t::chatText);
         vanilla(tag(false, "whmt_tag"));
         cmd(() -> "/whm test " + voidId(), "Chat preview", 60);
         t.check("score condition (>= 5)", () -> has("Name: WHMT-VOID-SCORE"), (Supplier<?>) t::chatText);
         vanilla("/scoreboard players set @p whmt_s 4");
         cmd(() -> "/whm test " + voidId(), "Chat preview", 60);
-        t.check("score below: no rule", () -> has("Rule: none matches"), (Supplier<?>) t::chatText);
+        t.check("score below: no void name", () -> !has("Name: WHMT-VOID"), (Supplier<?>) t::chatText);
         cmd(() -> "/whm test " + fall(), "Chat preview", 60);
-        t.check("negated condition without the tag", () -> has("Name: WHMT-FALL") && has("Hidden: tip") && !has("Enforced"), (Supplier<?>) t::chatText);
+        t.check("negated condition without the tag (a hiding branch is enforced)", () -> has("Name: WHMT-FALL") && has("Hidden: tip") && has("Enforced"), (Supplier<?>) t::chatText);
         vanilla(tag(true, "whmt_pro"));
         cmd(() -> "/whm test " + fall(), "Chat preview", 60);
-        t.check("negated condition with the tag: no rule", () -> has("Rule: none matches"), (Supplier<?>) t::chatText);
+        t.check("negated condition with the tag: rule not applied", () -> !has("WHMT-FALL") && !has("Hidden: tip"), (Supplier<?>) t::chatText);
         // ---- hidden death message without an attacker + deathTrigger conditions in a real death
         vanilla(tag(true, "whmt_dm"));
         t.srv(Act.HEAL);
@@ -242,8 +242,8 @@ final class V13RulesPlan {
         t.waitFor("death screen", p::deathScreen, 100);
         t.waitFor("hidden death message without attacker: \"<player> died\"", () -> has(me() + " died"), 100);
         t.check("vanilla void message not shown", () -> !has("fell out of the world"), (Supplier<?>) t::chatText);
-        t.waitFor("deathTrigger with unless ran (no whmt_tag)", () -> has("WHMT-TRIG-UNLESS " + me()), 60);
-        t.check("deathTrigger with if did not run", () -> !has("WHMT-TRIG-IF"), (Supplier<?>) t::chatText);
+        t.waitFor("else-branch trigger ran (no whmt_tag)", () -> has("WHMT-TRIG-UNLESS " + me()), 60);
+        t.check("then-branch trigger did not run", () -> !has("WHMT-TRIG-IF"), (Supplier<?>) t::chatText);
         t.sleep(20);
         t.act(p::respawn);
         t.waitFor("respawned", () -> p.health() > 0f && p.noScreen(), 200);

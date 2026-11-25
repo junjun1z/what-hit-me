@@ -49,16 +49,16 @@ final class PackMpPlan {
         t.check("server lists: damage ids, advancements (1.12+)", () -> !e().model().damage.isEmpty() && (!adv || !e().model().conds.get("advancement").isEmpty()), null);
         op("create category pemp/mp", () -> e().createCategory("pemp", "mp"));
         t.act(() -> {
-            e().selectTab("renames");
+            e().selectTab("rules");
             e().selectCategory("pemp/mp.json");
             e().newEntry();
             e().field("key").text = "minecraft:lava";
-            e().field("value").text = "WHMT-MP Lava";
+            e().field("name").text = "WHMT-MP Lava";
         });
-        op("rename saved on the server", () -> e().done());
+        op("rule saved on the server", () -> e().done());
         t.check("category in the server state", () -> {
             PackModel.Cat c = e().model().cat("pemp/mp.json");
-            return c != null && PackModel.count(c, "renameMap") == 1;
+            return c != null && PackModel.count(c, "rules") == 1;
         }, null);
         t.waitFor("server broadcast the new pack to the clients", () -> ClientCore.serverInfo != null
             && ClientCore.serverInfo.protocol >= 4, 200);

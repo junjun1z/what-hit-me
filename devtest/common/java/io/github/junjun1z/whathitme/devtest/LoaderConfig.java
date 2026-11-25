@@ -85,13 +85,27 @@ final class LoaderConfig {
     private static Object fromExtension(Object cont, Class<?> ec, Object mc, Object parent, StringBuilder why) {
         try {
             Object ext = null;
+            // Forge 1.14.4 - 1.16.5: the key is the ExtensionPoint.CONFIGGUIFACTORY instance, not a class
+            Object key = ec;
+            try {
+                key = ec.getField("CONFIGGUIFACTORY").get(null);
+            } catch (NoSuchFieldException e) {
+                // class key
+            }
             for (Method m : cont.getClass().getMethods()) {
-                if (m.getName().equals("getCustomExtension") && m.getParameterCount() == 1) {
-                    Object o = m.invoke(cont, ec);
+                if (m.getName().equals("getCustomExtension") && m.getParameterCount() == 1 && m.getParameterTypes()[0].isInstance(key)) {
+                    Object o = m.invoke(cont, key);
                     ext = o instanceof Optional ? ((Optional<?>) o).orElse(null) : o;
                 }
             }
             if (ext == null) return null;
+            // Supplier<BiFunction<Minecraft, Screen, Screen>> (Forge 1.14.4 - 1.16.5)
+            if (ext instanceof java.util.function.Supplier && !(ext instanceof java.util.function.BiFunction)) ext = ((java.util.function.Supplier<?>) ext).get();
+            if (ext instanceof java.util.function.BiFunction) {
+                @SuppressWarnings("unchecked")
+                java.util.function.BiFunction<Object, Object, Object> f = (java.util.function.BiFunction<Object, Object, Object>) ext;
+                return f.apply(mc, parent);
+            }
             // record with a function (Forge ConfigScreenFactory / ConfigGuiFactory)
             for (Method m : ext.getClass().getMethods()) {
                 if (m.getParameterCount() == 0 && java.util.function.BiFunction.class.isAssignableFrom(m.getReturnType())) {

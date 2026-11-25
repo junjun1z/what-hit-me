@@ -91,8 +91,9 @@ final class V13Plan {
             + "  \"alert\": [\"WHMT-ALERT {alert_kind}: {name} {damage}\"],\n"
             + "  \"copy\": [\"WHMT-COPY {player}\", \"{timeline}\", \"{equipment}\"],\n"
             + "  \"wrongoutput\": [\"x\"]\n"
-            + " }" + (withDeathMessages ? ",\n \"deathMessages\": {\"*\": \"WHMT-DM-ANY {player}\", \"" + SelfTest.id("outOfWorld")
-                + "\": \"&cWHMT-DM-VOID {player} ({damage_name}, {damage} hearts)\"}\n" : "\n")
+            + " }" + (withDeathMessages ? ",\n \"rules\": [\n  {\"match\": \"" + SelfTest.id("outOfWorld")
+                + "\", \"then\": {\"deathMessage\": \"&cWHMT-DM-VOID {player} ({damage_name}, {damage} hearts)\"}},\n"
+                + "  {\"match\": \"*\", \"then\": {\"deathMessage\": \"WHMT-DM-ANY {player}\"}}\n ]\n" : "\n")
             + "}\n";
     }
 
@@ -103,8 +104,8 @@ final class V13Plan {
         t.act(() -> t.info("v13 section"));
         t.check("server info protocol 3", () -> ClientCore.serverInfo != null && ClientCore.serverInfo.protocol == 4,
             (Supplier<?>) () -> ClientCore.serverInfo == null ? "null" : "protocol " + ClientCore.serverInfo.protocol);
-        t.check("pack samples for templates and death messages exist and are inert", () -> new File(whm(), "pack/templates/_example.json").isFile()
-            && new File(whm(), "pack/deathmessages/_example.json").isFile() && WhmConfig.pack.templates.isEmpty() && PackQ.noDeathMessages()
+        t.check("pack samples for templates and rules exist and are inert", () -> new File(whm(), "pack/templates/_example.json").isFile()
+            && new File(whm(), "pack/rules/_example.json").isFile() && WhmConfig.pack.templates.isEmpty() && PackQ.noDeathMessages()
             && WhmConfig.pack.warnings.isEmpty(), (Supplier<?>) () -> WhmConfig.pack.templates.keySet() + " " + WhmConfig.pack.warnings);
         t.check("personal template file created with inert examples", () -> Templates.personalFile().isFile() && read(Templates.personalFile()).contains("\"hover\"")
             && WhmConfig.client.templates.isEmpty(), null);
@@ -155,7 +156,7 @@ final class V13Plan {
             WhmConfig.reloadClient();
             return hover(sample().records.get(0)).get(0).equals("WHMT-PERSONAL Zombie");
         }, (Supplier<?>) () -> hover(sample().records.get(0)));
-        t.act(() -> write(lockFile, "{\"lockedFeatures\": [\"templates.hover\"]}"));
+        t.act(() -> write(lockFile, "{\"locks\": {\"templates\": [\"hover\"]}}"));
         t.cmd("/whm reload", "reloaded", 60);
         t.waitFor("locked template: the personal one is ignored", () -> hover(sample().records.get(0)).get(0).equals("WHMT-HOVER Zombie"), 60);
         // switches switched off by the server leave the lines empty
@@ -164,7 +165,7 @@ final class V13Plan {
         t.cmd("/whm server config showAttackerWeapon true", "showAttackerWeapon", 60);
         t.waitFor("server switch on again: weapon line back", () -> starts(hover(sample().records.get(0)), "Weapon:"), 60);
         // ---- death messages
-        t.check("death messages: the most specific key wins", () -> {
+        t.check("death messages: the first matching rule wins (specific rule listed first)", () -> {
             DamageRecord gen = new DamageRecord(0, SelfTest.id("outOfWorld"), "outOfWorld", "", "", "", "", "minecraft", "Minecraft", 1, 1, 0, 0, -1, "", "", "", "", 1, 1, 20, "");
             DamageRecord fall = new DamageRecord(0, SelfTest.id("fall"), "fall", "", "", "", "", "minecraft", "Minecraft", 1, 1, 0, 0, -1, "", "", "", "", 1, 1, 20, "");
             String a = PackQ.at(gen).deathMessage;
@@ -292,10 +293,10 @@ final class V13Plan {
         t.sleep(3);
         t.check("editor: status line shows the description", () -> TemplateEditor.current.statusLine().startsWith("{recap} ")
             && TemplateEditor.current.statusLine().length() > 10, (Supplier<?>) () -> TemplateEditor.current.statusLine());
-        t.check("editor: death messages tab for pack makers", () -> {
+        t.check("editor: no death messages tab (death messages are rule fields)", () -> {
             TemplateEditor e = TemplateEditor.current;
-            e.select(Template.DEATH);
-            return Template.DEATH.equals(e.output());
+            e.select(Template.ALERT);
+            return Template.ALERT.equals(e.output()) && !Arrays.asList(Template.OUTPUTS).contains(Template.DEATH);
         }, null);
         t.act(() -> {
             TemplateEditor e = TemplateEditor.current;

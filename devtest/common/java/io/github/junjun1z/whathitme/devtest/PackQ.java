@@ -18,8 +18,17 @@ final class PackQ {
         return new RuleEval(null, WhmConfig.pack).resolve(MatchKey.Target.id(id));
     }
 
+    static RuleEval.Resolved at(MatchKey.Target t) {
+        return new RuleEval(null, WhmConfig.pack).resolve(t);
+    }
+
     static RuleEval.Resolved at(DamageRecord r) {
         return new RuleEval(null, WhmConfig.pack).resolve(r);
+    }
+
+    /** The record with the pack rules applied (mark) */
+    static DamageRecord marked(DamageRecord r) {
+        return new RuleEval(null, WhmConfig.pack).apply(r);
     }
 
     static String name(String id) {

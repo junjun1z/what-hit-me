@@ -207,7 +207,7 @@ final class MultiplayerPlan {
         say(tag(false, "whmt_mp"));
         t.sleep(10);
         testVoid();
-        t.check("mp rules: no tag, no rule", () -> t.chatHas("Rule: none matches"), (Supplier<?>) t::chatText);
+        t.check("mp rules: no tag, rule not applied", () -> !t.chatHas("Name: WHMT-MP-RULE"), (Supplier<?>) t::chatText);
         say(tag(true, "whmt_mp"));
         t.sleep(10);
         testVoid();
@@ -238,7 +238,9 @@ final class MultiplayerPlan {
         t.cmd("/whm test minecraft:lava", "Chat preview", 60);
         t.act(() -> p.say("/deop " + p.playerName()));
         t.sleep(40);
-        if (p.clientKnowsOp()) t.cmd("/whm rename minecraft:fall x", "operator permission", 40);
+        // 2.0: /whm rename is personal (no operator needed)
+        t.cmd("/whm rename minecraft:fall WHMT-PERSONAL-MP", "is now shown as", 40);
+        t.cmd("/whm rename minecraft:fall", "removed", 40);
         t.cmd("/whm server reload", "operator permission", 60);
         t.cmd("/whm test minecraft:lava", "operator permission", 40);
         t.cmd("/whm stats", "Death Statistics", 60);
