@@ -19,7 +19,7 @@ public class WhmDriverFabric implements ClientModInitializer, DriverPort {
     public void onInitializeClient() {
         String mode = DriverPlan.mode(FabricLoader.getInstance().getConfigDir().toFile());
         if (mode == null) return;
-        if (FabricLoader.getInstance().isModLoaded("whathitme")) {
+        if (FabricLoader.getInstance().isModLoaded("whathitme") && !mode.contains("oldmod")) {
             System.out.println("WHMDRIVER: What Hit Me? is installed here, this test needs a client without it");
             return;
         }

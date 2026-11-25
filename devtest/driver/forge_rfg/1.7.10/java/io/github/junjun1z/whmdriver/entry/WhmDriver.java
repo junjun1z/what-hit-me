@@ -27,7 +27,7 @@ public class WhmDriver implements DriverPort {
     public void init(FMLInitializationEvent e) {
         String mode = DriverPlan.mode(Loader.instance().getConfigDir());
         if (mode == null) return;
-        if (Loader.isModLoaded("whathitme")) {
+        if (Loader.isModLoaded("whathitme") && !mode.contains("oldmod")) {
             System.out.println("WHMDRIVER: What Hit Me? is installed here, this test needs a client without it");
             return;
         }
