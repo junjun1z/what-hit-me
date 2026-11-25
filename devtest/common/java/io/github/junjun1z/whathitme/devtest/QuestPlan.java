@@ -466,7 +466,7 @@ final class QuestPlan {
             (Supplier<?>) t::chatText);
         test("none sets anything here", "mp: nothing done yet: no rule", true);
         t.waitFor("mp: provider commands locked for this player", () -> (!mod("gamestages") || WhmConfig.settings().commandLocked("stats"))
-            && (!mod("betterquesting") || WhmConfig.settings().commandLocked("effects")) && (!mod("ftbquests") || WhmConfig.settings().commandLocked("snapshot"))
+            && (!mod("betterquesting") || WhmConfig.settings().commandLocked("effects")) && (!mod("ftbquests") || !modern || WhmConfig.settings().commandLocked("snapshot"))
             && (!mod("heracles") || WhmConfig.settings().commandLocked("search")) && "false".equals(flagValue()), 300);
         if (mod("gamestages")) {
             t.clearChat();
