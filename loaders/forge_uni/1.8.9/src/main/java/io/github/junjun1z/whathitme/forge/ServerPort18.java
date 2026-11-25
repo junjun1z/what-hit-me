@@ -113,4 +113,27 @@ final class ServerPort18 implements ServerPort {
     public boolean canRequireClientMod() {
         return true;
     }
+
+    /** 2.0: the registered dimension ids in the form of the records (Facts.dimension) */
+    @Override
+    public List<String> dimensionIds() {
+        List<String> out = new java.util.ArrayList<>();
+        for (Integer id : net.minecraftforge.common.DimensionManager.getStaticDimensionIDs()) {
+            try {
+                if (id == 0) out.add("minecraft:overworld");
+                else if (id == -1) out.add("minecraft:the_nether");
+                else if (id == 1) out.add("minecraft:the_end");
+                else {
+                    net.minecraft.world.World w = net.minecraftforge.common.DimensionManager.getWorld(id);
+                    net.minecraft.world.WorldProvider pr = w != null ? w.provider : net.minecraftforge.common.DimensionManager.createProviderFor(id);
+                    String n = pr.getDimensionName();
+                    String d = n.indexOf(':') >= 0 ? n : "dim:" + n.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+                    if (!out.contains(d)) out.add(d);
+                }
+            } catch (Throwable ignored) {
+                // unknown dimension type
+            }
+        }
+        return out;
+    }
 }

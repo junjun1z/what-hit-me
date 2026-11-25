@@ -119,4 +119,25 @@ final class ServerPort19 implements ServerPort {
     public boolean canRequireClientMod() {
         return true;
     }
+
+    /** 2.0: the registered dimension ids in the form of the records (Facts.dimension) */
+    @Override
+    public List<String> dimensionIds() {
+        List<String> out = new java.util.ArrayList<>();
+        for (Integer id : net.minecraftforge.common.DimensionManager.getStaticDimensionIDs()) {
+            try {
+                if (id == 0) out.add("minecraft:overworld");
+                else if (id == -1) out.add("minecraft:the_nether");
+                else if (id == 1) out.add("minecraft:the_end");
+                else {
+                    String n = net.minecraftforge.common.DimensionManager.getProviderType(id).getName();
+                    String d = n.indexOf(':') >= 0 ? n : "dim:" + n.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+                    if (!out.contains(d)) out.add(d);
+                }
+            } catch (Throwable ignored) {
+                // unknown dimension type
+            }
+        }
+        return out;
+    }
 }

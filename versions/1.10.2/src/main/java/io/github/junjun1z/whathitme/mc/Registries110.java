@@ -155,4 +155,67 @@ public final class Registries110 implements Registries {
         return new io.github.junjun1z.whathitme.core.data.DamageIdScanner.Input(base, files, net.minecraftforge.fml.common.Loader.instance().getIndexedModList().keySet(),
             io.github.junjun1z.whathitme.core.data.DamageIdScanner.OLD_FORGE_SETTERS);
     }
+
+    /** 2.0: every registered item with its kinds (pack editor item picker) */
+    @Override
+    public List<Entry> items() {
+        List<Entry> out = new ArrayList<>();
+        for (Object o : net.minecraft.item.Item.REGISTRY) {
+            try {
+                net.minecraft.item.Item it = (net.minecraft.item.Item) o;
+                Object key = net.minecraft.item.Item.REGISTRY.getNameForObject(it);
+                if (key == null) continue;
+                String id = key.toString();
+                if (id.indexOf(':') < 0) id = "minecraft:" + id;
+                String ns = id.substring(0, id.indexOf(':'));
+                String name;
+                try {
+                    name = it.getItemStackDisplayName(new net.minecraft.item.ItemStack(it));
+                } catch (Throwable t) {
+                    name = id.substring(id.indexOf(':') + 1);
+                }
+                out.add(new Entry(Entry.ITEM, id, name, "", ns, Platform.modName(ns), itemKind(it, id), 0, 0, 0, false, ""));
+            } catch (Throwable ignored) {
+                // skip odd items
+            }
+        }
+        return out;
+    }
+
+    private static int itemKind(net.minecraft.item.Item it, String id) {
+        int k = io.github.junjun1z.whathitme.core.data.EditorLists.itemKindFromId(id);
+        if (it instanceof net.minecraft.item.ItemSword || it instanceof net.minecraft.item.ItemBow) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_WEAPON;
+        if (it instanceof net.minecraft.item.ItemTool || it instanceof net.minecraft.item.ItemHoe || it instanceof net.minecraft.item.ItemShears || it instanceof net.minecraft.item.ItemFishingRod) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_TOOL;
+        if (it instanceof net.minecraft.item.ItemArmor || it instanceof net.minecraft.item.ItemShield || it instanceof net.minecraft.item.ItemElytra) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_ARMOR;
+        if (it instanceof net.minecraft.item.ItemFood) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_FOOD;
+        if (it instanceof net.minecraft.item.ItemBlock) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_BLOCK;
+        return k;
+    }
+
+    /** 2.0: hostile (IMob), passive (other IAnimals), bosses (wither / dragon classes) */
+    @Override
+    public java.util.Map<String, Integer> mobKinds() {
+        java.util.Map<String, Integer> out = new java.util.HashMap<>();
+        for (Object o : EntityList.NAME_TO_CLASS.entrySet()) {
+            java.util.Map.Entry<?, ?> e = (java.util.Map.Entry<?, ?>) o;
+            Object c = e.getValue();
+            if (!(c instanceof Class)) continue;
+            out.put(EntityIds.of((String) e.getKey()), kind((Class<?>) c));
+        }
+        return out;
+    }
+
+    private static int kind(Class<?> c) {
+        int k = 0;
+        try {
+            if (net.minecraft.entity.monster.IMob.class.isAssignableFrom(c)) k |= io.github.junjun1z.whathitme.core.data.EditorLists.MOB_HOSTILE;
+            else if (net.minecraft.entity.passive.IAnimals.class.isAssignableFrom(c)) k |= io.github.junjun1z.whathitme.core.data.EditorLists.MOB_PASSIVE;
+            if (net.minecraft.entity.boss.EntityWither.class.isAssignableFrom(c) || net.minecraft.entity.boss.EntityDragon.class.isAssignableFrom(c)) {
+                k |= io.github.junjun1z.whathitme.core.data.EditorLists.MOB_BOSS;
+            }
+        } catch (Throwable ignored) {
+            // class not loadable
+        }
+        return k;
+    }
 }

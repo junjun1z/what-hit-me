@@ -143,4 +143,12 @@ public final class ServerPortMc implements ServerPort {
     public boolean runCommand(String command) {
         return server.getCommands().performCommand(server.createCommandSourceStack(), command) > 0;
     }
+
+    /** 2.0: every level of the server (all levels are created at start, also never visited ones) */
+    @Override
+    public List<String> dimensionIds() {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> k : server.levelKeys()) out.add(k.location().toString());
+        return new java.util.ArrayList<>(out);
+    }
 }

@@ -143,4 +143,12 @@ public final class ServerPortMc implements ServerPort {
     public boolean runCommand(String command) {
         return server.getCommands().performCommand(server.createCommandSourceStack(), command) > 0;
     }
+
+    /** 2.0: every registered dimension type (the record form, Facts.dimension) */
+    @Override
+    public List<String> dimensionIds() {
+        List<String> out = new java.util.ArrayList<>();
+        for (net.minecraft.resources.ResourceLocation k : net.minecraft.core.Registry.DIMENSION_TYPE.keySet()) out.add(k.toString());
+        return out;
+    }
 }

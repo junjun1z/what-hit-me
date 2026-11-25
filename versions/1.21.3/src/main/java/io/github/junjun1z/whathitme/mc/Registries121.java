@@ -189,4 +189,57 @@ public final class Registries121 implements Registries {
         }
         return out;
     }
+
+    /** 2.0: every registered item with its kinds (pack editor item picker) */
+    @Override
+    public List<Entry> items() {
+        List<Entry> out = new ArrayList<>();
+        for (net.minecraft.world.item.Item it : BuiltInRegistries.ITEM) {
+            try {
+                ResourceLocation id = BuiltInRegistries.ITEM.getKey(it);
+                if (id == null) continue;
+                String key = it.getDescriptionId();
+                out.add(new Entry(Entry.ITEM, id.toString(), tr(key), key, id.getNamespace(), Platform.modName(id.getNamespace()), itemKind(it, id.toString()), 0, 0, 0, false, ""));
+            } catch (Throwable ignored) {
+                // skip odd items
+            }
+        }
+        return out;
+    }
+
+    private static int itemKind(net.minecraft.world.item.Item it, String id) {
+        int k = io.github.junjun1z.whathitme.core.data.EditorLists.itemKindFromId(id);
+        if (it instanceof net.minecraft.world.item.ProjectileWeaponItem || it instanceof net.minecraft.world.item.TridentItem) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_WEAPON;
+        if (it instanceof net.minecraft.world.item.ShearsItem || it instanceof net.minecraft.world.item.FishingRodItem) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_TOOL;
+        if (it instanceof net.minecraft.world.item.ShieldItem) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_ARMOR;
+        if (new net.minecraft.world.item.ItemStack(it).has(net.minecraft.core.component.DataComponents.TOOL)) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_TOOL;
+        if (new net.minecraft.world.item.ItemStack(it).has(net.minecraft.core.component.DataComponents.EQUIPPABLE)) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_ARMOR;
+        if (new net.minecraft.world.item.ItemStack(it).has(net.minecraft.core.component.DataComponents.FOOD)) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_FOOD;
+        if (it instanceof net.minecraft.world.item.BlockItem) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_BLOCK;
+        return k;
+    }
+
+    /** 2.0: mob category (monster = hostile, creatures = passive) and the boss tags of the loaders */
+    @Override
+    public java.util.Map<String, Integer> mobKinds() {
+        java.util.Map<String, Integer> out = new java.util.HashMap<>();
+        for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) {
+            ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(t);
+            if (id == null) continue;
+            int k = 0;
+            net.minecraft.world.entity.MobCategory c = t.getCategory();
+            if (c == net.minecraft.world.entity.MobCategory.MONSTER) k |= io.github.junjun1z.whathitme.core.data.EditorLists.MOB_HOSTILE;
+            else if (c != net.minecraft.world.entity.MobCategory.MISC) k |= io.github.junjun1z.whathitme.core.data.EditorLists.MOB_PASSIVE;
+            for (String ns : new String[] {"forge", "neoforge", "c"}) {
+                try {
+                    net.minecraft.tags.TagKey<EntityType<?>> b = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ns, "bosses"));
+                    if (t.is(b)) k |= io.github.junjun1z.whathitme.core.data.EditorLists.MOB_BOSS;
+                } catch (Throwable ignored) {
+                    // tags not bound
+                }
+            }
+            out.put(id.toString(), k);
+        }
+        return out;
+    }
 }
