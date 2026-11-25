@@ -62,6 +62,46 @@ final class QuestPlan {
         t.check(name, () -> has(expect) == present, (Supplier<?>) () -> t.chatText());
     }
 
+    /** Command locked until the provider's condition is met (spec 8 settings of the test pack) */
+    private static String lockCmd(String provider) {
+        switch (provider) {
+            case "stage": return "stats";
+            case "bq": return "effects";
+            case "ftbquests": return "snapshot";
+            default: return "search";
+        }
+    }
+
+    private static String flagValue() {
+        io.github.junjun1z.whathitme.core.config.PackSettings.Value v = WhmConfig.settings().value("showDamageProperties");
+        return v == null ? null : v.value;
+    }
+
+    /** Spec 8 state after a progress change: unlock message + command / switch free (met), or locked again */
+    private void unlocked(String provider, boolean met) {
+        String cmd = lockCmd(provider), msg = "WHMT-UNLOCK-" + provider;
+        if (met) {
+            t.waitFor(provider + ": unlock message in chat", () -> t.chatHas(msg), 300);
+            t.waitFor(provider + ": /whm " + cmd + " unlocked, display switch on", () -> !WhmConfig.settings().commandLocked(cmd) && "true".equals(flagValue()), 300);
+        } else {
+            t.waitFor(provider + ": /whm " + cmd + " locked again, display switch off", () -> WhmConfig.settings().commandLocked(cmd) && "false".equals(flagValue()), 300);
+        }
+    }
+
+    /** Pack settings with unlock conditions, one command per provider and a display switch for any of them */
+    static String settingsJson(String stage, String bq, String ftb, String her) {
+        StringBuilder r = new StringBuilder(" \"settings\": {\n");
+        String[][] rows = {{"stage", "stage:" + stage}, {"bq", "bq:" + bq}, {"ftbquests", "ftbquests:" + ftb}, {"heracles", "heracles:" + her}};
+        StringBuilder any = new StringBuilder();
+        for (String[] row : rows) {
+            r.append("  \"command.").append(lockCmd(row[0])).append("\": {\"if\": [\"").append(row[1]).append("\"], \"else\": {\"locked\": true}, \"message\": \"&aWHMT-UNLOCK-")
+                .append(row[0]).append("\"},\n");
+            any.append(any.length() == 0 ? "" : ", ").append('"').append(row[1]).append('"');
+        }
+        r.append("  \"showDamageProperties\": {\"any\": [").append(any).append("], \"value\": true, \"locked\": true, \"else\": {\"value\": false, \"locked\": true}}\n }");
+        return r.toString();
+    }
+
     private static Object field(Object o, String name) throws Exception {
         try {
             return o.getClass().getField(name).get(o);
@@ -424,31 +464,46 @@ final class QuestPlan {
         t.check("server reload: no provider warnings for the installed mods", () -> !has("provider failed") && !has("is not installed") && !has("API"),
             (Supplier<?>) t::chatText);
         test("Rule: none matches", "mp: nothing done yet: no rule", true);
+        t.waitFor("mp: provider commands locked for this player", () -> (!mod("gamestages") || WhmConfig.settings().commandLocked("stats"))
+            && (!mod("betterquesting") || WhmConfig.settings().commandLocked("effects")) && (!mod("ftbquests") || WhmConfig.settings().commandLocked("snapshot"))
+            && (!mod("heracles") || WhmConfig.settings().commandLocked("search")) && "false".equals(flagValue()), 300);
         if (mod("gamestages")) {
+            t.clearChat();
             vanilla(() -> "/gamestage add " + p.playerName() + " whmt_stage", 30);
+            unlocked("stage", true);
             test("Name: WHMT-STAGE", "mp Game Stages: stage:whmt_stage (server rule)", true);
             vanilla(() -> "/gamestage remove " + p.playerName() + " whmt_stage", 30);
+            unlocked("stage", false);
             test("WHMT-STAGE", "mp Game Stages: stage removed", false);
         }
         if (mod("betterquesting")) {
+            t.clearChat();
             vanilla(() -> "/bq_admin complete " + BQ_ID + " " + p.playerName(), 40);
             t.act(() -> t.info("bq complete chat: " + t.chatText().replace('\n', '|')));
+            unlocked("bq", true);
             test("Name: WHMT-BQ", "mp Better Questing: bq:9001 completed (server rule)", true);
             vanilla(() -> "/bq_admin reset " + BQ_ID + " " + p.playerName(), 40);
+            unlocked("bq", false);
             test("WHMT-BQ", "mp Better Questing: quest reset", false);
         }
         if (mod("ftbquests") && modern) {
+            t.clearChat();
             vanilla(() -> "/ftbquests change_progress @p complete " + MP_FTB_ID, 40);
             t.act(() -> t.info("change_progress chat: " + t.chatText().replace('\n', '|')));
+            unlocked("ftbquests", true);
             test("Name: WHMT-FTBQ", "mp FTB Quests: ftbquests:<id> completed (server rule)", true);
             vanilla(() -> "/ftbquests change_progress @p reset " + MP_FTB_ID, 40);
+            unlocked("ftbquests", false);
             test("WHMT-FTBQ", "mp FTB Quests: progress reset", false);
         }
         if (mod("heracles")) {
+            t.clearChat();
             vanilla(() -> "/heracles complete " + HER_ID + " " + p.playerName(), 40);
             t.act(() -> t.info("heracles complete chat: " + t.chatText().replace('\n', '|')));
+            unlocked("heracles", true);
             test("Name: WHMT-HER", "mp Heracles: heracles:<id> completed (server rule)", true);
             vanilla(() -> "/heracles reset " + HER_ID + " " + p.playerName(), 40);
+            unlocked("heracles", false);
             test("WHMT-HER", "mp Heracles: quest reset", false);
         }
         t.sleep(40);
@@ -527,7 +582,7 @@ final class QuestPlan {
             if (bqUuids()) r.append("{\"match\": \"").append(SelfTest.id("magic")).append("\", \"if\": [\"bq:").append(bqCommandId()).append("\"], \"then\": {\"name\": \"WHMT-BQ64\"}},\n");
             r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"heracles:").append(HER_ID).append("\"], \"then\": {\"name\": \"WHMT-HER\"}},\n");
             r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"ftbquests:").append(ftbId.isEmpty() ? "0" : ftbId).append("\"], \"then\": {\"name\": \"WHMT-FTBQ\"}}\n");
-            r.append("]}\n");
+            r.append("],\n").append(settingsJson("whmt_stage", bqUuids() ? BQ_UUID.toString() : String.valueOf(BQ_ID), ftbId.isEmpty() ? "0" : ftbId, HER_ID)).append("}\n");
             try {
                 rules.getParentFile().mkdirs();
                 Files.write(rules.toPath(), r.toString().getBytes(StandardCharsets.UTF_8));
@@ -542,15 +597,25 @@ final class QuestPlan {
             (Supplier<?>) t::chatText);
         if (mod("heracles")) herProgress(false);
         test("Rule: none matches", "nothing done yet: no rule", true);
+        t.waitFor("nothing done yet: provider commands locked, display switch off", () -> WhmConfig.settings().commandLocked("stats")
+            && WhmConfig.settings().commandLocked("effects") && WhmConfig.settings().commandLocked("snapshot") && WhmConfig.settings().commandLocked("search")
+            && "false".equals(flagValue()), 300);
+        t.clearChat();
+        t.cmd("/whm stats", "turned off by the modpack", 60);
         if (mod("gamestages")) {
+            t.clearChat();
             vanilla(() -> "/gamestage add " + p.playerName() + " whmt_stage", 20);
+            unlocked("stage", true);
             test("Name: WHMT-STAGE", "Game Stages: stage:whmt_stage", true);
             vanilla(() -> "/gamestage remove " + p.playerName() + " whmt_stage", 20);
+            unlocked("stage", false);
             test("WHMT-STAGE", "Game Stages: stage removed", false);
         }
         if (mod("betterquesting")) {
+            t.clearChat();
             vanilla(() -> "/bq_admin complete " + bqCommandId() + " " + p.playerName(), 30);
             t.act(() -> t.info("bq complete chat: " + t.chatText().replace('\n', '|')));
+            unlocked("bq", true);
             test("Name: WHMT-BQ", "Better Questing: bq:<id> completed", true);
             if (bqUuids()) {
                 t.clearChat();
@@ -562,19 +627,26 @@ final class QuestPlan {
             vanilla(() -> bqV4() ? "/bq_admin reset " + p.playerName() + " " + BQ_ID : "/bq_admin reset " + bqCommandId() + " " + p.playerName(), 30);
             t.act(() -> t.info("bq reset: " + bqV1Reset(p.playerId())));
             test("WHMT-BQ", "Better Questing: quest reset", false);
+            unlocked("bq", false);
         }
         if (mod("ftbquests")) {
+            t.clearChat();
             ftbProgress(true);
             t.act(() -> t.info("change_progress chat: " + t.chatText().replace('\n', '|')));
+            unlocked("ftbquests", true);
             test("Name: WHMT-FTBQ", "FTB Quests: ftbquests:<id> completed", true);
             ftbProgress(false);
+            unlocked("ftbquests", false);
             test("WHMT-FTBQ", "FTB Quests: progress reset", false);
         }
         if (mod("heracles")) {
+            t.clearChat();
             herProgress(true);
             t.act(() -> t.info("heracles complete chat: " + t.chatText().replace('\n', '|')));
+            unlocked("heracles", true);
             test("Name: WHMT-HER", "Heracles: heracles:<id> completed", true);
             herProgress(false);
+            unlocked("heracles", false);
             test("WHMT-HER", "Heracles: quest reset", false);
         }
         // after the checks: a Better Questing quest without tasks completes itself after a while

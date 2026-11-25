@@ -316,6 +316,15 @@ public final class SelfTest {
 
     void srv(Act a) {
         srv(a, 0f);
+        if (a == Act.SETUP) killStrayMobs();
+    }
+
+    /** Slimes spawned in the flat world before mob spawning was switched off (they killed the player in long plans) */
+    void killStrayMobs() {
+        io.github.junjun1z.whmdriver.VanillaCommands vc = io.github.junjun1z.whmdriver.VanillaCommands.of(port.mcVersion());
+        if (!vc.atLeast(1, 8, 0)) return;
+        act(() -> port.say(vc.atLeast(1, 11, 0) ? "/kill @e[type=minecraft:slime]" : "/kill @e[type=Slime]"));
+        sleep(5);
     }
 
     public String ids() {

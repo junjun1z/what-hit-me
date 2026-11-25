@@ -185,6 +185,26 @@ final class QaPlan {
             case "info":
                 t.act(() -> t.info(a));
                 break;
+            case "rules": {
+                // rules N: the loaded pack (single player: shared with the integrated server) has N rules
+                int n = Integer.parseInt(a.trim());
+                t.waitFor("pack has " + n + " rules", () -> io.github.junjun1z.whathitme.core.config.WhmConfig.pack.rules.size() == n, 200);
+                break;
+            }
+            case "pesel": {
+                // pesel PATH N: the editor selects the category PATH, which shows N entries; logs how long the list takes
+                String[] x = a.split(" ");
+                int n = Integer.parseInt(x[1]);
+                t.waitFor("editor knows category " + x[0], () -> PackEditor.current != null && PackEditor.current.model().cat(x[0]) != null, 200);
+                t.act(() -> PackEditor.current.selectCategory(x[0]));
+                t.waitFor("category " + x[0] + " shows " + n + " entries", () -> PackEditor.current.entries().size() == n, 200);
+                t.act(() -> {
+                    long t0 = System.nanoTime();
+                    for (int i = 0; i < 20; i++) PackEditor.current.entries();
+                    t.info("entries() of " + x[0] + ": " + (System.nanoTime() - t0) / 20000 + " us per call");
+                });
+                break;
+            }
             case "serverinfo": {
                 // serverinfo LIST N: the server info list (renames, hints, packRenames, packHints, ...) has N entries
                 String[] x = a.split(" ");

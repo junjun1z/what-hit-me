@@ -385,7 +385,8 @@ final class PackEditorPlan {
         tab("settings");
         op("conditions removed (stats)", () -> e().setSettingCondition("command.stats", null));
         op("conditions removed (showMitigationDetails)", () -> e().setSettingCondition("showMitigationDetails", null));
-        t.check("no conditions left", () -> !WhmConfig.pack.settings.hasConditions(), (Supplier<?>) () -> read("settings/pack-settings.json"));
+        t.check("no conditions left", () -> WhmConfig.pack.settings.condition("command.stats") == null
+            && WhmConfig.pack.settings.condition("showMitigationDetails") == null, (Supplier<?>) () -> read("settings/pack-settings.json"));
         // a number typed in the row and confirmed with Enter
         t.act(() -> {
             if (e().groupOpen("display")) e().toggleGroup("display");

@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 
 import io.github.junjun1z.whathitme.core.Platform;
 import io.github.junjun1z.whathitme.core.client.ClientCore;
+import io.github.junjun1z.whathitme.core.config.PackSettings;
 import io.github.junjun1z.whathitme.core.config.WhmConfig;
 import io.github.junjun1z.whathitme.core.data.DamageRecord;
 import io.github.junjun1z.whathitme.core.rules.Rule;
@@ -90,10 +91,24 @@ final class ScriptPlan {
             + " \"templates\": {\"line\": [\"{name} {badges} WHMV:{script:whmt_var|none}\"]}\n}\n";
     }
 
-    private int scriptRules() {
+    private static int scriptRules(String match) {
         int n = 0;
-        for (Rule r : WhmConfig.pack.rules) if (r.source.startsWith(OWNER_PREFIX)) n++;
+        for (Rule r : WhmConfig.pack.rules) if (r.source.startsWith(OWNER_PREFIX) && match.equals(r.match)) n++;
         return n;
+    }
+
+    /** The rules of the register event and the top level: each exactly once */
+    private static boolean scriptRulesOnce() {
+        return scriptRules("whmt:runtime") == 1 && scriptRules("mob:minecraft:zombie") == 1 && scriptRules("whmt:direct") == 1;
+    }
+
+    private static String scriptRuleCounts() {
+        return "runtime=" + scriptRules("whmt:runtime") + " zombie=" + scriptRules("mob:minecraft:zombie") + " direct=" + scriptRules("whmt:direct");
+    }
+
+    private static String value(String key) {
+        PackSettings.Value v = WhmConfig.settings().value(key);
+        return v == null ? null : v.value;
     }
 
     private void whmTest(String id) {
@@ -146,19 +161,32 @@ final class ScriptPlan {
         t.check("reload lists the script registrations", () -> has("Scripts:") && has("whmt_tagged") && has("whmt_var") && has("damageRecorded"), (Supplier<?>) t::chatText);
         t.check("reload: no warning for registered conditions, a warning for the unknown one", () -> !has("unknown script condition \"whmt_tagged\"")
             && has("unknown script condition \"whmt_unknown\""), (Supplier<?>) t::chatText);
-        t.check("register event entries merged (rename, rule)", () -> "WHMT-RUNTIME".equals(PackQ.name("whmt:runtime")) && scriptRules() == 1,
-            (Supplier<?>) () -> PackQ.names() + " rules=" + scriptRules());
-        t.check("top level entry merged (hint)", () -> "WHMT-DIRECT".equals(PackQ.hint("whmt:direct")), (Supplier<?>) () -> PackQ.names());
+        t.check("register event rules merged (name rule, rule with then / else)", () -> "WHMT-RUNTIME".equals(PackQ.name("whmt:runtime")) && scriptRulesOnce(),
+            (Supplier<?>) () -> PackQ.names() + " " + scriptRuleCounts());
+        t.check("top level rule merged (tip)", () -> "WHMT-DIRECT".equals(PackQ.hint("whmt:direct")), (Supplier<?>) () -> PackQ.names());
         t.check("editor variable list has the script variable", () -> ClientCore.scriptVariables().containsKey("whmt_var"), (Supplier<?>) ClientCore::scriptVariables);
+        t.check("setSettingRule rows in the pack (display switch + command)", () -> WhmConfig.pack.settings.condition("showSourceModName") != null
+            && WhmConfig.pack.settings.condition("command.search") != null, null);
+        t.waitFor("not met: switch not forced, search not locked", () -> !ClientCore.locked("showSourceModName") && !WhmConfig.settings().commandLocked("search"), 100);
         // conditions
         whmTest(SelfTest.id("generic"));
         t.check("script condition false (no tag)", () -> !has("WHMT-SCOND"), (Supplier<?>) t::chatText);
+        whmTest("mob:minecraft:zombie");
+        t.check("script rule: else branch without the tag", () -> has("Tip: WHMT-SELSE") && !has("WHMT-SRULE"), (Supplier<?>) t::chatText);
+        t.clearChat();
         tag(true, "whmt_s");
         whmTest(SelfTest.id("generic"));
         t.check("script condition true (tag) -> rule name", () -> has("Name: WHMT-SCOND"), (Supplier<?>) t::chatText);
         whmTest("mob:minecraft:zombie");
-        t.check("script rule from the register event", () -> has("WHMT-SRULE"), (Supplier<?>) t::chatText);
+        t.check("script rule: then branch with the tag", () -> has("Name: WHMT-SRULE") && !has("WHMT-SELSE"), (Supplier<?>) t::chatText);
+        // settings with a script: condition (re-evaluated by the server every few seconds)
+        t.waitFor("met: unlock message of the setting rule", () -> t.chatHas("WHMT-MET"), 300);
+        t.waitFor("met: switch forced off + locked, search locked", () -> ClientCore.locked("showSourceModName") && "false".equals(value("showSourceModName"))
+            && WhmConfig.settings().commandLocked("search"), 300);
+        t.clearChat();
+        t.cmd("/whm search fall", "turned off by the modpack", 60);
         tag(false, "whmt_s");
+        t.waitFor("not met again: switch free, search unlocked", () -> !ClientCore.locked("showSourceModName") && !WhmConfig.settings().commandLocked("search"), 300);
         whmTest(SelfTest.id("fall"));
         t.check("throwing script condition counts as false", () -> !has("WHMT-THROWN"), (Supplier<?>) t::chatText);
         t.cmd("/whm reload", "reloaded", 60);
@@ -195,15 +223,23 @@ final class ScriptPlan {
         t.act(() -> t.info("summary: " + t.chatText().replace('\n', '|')));
         t.waitFor("respawn event read lastDeath / history / stats / test", () -> "outOfWorld".equals(PackQ.hint("whmt:last"))
             && (PackQ.hint("whmt:history") != null) && (PackQ.hint("whmt:stats") != null) && (PackQ.hint("whmt:test") != null), 80);
-        t.check("read API values", () -> Integer.parseInt(PackQ.hint("whmt:stats")) >= 1 && Integer.parseInt(PackQ.hint("whmt:history")) >= 1
-            && !PackQ.hint("whmt:test").isEmpty(), (Supplier<?>) () -> PackQ.names());
+        t.check("read API values (test() gives the else tip)", () -> Integer.parseInt(PackQ.hint("whmt:stats")) >= 1 && Integer.parseInt(PackQ.hint("whmt:history")) >= 1
+            && "WHMT-SELSE".equals(PackQ.hint("whmt:test")), (Supplier<?>) () -> PackQ.names());
+        // the respawn listener locked a command, switched the variable off and set a locked setting
+        t.waitFor("listener lock / setting reached the client", () -> WhmConfig.settings().commandLocked("stats") && ClientCore.locked("showToggleChatNotice")
+            && "false".equals(value("showToggleChatNotice")), 100);
+        t.clearChat();
+        t.cmd("/whm stats", "turned off by the modpack", 60);
+        t.cmd("/whm", "WHMT-EVNAME", 60);
+        t.check("switched off variable renders its fallback", () -> has("WHMV:none") && !has("WHMV:V-"), (Supplier<?>) t::chatText);
         tag(false, "whmt_ev");
         // lifecycle: /whm reload twice -> the same registrations, no duplicates
         t.cmd("/whm reload", "reloaded", 60);
         t.cmd("/whm reload", "reloaded", 60);
-        t.check("no duplicates after two reloads", () -> scriptRules() == 1 && ScriptRegistry.conditions().size() == 2 && ScriptRegistry.variables().size() == 1,
-            (Supplier<?>) () -> "rules=" + scriptRules() + " " + ScriptRegistry.registrations());
-        t.check("entries made by listeners stay over /whm reload", () -> "WHMT-ALERT-heavy".equals(PackQ.name("whmt:alert")), null);
+        t.check("no duplicates after two reloads", () -> scriptRulesOnce() && ScriptRegistry.conditions().size() == 2 && ScriptRegistry.variables().size() == 1,
+            (Supplier<?>) () -> scriptRuleCounts() + " " + ScriptRegistry.registrations());
+        t.check("entries made by listeners stay over /whm reload", () -> "WHMT-ALERT-heavy".equals(PackQ.name("whmt:alert"))
+            && WhmConfig.settings().commandLocked("stats"), null);
         // the script mod's own reload: everything of the scripts is registered again
         // KubeJS and CraftTweaker 1.16.5+ run their server scripts again on /reload, MineTweaker on /minetweaker reload
         // (CraftTweaker 1.12.2 does not)
@@ -214,9 +250,11 @@ final class ScriptPlan {
         if (reload != null) {
             t.clearChat();
             vanilla(reload, 200);
-            t.check("after /reload: rebuilt once, listener entries gone, top level entries back", () -> scriptRules() == 1 && ScriptRegistry.conditions().size() == 2
+            t.check("after /reload: rebuilt once, listener entries gone, top level entries back", () -> scriptRulesOnce() && ScriptRegistry.conditions().size() == 2
                 && (PackQ.name("whmt:alert") == null) && "WHMT-DIRECT".equals(PackQ.hint("whmt:direct")),
-                (Supplier<?>) () -> "rules=" + scriptRules() + " " + PackQ.names() + " " + ScriptRegistry.registrations());
+                (Supplier<?>) () -> scriptRuleCounts() + " " + PackQ.names() + " " + ScriptRegistry.registrations());
+            t.waitFor("after /reload: listener lock and setting gone on the client", () -> !WhmConfig.settings().commandLocked("stats")
+                && !ClientCore.locked("showToggleChatNotice"), 100);
         }
     }
 
