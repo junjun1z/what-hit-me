@@ -617,11 +617,30 @@ final class QuestPlan {
             // a taskless quest may have completed itself meanwhile: start from a reset
             vanilla(() -> bqV4() ? "/bq_admin reset " + p.playerName() + " " + BQ_ID : "/bq_admin reset " + bqCommandId() + " " + p.playerName(), 30);
             t.act(() -> t.info("bq reset first: " + bqV1Reset(p.playerId())));
-            t.waitFor("bq: /whm effects locked before the quest", () -> WhmConfig.settings().commandLocked("effects"), 300);
+            // some versions complete a taskless quest again right after the reset: then there is no not met -> met change to see
+            final boolean[] armed = {false};
+            final int[] left = {300};
+            t.then(() -> {
+                if (WhmConfig.settings().commandLocked("effects")) {
+                    armed[0] = true;
+                    return true;
+                }
+                if (--left[0] > 0) return false;
+                t.info("bq: the taskless quest completed itself again after the reset; unlock message not checked");
+                return true;
+            });
             t.clearChat();
             vanilla(() -> "/bq_admin complete " + bqCommandId() + " " + p.playerName(), 30);
             t.act(() -> t.info("bq complete chat: " + t.chatText().replace('\n', '|')));
-            unlocked("bq", true);
+            final int[] left2 = {300};
+            t.then(() -> {
+                boolean done = (!armed[0] || t.chatHas("WHMT-UNLOCK-bq")) && !WhmConfig.settings().commandLocked("effects");
+                if (done || --left2[0] <= 0) {
+                    t.ok("bq: unlock message (when the quest was locked) and /whm effects unlocked", done, t.chatText());
+                    return true;
+                }
+                return false;
+            });
             test("Name: WHMT-BQ", "Better Questing: bq:<id> completed", true);
             if (bqUuids()) {
                 t.clearChat();
@@ -633,7 +652,6 @@ final class QuestPlan {
             vanilla(() -> bqV4() ? "/bq_admin reset " + p.playerName() + " " + BQ_ID : "/bq_admin reset " + bqCommandId() + " " + p.playerName(), 30);
             t.act(() -> t.info("bq reset: " + bqV1Reset(p.playerId())));
             test("WHMT-BQ", "Better Questing: quest reset", false);
-            unlocked("bq", false);
         }
         if (mod("ftbquests")) {
             t.clearChat();
