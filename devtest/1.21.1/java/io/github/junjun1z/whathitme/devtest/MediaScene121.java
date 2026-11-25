@@ -468,7 +468,7 @@ public final class MediaScene121 {
         // server settings
         t.act(() -> {
             pe().selectTab("settings");
-            pe().selectSetting("requireClientMod");
+            pe().scrollSettingsTo("requireClientMod");
         });
         t.sleep(10);
         shotNow("pack-editor-settings");
