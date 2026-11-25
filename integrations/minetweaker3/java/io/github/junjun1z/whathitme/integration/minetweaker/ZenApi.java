@@ -43,8 +43,8 @@ public class ZenApi {
     }
 
     @ZenMethod
-    public void lock(String group, String name) {
-        WhatHitMeZS.lock(group, name);
+    public void addLock(String group, String name) {
+        WhatHitMeZS.addLock(group, name);
     }
 
     @ZenMethod

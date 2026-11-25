@@ -34,6 +34,7 @@ public final class DriverPlan {
         this.mode = mode;
         if (mode.equals("two")) planSecondPlayer();
         else if (mode.contains("kicked")) planKicked();
+        else if (mode.contains("cond")) planCond();
         else plan();
     }
 
@@ -133,6 +134,115 @@ public final class DriverPlan {
             log.add("[INFO] disconnect screen: " + r);
             ok("requireClientMod: refused with a message that names What Hit Me?", r.contains("What Hit Me?"));
             ok("no raw translation keys in the reason", !r.contains("whathitme."));
+            return true;
+        });
+    }
+
+    private void absent(String name, String text, int wait) {
+        sleep(wait);
+        steps.add(() -> {
+            ok(name, !all().contains(text));
+            return true;
+        });
+    }
+
+    private void clear() {
+        steps.add(() -> {
+            synchronized (this) {
+                log.add("[INFO] chat before clear: " + String.join(" | ", chat));
+                chat.clear();
+            }
+            return true;
+        });
+    }
+
+    private void dieAndRespawn() {
+        steps.add(() -> {
+            autoRespawn = false;
+            return true;
+        });
+        say(cmd.killSelf());
+        steps.add(port::deathScreen);
+        sleep(40);
+        steps.add(() -> {
+            port.respawn();
+            return true;
+        });
+    }
+
+    private String tagCmd(boolean add) {
+        String t = " whmt_sum";
+        if (cmd.atLeast(1, 13, 0)) return "/tag @s " + (add ? "add" : "remove") + t;
+        return "/scoreboard players tag @p " + (add ? "add" : "remove") + t;
+    }
+
+    /**
+     * 2.0 spec 8 for a client without the mod (server pack qa20/packs/mp_cond.json): the respawn summary and the totem alert are
+     * switched on and /whm stats unlocked only while the player has the tag whmt_sum; /whm snapshot is locked for everyone.
+     */
+    private void planCond() {
+        steps.add(port::connected);
+        sleep(100);
+        say("/gamemode survival");
+        say("/gamerule keepInventory true");
+        say(tagCmd(false));
+        sleep(140);
+        say("/whm help");
+        expect("/whm help", "What Hit Me? commands", 60);
+        steps.add(() -> {
+            String h = all();
+            int i = h.lastIndexOf("What Hit Me? commands");
+            String help = i < 0 ? h : h.substring(i);
+            ok("help hides the locked /whm snapshot and the conditionally locked /whm stats", !help.contains("/whm snapshot") && !help.contains("/whm stats"));
+            return true;
+        });
+        say("/whm stats");
+        expect("not met: /whm stats locked", "turned off by the modpack", 60);
+        say("/whm snapshot 1");
+        expect("/whm snapshot locked for everyone", "turned off by the modpack", 60);
+        clear();
+        dieAndRespawn();
+        absent("not met: no respawn summary for this player", "Killing Blow", 200);
+        clear();
+        say(tagCmd(true));
+        expect("met: unlock message in chat", "WHMT-UNLOCK-SUM", 300);
+        sleep(20);
+        say("/whm stats");
+        expect("met: /whm stats works", "Death Statistics", 60);
+        say("/whm help");
+        expect("/whm help again", "What Hit Me? commands", 60);
+        steps.add(() -> {
+            String h = all();
+            String help = h.substring(Math.max(0, h.lastIndexOf("What Hit Me? commands")));
+            ok("met: help lists /whm stats, still hides /whm snapshot", help.contains("/whm stats") && !help.contains("/whm snapshot"));
+            return true;
+        });
+        clear();
+        dieAndRespawn();
+        expect("met: respawn summary for this player", "Killing Blow", 200);
+        if (cmd.hasTotem()) {
+            say(cmd.effect("instant_health", 1, 10));
+            say(cmd.totemOffhand());
+            sleep(10);
+            say(cmd.effect("instant_damage", 1, 5));
+            expect("met: totem alert", "Totem of Undying saved you", 100);
+            say(cmd.effectClear());
+        }
+        say(tagCmd(false));
+        sleep(160);
+        say("/whm stats");
+        expect("not met again: /whm stats locked", "turned off by the modpack", 100);
+        clear();
+        if (cmd.hasTotem()) {
+            say(cmd.effect("instant_health", 1, 10));
+            say(cmd.totemOffhand());
+            sleep(10);
+            say(cmd.effect("instant_damage", 1, 5));
+            absent("not met: no totem alert", "Totem of Undying saved you", 100);
+            say(cmd.effectClear());
+        }
+        steps.add(() -> {
+            ok("no raw translation keys in chat", !all().contains("whathitme."));
             return true;
         });
     }

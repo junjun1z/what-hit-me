@@ -247,5 +247,17 @@ final class MultiplayerPlan {
         t.cmd("/whm config showTimestamp", "showTimestamp = ", 40);
         t.cmd("/whm config historySize 20", "operator permission", 40);
         t.cmd("/whm search fall", "Search: fall", 60);
+        // help and completion of a non-operator: operator commands hidden, /whm pack (personal mode) stays
+        if (ClientCore.port.knowsOpLevel()) {
+            t.waitFor("client knows it is no operator", () -> !ClientCore.port.hasOpPermission(), 100);
+            t.check("non-op: completion hides inspect / test / reload, keeps pack", () -> {
+                java.util.List<String> c = ClientCore.complete(new String[] {""});
+                return !c.contains("inspect") && !c.contains("test") && !c.contains("reload") && c.contains("pack") && c.contains("history");
+            }, (Supplier<?>) () -> ClientCore.complete(new String[] {""}));
+            t.clearChat();
+            t.cmd("/whm help", "What Hit Me? commands", 40);
+            t.check("non-op: help hides /whm reload and /whm inspect", () -> !t.chatHas("/whm reload") && !t.chatHas("/whm inspect") && t.chatHas("/whm history"),
+                (Supplier<?>) t::chatText);
+        }
     }
 }

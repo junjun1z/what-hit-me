@@ -36,8 +36,8 @@ public class RegisterEventJS extends EventJS {
         w.setSettingRule(key, json);
     }
 
-    public void lock(String group, String name) {
-        w.lock(group, name);
+    public void addLock(String group, String name) {
+        w.addLock(group, name);
     }
 
     public void disableVariable(String name) {

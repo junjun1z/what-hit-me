@@ -574,10 +574,14 @@ public final class ConfigEditor implements CoreScreen {
     private void renderList(int x0, int top, int x1, int bottom) {
         ui.panel(x0, top, x1, bottom);
         int y = top + 3;
-        for (String l : LegacyText.wrap(ui.g, Fmt.DARK_GRAY + tr("whathitme.config.help"), x1 - x0 - 8, lastH < 300 ? 1 : 2)) {
+        int helpTop = y;
+        List<String> help = LegacyText.wrap(ui.g, Fmt.DARK_GRAY + tr("whathitme.config.help"), x1 - x0 - 8, lastH < 300 ? 1 : 2);
+        for (String l : help) {
             ui.text(l, x0 + 4, y, 0xFFFFFF);
             y += 10;
         }
+        // cut on small screens: the whole text on hover
+        if (help.size() < LegacyText.wrap(ui.g, tr("whathitme.config.help"), x1 - x0 - 8).size() && ui.hover(x0, helpTop, x1, y)) tooltip(tr("whathitme.config.help"));
         ui.field("search", search, x0 + 3, y, x1 - x0 - 6, focused == search, blink, null, () -> setFocus(search));
         y += Ui.BH + 3;
         List<Row> rows = rows();

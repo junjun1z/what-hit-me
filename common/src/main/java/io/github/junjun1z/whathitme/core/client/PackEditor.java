@@ -2352,7 +2352,7 @@ public final class PackEditor implements CoreScreen {
             if (ui.hover(lockX, ry, lockX + 12, ry + SROW)) tooltip(tr(cond != null ? "whathitme.pack.set.condlock.tip" : lk ? "whathitme.pack.set.locked.tip" : "whathitme.pack.set.unlocked.tip"));
         }
         if (condKey != null) {
-            String cl = cond == null ? "?" : "?" + (cond.conds.every().size());
+            String cl = cond == null ? "if" : "if " + (cond.conds.every().size());
             int cw = Math.max(14, ui.width(cl) + 6);
             valueRight -= cw;
             final String ck = condKey;

@@ -679,7 +679,7 @@
   "whathitme.pack.f.commands.tip": "Console commands run once per matching death ({player} {x} {y} {z} {damage} ...). Only the first rule with commands runs.",
   "whathitme.pack.set.cond.tip": "Unlock conditions: the value / lock depends on the player's progress (quests, stages, advancements, scores, tags, script:).",
   "whathitme.pack.set.cond.summary": "by condition",
-  "whathitme.pack.set.condlock.tip": "Decided by the unlock conditions (open ? to change).",
+  "whathitme.pack.set.condlock.tip": "Decided by the unlock conditions (open \"if\" to change).",
   "whathitme.pack.set.cond.title": "Unlock conditions: %s",
   "whathitme.pack.set.cond.help": "Each player gets the \"met\" or \"not met\" value and lock, checked again every few seconds.",
   "whathitme.pack.set.cond.help.cmd": "Each player gets the \"met\" or \"not met\" lock of this command, checked again every few seconds.",

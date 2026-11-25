@@ -48,7 +48,7 @@ public class WhatHitMeJS {
     }
 
     /** Locks a command, a personal feature or a template output (group: commands, personal, templates) */
-    public void lock(String group, String name) {
+    public void addLock(String group, String name) {
         WhatHitMeApi.lock(OWNER, group, name);
     }
 

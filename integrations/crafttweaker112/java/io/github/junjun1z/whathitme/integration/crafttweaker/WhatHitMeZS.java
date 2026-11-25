@@ -66,7 +66,7 @@ public class WhatHitMeZS {
 
     /** Locks a command, a personal feature or a template output (group: commands, personal, templates) */
     @ZenMethod
-    public static void lock(String group, String name) {
+    public static void addLock(String group, String name) {
         WhatHitMeApi.lock(OWNER, group, name);
     }
 

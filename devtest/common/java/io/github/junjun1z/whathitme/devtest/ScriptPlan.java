@@ -175,14 +175,14 @@ final class ScriptPlan {
         t.check("script rule: else branch without the tag", () -> has("Tip: WHMT-SELSE") && !has("WHMT-SRULE"), (Supplier<?>) t::chatText);
         t.clearChat();
         tag(true, "whmt_s");
+        // settings with a script: condition (re-evaluated by the server every few seconds); the chat is not cleared before the message
+        t.waitFor("met: unlock message of the setting rule", () -> t.chatHas("WHMT-MET"), 300);
+        t.waitFor("met: switch forced off + locked, search locked", () -> ClientCore.locked("showSourceModName") && "false".equals(value("showSourceModName"))
+            && WhmConfig.settings().commandLocked("search"), 300);
         whmTest(SelfTest.id("generic"));
         t.check("script condition true (tag) -> rule name", () -> has("Name: WHMT-SCOND"), (Supplier<?>) t::chatText);
         whmTest("mob:minecraft:zombie");
         t.check("script rule: then branch with the tag", () -> has("Name: WHMT-SRULE") && !has("WHMT-SELSE"), (Supplier<?>) t::chatText);
-        // settings with a script: condition (re-evaluated by the server every few seconds)
-        t.waitFor("met: unlock message of the setting rule", () -> t.chatHas("WHMT-MET"), 300);
-        t.waitFor("met: switch forced off + locked, search locked", () -> ClientCore.locked("showSourceModName") && "false".equals(value("showSourceModName"))
-            && WhmConfig.settings().commandLocked("search"), 300);
         t.clearChat();
         t.cmd("/whm search fall", "turned off by the modpack", 60);
         tag(false, "whmt_s");
