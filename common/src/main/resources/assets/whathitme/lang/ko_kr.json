@@ -278,6 +278,7 @@
   "whathitme.test.assume": "달성한 것으로 간주: %s",
   "whathitme.test.rule": "규칙: %s",
   "whathitme.test.rule.none": "규칙: 일치 없음",
+  "whathitme.test.rule.nofield": "Rule: %s rule(s) match, none sets anything here (conditions not met)",
   "whathitme.test.rule.hidden": "숨김: %s",
   "whathitme.test.rule.enforced": "강제: 개인 이름 변경, 팁, 템플릿이 적용되지 않음",
   "whathitme.test.field": "%s from rule %s",

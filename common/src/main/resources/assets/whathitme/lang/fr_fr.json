@@ -278,6 +278,7 @@
   "whathitme.test.assume": "Considéré comme rempli : %s",
   "whathitme.test.rule": "Règle : %s",
   "whathitme.test.rule.none": "Règle : aucune ne correspond",
+  "whathitme.test.rule.nofield": "Rule: %s rule(s) match, none sets anything here (conditions not met)",
   "whathitme.test.rule.hidden": "Masqué : %s",
   "whathitme.test.rule.enforced": "Imposée : les renommages, astuces et modèles personnels ne s'appliquent pas",
   "whathitme.test.field": "%s from rule %s",

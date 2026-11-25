@@ -278,6 +278,7 @@
   "whathitme.test.assume": "視為已達成: %s",
   "whathitme.test.rule": "規則: %s",
   "whathitme.test.rule.none": "規則: 無符合",
+  "whathitme.test.rule.nofield": "Rule: %s rule(s) match, none sets anything here (conditions not met)",
   "whathitme.test.rule.hidden": "隱藏: %s",
   "whathitme.test.rule.enforced": "強制: 不使用個人重新命名、提示和範本",
   "whathitme.test.field": "%s from rule %s",

@@ -205,6 +205,38 @@ final class QaPlan {
                 });
                 break;
             }
+            case "pick": {
+                // pick LIST [MOD] [KIND]: new entry in the selected category, match-key builder on list 0 damage / 1 mobs / 2 items / 3 dims
+                String[] x = (a + "  ").split(" ", -1);
+                int list = Integer.parseInt(x[0]);
+                String mod = x.length > 1 ? x[1].replace('_', ' ') : "";
+                int kind = x.length > 2 && !x[2].isEmpty() ? Integer.parseInt(x[2]) : -1;
+                t.act(() -> {
+                    PackEditor.current.newEntry();
+                    PackEditor.current.openKeyBuilder();
+                    PackEditor.current.keyBuilderShow(list, mod, kind);
+                });
+                t.sleep(10);
+                t.act(() -> {
+                    List<String> rows = PackEditor.current.keyBuilderRows();
+                    t.info("picker " + a + ": " + rows.size() + " rows, first " + rows.subList(0, Math.min(8, rows.size())));
+                });
+                break;
+            }
+            case "peentry":
+                // peentry N: selects entry N of the selected category (rule form)
+                t.act(() -> PackEditor.current.selectEntry(PackEditor.current.entries().get(Integer.parseInt(a.trim()))));
+                t.sleep(20);
+                break;
+            case "petab":
+                // petab NAME: rules / templates / settings
+                t.act(() -> PackEditor.current.selectTab(a.trim()));
+                t.sleep(10);
+                break;
+            case "pickclose":
+                t.act(() -> PackEditor.current.dialogCancel());
+                t.sleep(5);
+                break;
             case "serverinfo": {
                 // serverinfo LIST N: the server info list (renames, hints, packRenames, packHints, ...) has N entries
                 String[] x = a.split(" ");

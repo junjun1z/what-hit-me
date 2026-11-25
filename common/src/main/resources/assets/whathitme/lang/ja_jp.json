@@ -278,6 +278,7 @@
   "whathitme.test.assume": "達成済みとして扱う: %s",
   "whathitme.test.rule": "ルール: %s",
   "whathitme.test.rule.none": "ルール: 一致なし",
+  "whathitme.test.rule.nofield": "Rule: %s rule(s) match, none sets anything here (conditions not met)",
   "whathitme.test.rule.hidden": "非表示: %s",
   "whathitme.test.rule.enforced": "強制: 個人の名前変更・ヒント・テンプレートは使われません",
   "whathitme.test.field": "%s from rule %s",

@@ -150,7 +150,7 @@ final class ScriptPlan {
         t.check("nothing registered", () -> ScriptRegistry.registrations().isEmpty(), (Supplier<?>) ScriptRegistry::registrations);
         tag(true, "whmt_s");
         whmTest(SelfTest.id("generic"));
-        t.check("script: condition false without the script mod", () -> !has("WHMT-SCOND") && has("Rule: none matches"), (Supplier<?>) t::chatText);
+        t.check("script: condition false without the script mod", () -> !has("WHMT-SCOND") && (has("Rule: none matches") || has("none sets anything here")), (Supplier<?>) t::chatText);
         tag(false, "whmt_s");
         t.hit(DevPort.Act.MAGIC, 2f);
         t.check("damage still recorded", () -> t.find(SelfTest.id("magic")) != null, (Supplier<?>) t::ids);

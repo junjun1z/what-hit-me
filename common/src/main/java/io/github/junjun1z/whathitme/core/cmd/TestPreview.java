@@ -141,6 +141,8 @@ public final class TestPreview {
                     Rule r = res.from.get(field);
                     if (r != null) out.add(m.tr(Fmt.LIGHT_PURPLE, "whathitme.test.field", field, source(r)));
                 }
+                // keys match, but the active branches set nothing (conditions not met, no "else")
+                if (res.from.isEmpty()) out.add(m.tr(Fmt.GRAY, "whathitme.test.rule.nofield", String.valueOf(res.matched.size())));
                 RuleMark mk = k.mark;
                 if (mk != null && !mk.hiddenNames().isEmpty()) out.add(m.tr(Fmt.LIGHT_PURPLE, "whathitme.test.rule.hidden", String.join(", ", mk.hiddenNames())));
                 if (mk != null && mk.enforced()) out.add(m.tr(Fmt.LIGHT_PURPLE, "whathitme.test.rule.enforced"));

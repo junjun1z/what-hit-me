@@ -278,6 +278,7 @@
   "whathitme.test.assume": "Se considera cumplido: %s",
   "whathitme.test.rule": "Regla: %s",
   "whathitme.test.rule.none": "Regla: ninguna coincide",
+  "whathitme.test.rule.nofield": "Rule: %s rule(s) match, none sets anything here (conditions not met)",
   "whathitme.test.rule.hidden": "Oculto: %s",
   "whathitme.test.rule.enforced": "Forzada: no se aplican los renombres, consejos ni plantillas personales",
   "whathitme.test.field": "%s from rule %s",

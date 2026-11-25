@@ -463,7 +463,7 @@ final class QuestPlan {
         t.cmd("/whm reload", "reloaded", 80);
         t.check("server reload: no provider warnings for the installed mods", () -> !has("provider failed") && !has("is not installed") && !has("API"),
             (Supplier<?>) t::chatText);
-        test("Rule: none matches", "mp: nothing done yet: no rule", true);
+        test("none sets anything here", "mp: nothing done yet: no rule", true);
         t.waitFor("mp: provider commands locked for this player", () -> (!mod("gamestages") || WhmConfig.settings().commandLocked("stats"))
             && (!mod("betterquesting") || WhmConfig.settings().commandLocked("effects")) && (!mod("ftbquests") || WhmConfig.settings().commandLocked("snapshot"))
             && (!mod("heracles") || WhmConfig.settings().commandLocked("search")) && "false".equals(flagValue()), 300);
@@ -596,7 +596,7 @@ final class QuestPlan {
             && (!mod("ftbquests") || !has("FTB Quests is not installed")) && (!mod("betterquesting") || !has("Better Questing is not installed")) && (!mod("heracles") || !has("Heracles API")),
             (Supplier<?>) t::chatText);
         if (mod("heracles")) herProgress(false);
-        test("Rule: none matches", "nothing done yet: no rule", true);
+        test("none sets anything here", "nothing done yet: no rule", true);
         t.waitFor("nothing done yet: provider commands locked, display switch off", () -> WhmConfig.settings().commandLocked("stats")
             && WhmConfig.settings().commandLocked("effects") && WhmConfig.settings().commandLocked("snapshot") && WhmConfig.settings().commandLocked("search")
             && "false".equals(flagValue()), 300);
