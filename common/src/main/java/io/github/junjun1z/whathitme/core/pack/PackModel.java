@@ -117,7 +117,15 @@ public final class PackModel {
     public final Map<String, String> condProblems = new LinkedHashMap<>();
     public final List<String> players = new ArrayList<>();
     public final List<String> hide = new ArrayList<>();
+    /** Item rows {id, name, mod, kinds} and dimension rows {id, name, mod} (2.0) */
+    public final List<String[]> items = new ArrayList<>();
+    public final List<String[]> dims = new ArrayList<>();
     public boolean hasLists;
+
+    /** 2.0: the pack settings / locks in use */
+    public io.github.junjun1z.whathitme.core.config.PackSettings packSettings = io.github.junjun1z.whathitme.core.config.PackSettings.EMPTY;
+    /** 2.0: files with 1.3 entries {path, keys joined with ", "} */
+    public final List<String[]> legacy = new ArrayList<>();
 
     public static String str(Object v) {
         return Json.str(v, "");
@@ -151,6 +159,16 @@ public final class PackModel {
         for (Object o : Json.list(m.get("editors"))) editors.add(str(o));
         canUndo = Json.bool(m.get("canUndo"), false);
         rev = (long) Json.num(m.get("rev"), 0);
+        Object ps = m.get("packSettings");
+        packSettings = ps instanceof Map ? io.github.junjun1z.whathitme.core.config.PackSettings.fromJson(Json.write(ps))
+            : io.github.junjun1z.whathitme.core.config.PackSettings.EMPTY;
+        legacy.clear();
+        for (Object o : Json.list(m.get("legacy"))) {
+            Map<String, Object> f = Json.obj(o);
+            List<String> keys = new ArrayList<>();
+            for (Object k : Json.list(f.get("keys"))) keys.add(str(k));
+            legacy.add(new String[] {str(f.get("path")), String.join(", ", keys)});
+        }
     }
 
     /** Applies a "lists" message */
@@ -171,13 +189,17 @@ public final class PackModel {
         for (Object o : Json.list(m.get("players"))) players.add(str(o));
         hide.clear();
         for (Object o : Json.list(m.get("hide"))) hide.add(str(o));
+        items.clear();
+        for (Object o : Json.list(m.get("items"))) items.add(row(o));
+        dims.clear();
+        for (Object o : Json.list(m.get("dims"))) dims.add(row(o));
         hasLists = true;
     }
 
     private static String[] row(Object o) {
         List<Object> l = Json.list(o);
-        String[] r = new String[3];
-        for (int i = 0; i < 3; i++) r[i] = i < l.size() ? str(l.get(i)) : "";
+        String[] r = new String[4];
+        for (int i = 0; i < 4; i++) r[i] = i < l.size() ? str(l.get(i)) : "";
         return r;
     }
 
@@ -311,5 +333,28 @@ public final class PackModel {
     /** Number of entries of a section in a category */
     public static int count(Cat c, String section) {
         return entries(c, section).size();
+    }
+
+    /**
+     * The pack template of an output in effect: {lines, source} where source is the file (or script) that sets it, null
+     * when no loaded file sets it. Later files replace earlier ones, scripts come last.
+     */
+    public Object[] packTemplate(String output) {
+        Object[] found = null;
+        List<Cat> order = new ArrayList<>();
+        for (Cat c : cats) if (!c.script && c.loadPos > 0) order.add(c);
+        Collections.sort(order, (a, b) -> Integer.compare(a.loadPos, b.loadPos));
+        for (Cat c : cats) if (c.script) order.add(c);
+        for (Cat c : order) {
+            if (c.content == null) continue;
+            for (Map.Entry<String, Object> e : Json.obj(c.content.get("templates")).entrySet()) {
+                if (!e.getKey().equalsIgnoreCase(output)) continue;
+                List<String> lines = new ArrayList<>();
+                Object v = e.getValue();
+                for (Object l : v instanceof String ? Collections.singletonList(v) : Json.list(v)) lines.add(str(l));
+                found = new Object[] {lines, c.path};
+            }
+        }
+        return found;
     }
 }

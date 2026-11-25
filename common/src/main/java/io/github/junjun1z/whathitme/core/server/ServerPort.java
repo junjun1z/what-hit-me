@@ -77,4 +77,14 @@ public interface ServerPort {
     default List<String> conditionValues(String prefix) {
         return java.util.Collections.emptyList();
     }
+
+    // ---- 2.0: optional
+
+    /**
+     * Dimension ids of every registered / created level, also never visited ones ("minecraft:overworld"; 1.12.2 and older:
+     * the registered dimension ids in the form of the records); empty = not supported
+     */
+    default List<String> dimensionIds() {
+        return java.util.Collections.emptyList();
+    }
 }

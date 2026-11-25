@@ -13,6 +13,8 @@ public final class TextField {
     /** First visible character */
     private int scroll;
     public boolean editable = true;
+    /** Wrapped multi-line mode (drawn by {@link #drawWrap}; up / down move between the lines) */
+    public boolean wrap;
     /** Grey text shown while the field is empty and not focused (null = none) */
     public String placeholder;
 
@@ -181,10 +183,30 @@ public final class TextField {
             int b = Math.min(scroll + end, Math.max(anchor, cursor)) - scroll;
             if (b > a) g.fill(tx + g.width(shown(vis.substring(0, a))), ty - 1, tx + g.width(shown(vis.substring(0, b))), ty + 9, 0xFF3050A0);
         }
-        // colored segments
+        runs(g, vis, tx, ty, known, plain, editable ? 0xE0E0E0 : 0x909090);
+        if (focused && blink && editable) {
+            int c = Math.max(0, Math.min(end, cursor - scroll));
+            int px = tx + g.width(shown(vis.substring(0, c)));
+            g.fill(px, ty - 1, px + 1, ty + 9, 0xFFFFFFFF);
+        }
+    }
+
+    /** Placeholder color: known aqua, switched off by the modpack grey, unknown red */
+    static int varColor(java.util.function.Predicate<String> known, String name) {
+        if (!known.test(name)) return 0xFF5555;
+        boolean off = false;
+        try {
+            off = io.github.junjun1z.whathitme.core.config.WhmConfig.variableOff(name);
+        } catch (RuntimeException ignored) {
+            // no config yet
+        }
+        return off ? 0x707070 : 0x55FFFF;
+    }
+
+    /** Draws text with placeholder / color code colors from tx */
+    private static void runs(Gfx g, String vis, int tx, int ty, java.util.function.Predicate<String> known, boolean plain, int base) {
         int i = 0;
         int cx = tx;
-        int base = editable ? 0xE0E0E0 : 0x909090;
         while (i < vis.length()) {
             int color = base;
             int j;
@@ -194,7 +216,7 @@ public final class TextField {
                 j = vis.length();
             } else if (p != null) {
                 j = p.end;
-                color = known.test(p.name) ? 0x55FFFF : 0xFF5555;
+                color = varColor(known, p.name);
             } else if ((c == '&' || c == '§') && i + 1 < vis.length()) {
                 j = i + 2;
                 color = 0x808080;
@@ -207,10 +229,113 @@ public final class TextField {
             cx += g.width(seg);
             i = j;
         }
-        if (focused && blink && editable) {
-            int c = Math.max(0, Math.min(end, cursor - scroll));
-            int px = tx + g.width(shown(vis.substring(0, c)));
-            g.fill(px, ty - 1, px + 1, ty + 9, 0xFFFFFFFF);
+    }
+
+    // ------------------------------------------------------------ wrapped (multi-line) mode
+
+    /** Line height of the wrapped mode */
+    public static final int LINE = 10;
+    private String wrapText;
+    private int wrapInner = -1;
+    private java.util.List<int[]> wrapLines;
+
+    /** Lines {start, end} of the text wrapped to the inner width (at spaces when possible) */
+    public java.util.List<int[]> wrapLines(Gfx g, int inner) {
+        if (wrapLines != null && text.equals(wrapText) && inner == wrapInner) return wrapLines;
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        int n = text.length();
+        int start = 0;
+        if (n == 0) out.add(new int[] {0, 0});
+        while (start < n) {
+            int end = start;
+            int w = 0;
+            while (end < n) {
+                int cw = g.width(shown(String.valueOf(text.charAt(end))));
+                if (w + cw > inner && end > start) break;
+                w += cw;
+                end++;
+            }
+            if (end < n) {
+                int sp = text.lastIndexOf(' ', end - 1);
+                if (sp >= start && sp + 1 < end) end = sp + 1;
+            }
+            out.add(new int[] {start, end});
+            start = end;
         }
+        wrapText = text;
+        wrapInner = inner;
+        wrapLines = out;
+        return out;
+    }
+
+    /** Height of the field in wrapped mode */
+    public int wrapHeight(Gfx g, int w) {
+        return Math.max(13, wrapLines(g, w - 6).size() * LINE + 3);
+    }
+
+    private int lineOf(java.util.List<int[]> lines, int pos) {
+        for (int i = 0; i < lines.size(); i++) if (pos < lines.get(i)[1] || i == lines.size() - 1) return i;
+        return lines.size() - 1;
+    }
+
+    /** Draws the field wrapped over as many lines as the text needs (height = {@link #wrapHeight}) */
+    public void drawWrap(Gfx g, int x, int y, int w, boolean focused, boolean blink, java.util.function.Predicate<String> known, boolean plain) {
+        int h = wrapHeight(g, w);
+        g.fill(x, y, x + w, y + h, focused ? 0xFFA0A0A0 : 0xFF606060);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, editable ? 0xFF000000 : 0xFF202020);
+        int inner = w - 6;
+        java.util.List<int[]> lines = wrapLines(g, inner);
+        int tx = x + 3;
+        if (text.isEmpty() && placeholder != null && !focused) g.text(LegacyText.trim(g, placeholder, inner), tx, y + 3, 0x606060);
+        int a = Math.min(anchor, cursor);
+        int b = Math.max(anchor, cursor);
+        int cl = lineOf(lines, cursor);
+        for (int i = 0; i < lines.size(); i++) {
+            int[] l = lines.get(i);
+            int ty = y + 3 + i * LINE;
+            String vis = text.substring(l[0], l[1]);
+            if (b > a) {
+                int sa = Math.max(a, l[0]) - l[0];
+                int sb = Math.min(b, l[1]) - l[0];
+                if (sb > sa) g.fill(tx + g.width(shown(vis.substring(0, sa))), ty - 1, tx + g.width(shown(vis.substring(0, sb))), ty + 9, 0xFF3050A0);
+            }
+            runs(g, vis, tx, ty, known, plain, editable ? 0xE0E0E0 : 0x909090);
+            if (focused && blink && editable && i == cl) {
+                int px = tx + g.width(shown(text.substring(l[0], Math.max(l[0], Math.min(cursor, l[1])))));
+                g.fill(px, ty - 1, px + 1, ty + 9, 0xFFFFFFFF);
+            }
+        }
+    }
+
+    /** Cursor position from a click in wrapped mode (relative to the field's top left) */
+    public void clickWrap(Gfx g, int w, int relX, int relY, boolean shift) {
+        java.util.List<int[]> lines = wrapLines(g, w - 6);
+        int li = Math.max(0, Math.min(lines.size() - 1, (relY - 2) / LINE));
+        move(posAt(g, lines, li, relX - 3), shift);
+    }
+
+    private int posAt(Gfx g, java.util.List<int[]> lines, int li, int x) {
+        int[] l = lines.get(li);
+        int last = li == lines.size() - 1 ? l[1] : Math.max(l[0], l[1] - 1);
+        int pos = l[0];
+        while (pos < last) {
+            int wNext = g.width(shown(text.substring(l[0], pos + 1)));
+            int wHere = g.width(shown(text.substring(l[0], pos)));
+            if (x < (wHere + wNext) / 2) break;
+            pos++;
+        }
+        return pos;
+    }
+
+    /** Moves the cursor one wrapped line up (-1) or down (+1); false at the first / last line */
+    public boolean moveLine(Gfx g, int d, boolean shift) {
+        if (wrapLines == null || g == null) return false;
+        java.util.List<int[]> lines = wrapLines;
+        int li = lineOf(lines, cursor);
+        int to = li + d;
+        if (to < 0 || to >= lines.size()) return false;
+        int x = g.width(shown(text.substring(lines.get(li)[0], Math.max(lines.get(li)[0], Math.min(cursor, lines.get(li)[1])))));
+        move(posAt(g, lines, to, x), shift);
+        return true;
     }
 }

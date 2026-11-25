@@ -198,7 +198,7 @@ public final class Ui {
         g.fill(x + 1, y + 1, x + 9, y + 9, 0xFF101010);
         if (value) g.fill(x + 3, y + 3, x + 7, y + 7, enabled ? 0xFF55FF55 : 0xFF407040);
         if (!label.isEmpty()) g.text(LegacyText.trim(g, label, maxW - 13), x + 13, y + 1, enabled ? (over ? 0xFFFFA0 : 0xE0E0E0) : 0x808080);
-        if (enabled) onClick(id, x, y - 1, x + w, y + 11, toggle);
+        if (enabled) onClick(id, x, y, x + w, y + 10, toggle);
         return w;
     }
 
@@ -209,6 +209,17 @@ public final class Ui {
             if (focus != null) focus.run();
             f.click(g, (int) clickX - x - 3, shift);
         });
+    }
+
+    /** A text field that wraps its text and grows in height; returns the height */
+    public int fieldWrap(String id, TextField f, int x, int y, int w, boolean focused, boolean blink, Predicate<String> known, Runnable focus) {
+        int h = f.wrapHeight(g, w);
+        f.drawWrap(g, x, y, w, focused, blink, known == null ? n -> true : known, known == null);
+        onClick(id, x, y, x + w, y + h, () -> {
+            if (focus != null) focus.run();
+            f.clickWrap(g, w, (int) clickX - x, (int) clickY - y, shift);
+        });
+        return h;
     }
 
     /** A thin scroll bar: first visible item, visible count, total */

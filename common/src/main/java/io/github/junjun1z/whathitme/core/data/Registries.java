@@ -43,4 +43,14 @@ public interface Registries {
     default DamageIdScanner.Input scanInput() {
         return null;
     }
+
+    /** Every registered item as {@link Entry#ITEM} (flags = {@link EditorLists} item kinds); empty = not supported */
+    default List<Entry> items() {
+        return java.util.Collections.emptyList();
+    }
+
+    /** Mob id -&gt; {@link EditorLists} mob kinds known from the game (category, boss tags); empty = not supported */
+    default java.util.Map<String, Integer> mobKinds() {
+        return java.util.Collections.emptyMap();
+    }
 }

@@ -11,6 +11,8 @@ public final class Entry {
     public static final int EFFECT = 2;
     /** An effect currently active on a player */
     public static final int ACTIVE_EFFECT = 3;
+    /** A registered item (pack editor lists; flags = {@link EditorLists} item kinds) */
+    public static final int ITEM = 4;
     /** Damage entry flag (2.0): name is the pack rule name of this id */
     public static final int RULE_NAME = 1 << 29;
     /** Damage entry flag (2.0): a pack rule ignores this id */

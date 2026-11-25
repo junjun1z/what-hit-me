@@ -183,6 +183,33 @@ public final class PackStore {
                 case "test":
                     send(p, test(p, Json.str(op.get("args"), "")));
                     return;
+                case "legacy.convert":
+                case "legacy.delete": {
+                    // 2.0: the 1.3 entries of the pack (backups made by PackLegacy; no undo)
+                    io.github.junjun1z.whathitme.core.config.PackLegacy.Result res = o.equals("legacy.convert")
+                        ? io.github.junjun1z.whathitme.core.config.PackLegacy.convert() : io.github.junjun1z.whathitme.core.config.PackLegacy.delete();
+                    WhmConfig.reloadCommon();
+                    ServerCore.broadcastInfo();
+                    Platform.log.info("[What Hit Me?] pack editor: " + p.name() + " " + (o.equals("legacy.convert") ? "converted" : "deleted") + " 1.3 entries: changed "
+                        + res.changed + ", deleted " + res.deleted + (res.errors.isEmpty() ? "" : ", errors " + res.errors) + ", backup " + res.backup);
+                    int n = res.changed.size() + res.deleted.size();
+                    Map<String, Object> r = res.errors.isEmpty()
+                        ? result(true, o.equals("legacy.convert") ? "whathitme.pack.legacy.converted" : "whathitme.pack.legacy.deleted", String.valueOf(n), res.backup)
+                        : result(false, "whathitme.pack.legacy.failed", String.join("; ", res.errors));
+                    r.put("req", req);
+                    send(p, r);
+                    rev++;
+                    for (UUID id : new ArrayList<>(EDITORS.keySet())) {
+                        PlayerHandle to = id.equals(p.uuid()) ? p : srv == null ? null : srv.player(id);
+                        if (to == null) {
+                            EDITORS.remove(id);
+                            continue;
+                        }
+                        final Map<String, Object> st = state(to, null);
+                        Safe.run("pack editor state", () -> send(to, st));
+                    }
+                    return;
+                }
                 case "undo": {
                     Deque<Batch> st = UNDO.get(p.uuid());
                     if (st == null || st.isEmpty()) throw new Fail("whathitme.pack.err.noundo");
@@ -259,24 +286,6 @@ public final class PackStore {
         }
         m.put("files", files);
         m.put("dirs", new ArrayList<Object>(PackFiles.dirs(dir)));
-        List<Object> settings = new ArrayList<>();
-        WhmConfig.Common c = WhmConfig.common;
-        if (c != null) {
-            for (Setting s : c.settings()) {
-                Map<String, Object> e = new LinkedHashMap<>();
-                e.put("key", s.key);
-                e.put("cat", s.category);
-                e.put("type", s.type.name());
-                e.put("value", String.valueOf(c.get(s.key)));
-                e.put("def", s.def);
-                e.put("min", s.min);
-                e.put("max", s.max);
-                if (s.valid != null) e.put("valid", new ArrayList<Object>(Arrays.asList((Object[]) s.valid)));
-                e.put("comment", s.comment);
-                settings.add(e);
-            }
-        }
-        m.put("settings", settings);
         // 2.0: the pack settings / locks in use and the 1.3 files (banner, convert / delete buttons of the editor)
         m.put("packSettings", WhmConfig.pack.settings.toJson());
         List<Object> legacy = new ArrayList<>();
@@ -318,14 +327,32 @@ public final class PackStore {
         List<Object> mobs = new ArrayList<>();
         if (srv != null) {
             List<Entry> all = Safe.get("catalog", () -> SearchEngine.all(ServerCore.tracker().catalog, srv.registries()), new ArrayList<Entry>());
+            Map<String, Integer> kinds = Safe.get("mob kinds", () -> srv.registries().mobKinds(), new HashMap<String, Integer>());
             for (Entry e : all) {
                 List<Object> row = new ArrayList<Object>(Arrays.asList(e.id, e.name == null ? "" : e.name, e.modName == null ? "" : e.modName));
-                if (e.type == Entry.DAMAGE && damage.size() < MAX_ENTRIES) damage.add(row);
-                else if (e.type == Entry.MOB && mobs.size() < MAX_ENTRIES) mobs.add(row);
+                if (e.type == Entry.DAMAGE && damage.size() < MAX_ENTRIES) {
+                    row.add((double) (e.flags & io.github.junjun1z.whathitme.core.data.DamageRecord.PROPERTY_MASK));
+                    damage.add(row);
+                } else if (e.type == Entry.MOB && mobs.size() < MAX_ENTRIES) {
+                    Integer k = kinds.get(e.id);
+                    row.add((double) io.github.junjun1z.whathitme.core.data.EditorLists.mobKind(e.id, k == null ? 0 : k));
+                    mobs.add(row);
+                }
             }
         }
         m.put("damage", damage);
         m.put("mobs", mobs);
+        m.put("items", items(srv == null ? null : Safe.get("items", () -> srv.registries().items(), new ArrayList<Entry>())));
+        List<Object> dims = new ArrayList<>();
+        if (srv != null) {
+            for (String d : Safe.get("dimensions", srv::dimensionIds, new ArrayList<String>())) {
+                if (dims.size() >= MAX_ENTRIES) break;
+                int c = d.indexOf(':');
+                String mod = c > 0 ? d.substring(0, c) : "minecraft";
+                dims.add(new ArrayList<Object>(Arrays.asList(d, io.github.junjun1z.whathitme.core.data.EditorLists.prettyDim(d), Platform.modName(mod))));
+            }
+        }
+        m.put("dims", dims);
         Map<String, Object> conds = new LinkedHashMap<>();
         Map<String, Object> avail = new LinkedHashMap<>();
         for (String pre : Conditions.prefixes()) {
@@ -340,6 +367,20 @@ public final class PackStore {
         m.put("players", new ArrayList<Object>(srv == null ? new ArrayList<String>() : Safe.get("players", srv::onlinePlayerNames, new ArrayList<String>())));
         m.put("hide", new ArrayList<Object>(Arrays.asList((Object[]) RuleMark.HIDE_NAMES)));
         return m;
+    }
+
+    /** Most items a list may carry (big packs have tens of thousands) */
+    static final int MAX_ITEMS = 40000;
+
+    /** Item rows {id, name, mod, kinds} */
+    public static List<Object> items(List<Entry> in) {
+        List<Object> out = new ArrayList<>();
+        if (in == null) return out;
+        for (Entry e : in) {
+            if (out.size() >= MAX_ITEMS) break;
+            out.add(new ArrayList<Object>(Arrays.asList(e.id, e.name, e.modName, (double) e.flags)));
+        }
+        return out;
     }
 
     /** /whm test with the given arguments, run as this operator; the lines as Txt JSON */
@@ -400,7 +441,7 @@ public final class PackStore {
         return s;
     }
 
-    private static String text(Object v, int max, boolean allowEmpty) {
+    static String text(Object v, int max, boolean allowEmpty) {
         if (v != null && !(v instanceof String) && !(v instanceof Number) && !(v instanceof Boolean)) throw new Fail("whathitme.pack.err.type");
         String s = Json.str(v, "");
         if (s.length() > max) throw new Fail("whathitme.pack.err.toolong", String.valueOf(max));
@@ -505,7 +546,7 @@ public final class PackStore {
         f.delete();
     }
 
-    private static void write(Batch b, String path, String text) throws IOException {
+    static void write(Batch b, String path, String text) throws IOException {
         if (text.length() > MAX_FILE_CHARS) throw new Fail("whathitme.pack.err.filesize", path);
         remember(b, path);
         File f = file(path);
@@ -885,26 +926,10 @@ public final class PackStore {
                 b.touched.add(path + "/");
                 return "whathitme.pack.dirdeleted";
             }
-            case "setting": {
-                WhmConfig.Common c = WhmConfig.common;
-                String key = text(op.get("key"), 100, false);
-                Setting s = c.byKey().get(key);
-                if (s == null) throw new Fail("whathitme.config.unknown", key);
-                String value = text(op.get("value"), MAX_STRING, true);
-                String prev = c.get(s.key);
-                File cfg = new File(Platform.whmConfigDir(), "whathitme-common.cfg");
-                if (cfg.isFile()) {
-                    File bk = new File(new File(backupDir(), b.backupId), cfg.getName());
-                    bk.getParentFile().mkdirs();
-                    Files.copy(cfg.toPath(), bk.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                }
-                String r = c.set(s.key, value, false);
-                if (r != null) throw new Fail("whathitme.pack.err.setting", s.key, value);
-                b.settingKey = s.key;
-                b.settingPrev = prev;
-                b.touched.add("whathitme-common.cfg: " + s.key);
-                return "whathitme.pack.settingsaved";
-            }
+            case "settings.set":
+                return PackSettingsEdit.apply(op, b);
+            case "template.set":
+                return PackSettingsEdit.template(op, b);
             default:
                 throw new Fail("whathitme.pack.err.bad", o);
         }

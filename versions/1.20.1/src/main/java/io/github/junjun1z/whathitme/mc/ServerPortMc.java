@@ -149,4 +149,17 @@ public final class ServerPortMc implements ServerPort {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
         return true;
     }
+
+    /** 2.0: every level of the server (all are created at start) and every level stem of the registry */
+    @Override
+    public List<String> dimensionIds() {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> k : server.levelKeys()) out.add(k.location().toString());
+        try {
+            for (net.minecraft.resources.ResourceLocation k : server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM).keySet()) out.add(k.toString());
+        } catch (Throwable ignored) {
+            // no level stem registry
+        }
+        return new java.util.ArrayList<>(out);
+    }
 }

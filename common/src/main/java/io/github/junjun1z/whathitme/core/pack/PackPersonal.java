@@ -49,7 +49,6 @@ public final class PackPersonal implements PackBackend {
     }
 
     private static final Setting[] LISTS = {WhmConfig.RENAME, WhmConfig.HINT, WhmConfig.IGNORED};
-    private static final String[] SECTIONS = {"renameMap", "hintMap", "defaultIgnoredDamageIds"};
 
     private static String[][] snapshot() {
         String[][] s = new String[3][];
@@ -57,39 +56,76 @@ public final class PackPersonal implements PackBackend {
         return s;
     }
 
-    /** The client lists as one pack-style object */
-    static Map<String, Object> content() {
-        Map<String, Object> root = new LinkedHashMap<>();
+    /** The three lists: rename map, hint map (key -&gt; text), ignored keys */
+    private static Map<String, String>[] maps() {
         String[][] s = snapshot();
-        for (int i = 0; i < 2; i++) {
-            Map<String, Object> m = new LinkedHashMap<>();
+        @SuppressWarnings("unchecked")
+        Map<String, String>[] out = new Map[3];
+        for (int i = 0; i < 3; i++) {
+            out[i] = new LinkedHashMap<>();
             for (String line : s[i]) {
+                if (i == 2) {
+                    if (!line.trim().isEmpty()) out[i].put(line.trim(), "");
+                    continue;
+                }
                 int eq = line.indexOf('=');
-                if (eq > 0) m.put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
+                if (eq > 0) out[i].put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
             }
-            if (!m.isEmpty()) root.put(SECTIONS[i], m);
         }
-        List<Object> ign = new ArrayList<>();
-        for (String x : s[2]) if (!x.trim().isEmpty()) ign.add(x.trim());
-        if (!ign.isEmpty()) root.put(SECTIONS[2], ign);
+        return out;
+    }
+
+    /** 2.0: the client lists as rules (one per match key: name, hint, ignore), first seen key first */
+    static Map<String, Object> content() {
+        Map<String, String>[] m = maps();
+        java.util.Set<String> keys = new java.util.LinkedHashSet<>();
+        for (Map<String, String> x : m) keys.addAll(x.keySet());
+        List<Object> rules = new ArrayList<>();
+        for (String k : keys) {
+            Map<String, Object> then = new LinkedHashMap<>();
+            if (m[0].containsKey(k)) then.put("name", m[0].get(k));
+            if (m[1].containsKey(k)) then.put("hint", m[1].get(k));
+            if (m[2].containsKey(k)) then.put("ignore", true);
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("match", k);
+            r.put("then", then);
+            rules.add(r);
+        }
+        Map<String, Object> root = new LinkedHashMap<>();
+        if (!rules.isEmpty()) root.put("rules", rules);
         return root;
     }
 
     /** Personal lock names of the three lists */
     private static final String[] LOCKS = {"renames", "hints", "ignore"};
 
-    /** Lists the pack locked keep their stored lines */
-    private static void store(Map<String, Object> root) {
-        for (int i = 0; i < 2; i++) {
+    /** Writes the lists back; lists the pack locked keep their stored lines */
+    private static void store(Map<String, String>[] m) {
+        for (int i = 0; i < 3; i++) {
             if (ClientCore.personalLocked(LOCKS[i])) continue;
             List<String> lines = new ArrayList<>();
-            for (Map.Entry<String, Object> e : Json.obj(root.get(SECTIONS[i])).entrySet()) lines.add(e.getKey() + " = " + Json.str(e.getValue(), ""));
+            for (Map.Entry<String, String> e : m[i].entrySet()) lines.add(i == 2 ? e.getKey() : e.getKey() + " = " + e.getValue());
             WhmConfig.client.setList(LISTS[i], lines);
         }
-        if (ClientCore.personalLocked(LOCKS[2])) return;
-        List<String> ign = new ArrayList<>();
-        for (Object o : Json.list(root.get(SECTIONS[2]))) ign.add(Json.str(o, ""));
-        WhmConfig.client.setList(LISTS[2], ign);
+    }
+
+    /** Puts / renames a key in a map keeping its place (value null = remove) */
+    private static void putKeep(Map<String, String> m, String oldKey, String key, String value) {
+        Map<String, String> out = new LinkedHashMap<>();
+        boolean placed = false;
+        for (Map.Entry<String, String> e : m.entrySet()) {
+            if (oldKey != null && e.getKey().equals(oldKey)) {
+                if (value != null) out.put(key, value);
+                placed = true;
+            } else if (!e.getKey().equals(key)) out.put(e.getKey(), e.getValue());
+            else if (value != null) {
+                out.put(key, value);
+                placed = true;
+            }
+        }
+        if (!placed && value != null) out.put(key, value);
+        m.clear();
+        m.putAll(out);
     }
 
     private static void restore(String[][] s) {
@@ -119,13 +155,21 @@ public final class PackPersonal implements PackBackend {
         List<Object> damage = new ArrayList<>();
         List<Object> mobs = new ArrayList<>();
         List<Entry> all = Safe.get("catalog", () -> SearchEngine.all(ClientCore.CATALOG, ClientCore.port.registries()), new ArrayList<Entry>());
+        Map<String, Integer> kinds = Safe.get("mob kinds", () -> ClientCore.port.registries().mobKinds(), new java.util.HashMap<String, Integer>());
         for (Entry e : all) {
             List<Object> row = new ArrayList<Object>(Arrays.asList(e.id, e.name == null ? "" : e.name, e.modName == null ? "" : e.modName));
-            if (e.type == Entry.DAMAGE) damage.add(row);
-            else if (e.type == Entry.MOB) mobs.add(row);
+            if (e.type == Entry.DAMAGE) {
+                row.add((double) (e.flags & io.github.junjun1z.whathitme.core.data.DamageRecord.PROPERTY_MASK));
+                damage.add(row);
+            } else if (e.type == Entry.MOB) {
+                Integer k = kinds.get(e.id);
+                row.add((double) io.github.junjun1z.whathitme.core.data.EditorLists.mobKind(e.id, k == null ? 0 : k));
+                mobs.add(row);
+            }
         }
         m.put("damage", damage);
         m.put("mobs", mobs);
+        m.put("items", PackStore.items(Safe.get("items", () -> ClientCore.port.registries().items(), new ArrayList<Entry>())));
         return m;
     }
 
@@ -169,50 +213,36 @@ public final class PackPersonal implements PackBackend {
                     break;
             }
             String section = Json.str(op.get("section"), "");
-            if (!Arrays.asList(SECTIONS).contains(section)) throw new PackStore.Fail("whathitme.pack.err.section", section);
-            Map<String, Object> root = content();
-            PackStore.Batch b = new PackStore.Batch();
-            Object idx = op.get("index");
-            int index = idx == null ? -1 : (int) Json.num(idx, -1);
-            String key = op.get("key") == null ? null : Json.str(op.get("key"), "");
+            if (!"rules".equals(section)) throw new PackStore.Fail("whathitme.pack.err.section", section);
+            Map<String, String>[] m = maps();
+            String key = op.get("key") == null ? null : Json.str(op.get("key"), "").trim();
+            String oldKey = op.get("oldKey") == null ? null : Json.str(op.get("oldKey"), "").trim();
             switch (o) {
                 case "entry.put": {
-                    String value = Json.str(op.get("value"), "");
-                    if (section.equals(SECTIONS[2])) value = value.trim();
-                    if (section.equals(SECTIONS[2]) && value.isEmpty()) throw new PackStore.Fail("whathitme.pack.err.empty");
-                    if (value.length() > PackStore.MAX_STRING) throw new PackStore.Fail("whathitme.pack.err.toolong", String.valueOf(PackStore.MAX_STRING));
-                    String oldKey = op.get("oldKey") == null ? null : Json.str(op.get("oldKey"), "");
-                    PackStore.putEntry(root, section, oldKey, key == null ? "" : key, index, op.get("expect"), value, "", b);
+                    if (key == null || key.isEmpty()) throw new PackStore.Fail("whathitme.pack.err.empty");
+                    if (key.length() > PackStore.MAX_KEY || key.indexOf('=') >= 0) throw new PackStore.Fail("whathitme.pack.err.badkey", key);
+                    boolean exists = false;
+                    for (Map<String, String> x : m) if (x.containsKey(key)) exists = true;
+                    if (exists && (oldKey == null || !oldKey.equals(key))) throw new PackStore.Fail("whathitme.pack.err.exists", key);
+                    Map<String, Object> then = Json.obj(Json.obj(op.get("value")).get("then"));
+                    String name = Json.str(then.get("name"), "");
+                    String hint = Json.str(then.get("hint"), "");
+                    if (name.length() > PackStore.MAX_STRING || hint.length() > PackStore.MAX_STRING) throw new PackStore.Fail("whathitme.pack.err.toolong", String.valueOf(PackStore.MAX_STRING));
+                    boolean ignore = Json.bool(then.get("ignore"), false);
+                    putKeep(m[0], oldKey, key, name.trim().isEmpty() ? null : name);
+                    putKeep(m[1], oldKey, key, hint.trim().isEmpty() ? null : hint);
+                    putKeep(m[2], oldKey, key, ignore ? "" : null);
                     break;
                 }
                 case "entry.delete":
-                    PackStore.removeEntry(root, section, key, index, op.get("expect"), b);
+                    if (key == null) throw new PackStore.Fail("whathitme.pack.err.gone");
+                    for (Map<String, String> x : m) x.remove(key);
                     break;
-                case "entry.move": {
-                    if (section.equals(SECTIONS[2])) {
-                        List<Object> l = PackStore.listSection(root, section);
-                        int i = l.indexOf(op.get("expect"));
-                        if (i < 0) throw new PackStore.Fail("whathitme.pack.err.gone");
-                        int to = Math.max(0, Math.min(l.size() - 1, (int) Json.num(op.get("to"), i)));
-                        l.add(to, l.remove(i));
-                    } else {
-                        Map<String, Object> m = PackStore.mapSection(root, section);
-                        List<String> keys = new ArrayList<>(m.keySet());
-                        int i = keys.indexOf(key);
-                        if (i < 0) throw new PackStore.Fail("whathitme.pack.err.gone");
-                        int to = Math.max(0, Math.min(keys.size() - 1, (int) Json.num(op.get("to"), i)));
-                        keys.add(to, keys.remove(i));
-                        Map<String, Object> copy = new LinkedHashMap<>(m);
-                        m.clear();
-                        for (String k : keys) m.put(k, copy.get(k));
-                    }
-                    break;
-                }
                 default:
                     throw new PackStore.Fail("whathitme.pack.err.personal");
             }
             String[][] before = snapshot();
-            store(root);
+            store(m);
             undo.push(before);
             while (undo.size() > PackStore.MAX_UNDO) undo.removeLast();
             done(req, o.equals("entry.delete") ? "whathitme.pack.deleted" : o.equals("entry.move") ? "whathitme.pack.moved" : "whathitme.pack.saved");

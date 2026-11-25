@@ -161,4 +161,63 @@ public final class Registries112 implements Registries {
         }
         return out;
     }
+
+    /** 2.0: every registered item with its kinds (pack editor item picker) */
+    @Override
+    public List<Entry> items() {
+        List<Entry> out = new ArrayList<>();
+        for (net.minecraft.item.Item it : ForgeRegistries.ITEMS) {
+            try {
+                ResourceLocation id = it.getRegistryName();
+                if (id == null) continue;
+                String name;
+                try {
+                    name = it.getItemStackDisplayName(new ItemStack(it));
+                } catch (Throwable t) {
+                    name = id.getPath();
+                }
+                out.add(new Entry(Entry.ITEM, id.toString(), name, "", id.getNamespace(), Platform.modName(id.getNamespace()), itemKind(it, id.toString()), 0, 0, 0, false, ""));
+            } catch (Throwable ignored) {
+                // skip odd items
+            }
+        }
+        return out;
+    }
+
+    private static int itemKind(net.minecraft.item.Item it, String id) {
+        int k = io.github.junjun1z.whathitme.core.data.EditorLists.itemKindFromId(id);
+        if (it instanceof net.minecraft.item.ItemSword || it instanceof net.minecraft.item.ItemBow) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_WEAPON;
+        if (it instanceof net.minecraft.item.ItemAxe) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_WEAPON;
+        if (it instanceof net.minecraft.item.ItemTool || it instanceof net.minecraft.item.ItemHoe || it instanceof net.minecraft.item.ItemShears
+            || it instanceof net.minecraft.item.ItemFishingRod) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_TOOL;
+        if (it instanceof net.minecraft.item.ItemArmor || it instanceof net.minecraft.item.ItemShield || it instanceof net.minecraft.item.ItemElytra) {
+            k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_ARMOR;
+        }
+        if (it instanceof net.minecraft.item.ItemFood) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_FOOD;
+        if (it instanceof net.minecraft.item.ItemBlock) k |= io.github.junjun1z.whathitme.core.data.EditorLists.ITEM_BLOCK;
+        return k;
+    }
+
+    /** 2.0: hostile (IMob), passive (other IAnimals), bosses (wither / dragon classes) */
+    @Override
+    public Map<String, Integer> mobKinds() {
+        Map<String, Integer> out = new java.util.HashMap<>();
+        for (EntityEntry e : ForgeRegistries.ENTITIES) {
+            ResourceLocation id = e.getRegistryName();
+            if (id == null) continue;
+            int k = 0;
+            try {
+                Class<?> c = e.getEntityClass();
+                if (net.minecraft.entity.monster.IMob.class.isAssignableFrom(c)) k |= io.github.junjun1z.whathitme.core.data.EditorLists.MOB_HOSTILE;
+                else if (net.minecraft.entity.passive.IAnimals.class.isAssignableFrom(c)) k |= io.github.junjun1z.whathitme.core.data.EditorLists.MOB_PASSIVE;
+                if (net.minecraft.entity.boss.EntityWither.class.isAssignableFrom(c) || net.minecraft.entity.boss.EntityDragon.class.isAssignableFrom(c)) {
+                    k |= io.github.junjun1z.whathitme.core.data.EditorLists.MOB_BOSS;
+                }
+            } catch (Throwable ignored) {
+                // class not loadable
+            }
+            out.put(id.toString(), k);
+        }
+        return out;
+    }
 }

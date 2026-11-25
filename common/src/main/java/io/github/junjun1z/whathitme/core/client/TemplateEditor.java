@@ -68,7 +68,7 @@ public final class TemplateEditor implements CoreScreen {
     }
 
     /** The variable list with the server's script variables as an extra group */
-    static List<String> varItems() {
+    public static List<String> varItems() {
         Map<String, String> sv = ClientCore.scriptVariables();
         if (sv.isEmpty()) return VAR_ITEMS;
         List<String> out = new ArrayList<>(VAR_ITEMS);
@@ -448,6 +448,17 @@ public final class TemplateEditor implements CoreScreen {
         return tr("whathitme.editor.group." + group);
     }
 
+    /** Variables of the lines the modpack switched off (they render empty) */
+    public static List<String> offVariables(List<String> lines) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (String l : lines) {
+            for (io.github.junjun1z.whathitme.core.text.Template.Placeholder p : io.github.junjun1z.whathitme.core.text.Template.placeholders(l)) {
+                if (WhmConfig.variableOff(p.name)) out.add("{" + p.name + "}");
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
     /** One-line description of a variable */
     public static String describe(String name) {
         if (TemplateVars.isScript(name)) {
@@ -562,6 +573,8 @@ public final class TemplateEditor implements CoreScreen {
         button(g, "add", addLabel, fx, listBottom, addW, !lockedNow, mx, my);
         String info = lockedNow ? Fmt.RED + tr("whathitme.editor.locked") : Fmt.GRAY + tr("whathitme.editor.source." + source);
         if (fields.size() > rows) info += Fmt.DARK_GRAY + "  " + (lineScroll + 1) + "-" + Math.min(fields.size(), lineScroll + rows) + "/" + fields.size();
+        List<String> off = offVariables(lines());
+        if (!off.isEmpty()) info = Fmt.GOLD + tr("whathitme.editor.offvars", String.join(", ", off)) + "  " + info;
         g.text(LegacyText.trim(g, info, Math.max(0, listRight - fx - addW - 6)), fx + addW + 4, listBottom + 3, 0xFFFFFF);
         // variables, grouped, scrollable
         int varTop = top;
@@ -588,7 +601,7 @@ public final class TemplateEditor implements CoreScreen {
                 g.fill(a[0], a[1], a[2], a[3], 0x40FFFFFF);
                 hoveredVar = n;
             }
-            g.text(LegacyText.trim(g, "{" + n + "}", varW - 14), varX + 9, vy + 1, over ? 0xFFFF55 : 0x55FFFF);
+            g.text(LegacyText.trim(g, "{" + n + "}", varW - 14), varX + 9, vy + 1, over ? 0xFFFF55 : TextField.varColor(v -> true, n));
             areas.put("var:" + n, a);
             vy += VAR_ROW;
         }
@@ -615,6 +628,7 @@ public final class TemplateEditor implements CoreScreen {
             List<String> tip = new ArrayList<>();
             tip.add(Fmt.AQUA + "{" + hoveredVar + "}");
             tip.addAll(LegacyText.wrap(g, describe(hoveredVar), Math.max(80, Math.min(220, w - 40))));
+            if (WhmConfig.variableOff(hoveredVar)) tip.add(Fmt.GOLD + tr("whathitme.editor.varoff"));
             g.tooltip(tip, mx, my, w, h);
         }
     }
