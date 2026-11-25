@@ -220,6 +220,7 @@ public final class DriverPlan {
         clear();
         dieAndRespawn();
         expect("met: respawn summary for this player", "Killing Blow", 200);
+        sleep(80); // respawn protection would absorb the hit
         if (cmd.hasTotem()) {
             say(cmd.effect("instant_health", 1, 10));
             say(cmd.totemOffhand());
