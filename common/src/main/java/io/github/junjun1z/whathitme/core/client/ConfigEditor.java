@@ -32,7 +32,7 @@ public final class ConfigEditor implements CoreScreen {
     private static final int GAP = 2;
     private static final int SROW = 14;
 
-    /** The open screen (self-test), null when none */
+    /** The screen drawn last and not closed (self-test), null when none */
     public static volatile ConfigEditor current;
 
     /** One row: kind group, setting, command, personal, note; base = file of a setting row */
@@ -80,7 +80,6 @@ public final class ConfigEditor implements CoreScreen {
 
     public ConfigEditor() {
         search.placeholder = tr("whathitme.pack.search");
-        current = this;
     }
 
     private static String tr(String key, Object... args) {
@@ -240,7 +239,7 @@ public final class ConfigEditor implements CoreScreen {
 
     private boolean apply(Row r, String value) {
         if (!editable(r)) {
-            flash(tr(locked(r) ? "whathitme.config.locked" : "whathitme.config.progress", r.key), false);
+            flash(tr(progress(r) != null ? "whathitme.config.progress" : "whathitme.config.locked", r.key), false);
             return false;
         }
         String res;
@@ -372,6 +371,13 @@ public final class ConfigEditor implements CoreScreen {
         if (f != null) setFocus(f);
     }
 
+    /** Frames drawn so far (self-test: the screen is really shown) */
+    public int frames() {
+        return frames;
+    }
+
+    private int frames;
+
     public String status() {
         return Fmt.strip(status);
     }
@@ -486,6 +492,7 @@ public final class ConfigEditor implements CoreScreen {
     public void render(Gfx g, int w, int h, int mx, int my) {
         // shown again after an editor opened over it
         current = this;
+        frames++;
         try {
             if (child != null) {
                 child.render(g, w, h, mx, my);
@@ -658,7 +665,7 @@ public final class ConfigEditor implements CoreScreen {
             return;
         }
         int tagX = x1 - 5 - tagW;
-        int valueRight = tagX - GAP;
+        int valueRight = tagX - 8;
         boolean isLocked = locked(r);
         Boolean pr = progress(r);
         boolean edit = editable(r);

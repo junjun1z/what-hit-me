@@ -469,6 +469,7 @@ public final class ClientCore {
         }
         boolean personal = cfg.byKey().containsKey(args[1]);
         if (personal) {
+            if (args.length > 2 && cfg.progress(args[1]) != null) throw CommandText.err(m, "whathitme.config.progress", args[1]);
             if (args.length > 2 && locked(args[1])) throw CommandText.err(m, "whathitme.config.locked", args[1]);
             CommandText.config(CHAT, m, cfg, args);
             return;

@@ -385,8 +385,8 @@ public final class WhmConfig {
         public synchronized String set(String key, String value, boolean checkLock) {
             Setting s = byKey().get(key);
             if (s == null) return "unknown";
-            if (checkLock && lockedByPack(s.key)) return "locked";
             if (checkLock && followsProgress() && progress(s.key) != null) return "progress";
+            if (checkLock && lockedByPack(s.key)) return "locked";
             if (s.type == Setting.Type.LIST) {
                 backend.setList(s, value.isEmpty() ? new String[0] : value.split("\\s*,\\s*"));
             } else {

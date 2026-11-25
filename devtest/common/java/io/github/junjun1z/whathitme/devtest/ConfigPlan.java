@@ -50,7 +50,7 @@ final class ConfigPlan {
             f.getParentFile().mkdirs();
             String json = "{\"settings\": {\"showTimestamp\": {\"value\": false, \"locked\": true}, \"showDamageAmount\": {\"value\": false}, \"scale\": 1.25,"
                 + " \"showMitigationDetails\": {\"if\": [\"" + vet + "\"], \"value\": true, \"locked\": true, \"else\": {\"value\": false, \"locked\": true},"
-                + " \"message\": \"&aWHMT armor details unlocked\"}, \"command.stats\": {\"if\": [\"" + vet + "\"], \"else\": {\"locked\": true}},"
+                + " \"message\": \"&aWHMT armor details unlocked\"}, \"showAttackerName\": {\"if\": [\"" + vet + "\"], \"value\": true}, \"command.stats\": {\"if\": [\"" + vet + "\"], \"else\": {\"locked\": true}},"
                 + " \"historySize\": {\"value\": 80, \"locked\": true}}, \"locks\": {\"personal\": [\"renames\"]}}";
             Files.write(f.toPath(), json.getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
@@ -77,6 +77,19 @@ final class ConfigPlan {
         t.check("row " + key + " is " + expect, () -> expect.equals(c().rowState(key)), (Supplier<?>) () -> c() == null ? "no screen" : c().rowState(key));
     }
 
+    private void mcheck(boolean[] menu, String name, java.util.function.BooleanSupplier cond) {
+        t.act(() -> {
+            if (!menu[0]) return;
+            boolean r;
+            try {
+                r = cond.getAsBoolean();
+            } catch (RuntimeException e) {
+                r = false;
+            }
+            t.ok(name, r, null);
+        });
+    }
+
     void plan() {
         // ---- fixture, then the loader's config button at the main menu (no world: the local pack applies)
         t.act(() -> {
@@ -89,24 +102,44 @@ final class ConfigPlan {
             WhmConfig.settingsChanged();
         });
         t.waitFor("main menu", p::atMainMenu, 600);
-        t.act(() -> t.info("loader config entry: " + p.openLoaderConfig()));
-        t.waitFor("loader config button opens the settings screen", () -> p.configScreenOpen() && c() != null, 60);
-        t.check("menu: locked row", () -> "locked".equals(c().rowState("showTimestamp")), null);
-        t.check("menu: row with conditions (not met without a world)", () -> "progress".equals(c().rowState("showMitigationDetails")), null);
-        t.check("menu: unlocked pack value is the default", () -> "false".equals(WhmConfig.client.get("showDamageAmount")), (Supplier<?>) () -> WhmConfig.client.get("showDamageAmount"));
-        shot("menu");
-        t.act(() -> c().openTemplates());
-        t.check("menu: Templates... opens the template editor inside the screen", () -> c().child() instanceof TemplateEditor, null);
+        // the loading overlay may still cover the title screen
+        t.sleep(100);
+        // without a loader entry (Fabric without Mod Menu) the main menu part is skipped
+        final boolean[] menu = {false};
         t.act(() -> {
+            String how = p.openLoaderConfig();
+            menu[0] = !how.startsWith("Mod Menu not installed") && !how.equals("unsupported");
+            t.info("loader config entry: " + how + (menu[0] ? "" : " (main menu part skipped)"));
+        });
+        t.waitFor("loader config button opens the settings screen (or no entry)", () -> !menu[0] || p.configScreenOpen() && c() != null, 60);
+        t.waitFor("settings screen drawn", () -> !menu[0] || c().frames() > 5, 600);
+        mcheck(menu, "menu: locked row", () -> "locked".equals(c().rowState("showTimestamp")));
+        mcheck(menu, "menu: row with conditions (not met without a world)", () -> "progress".equals(c().rowState("showMitigationDetails")));
+        t.check("menu: unlocked pack value is the default", () -> "false".equals(WhmConfig.client.get("showDamageAmount")), (Supplier<?>) () -> WhmConfig.client.get("showDamageAmount"));
+        t.sleep(6);
+        t.act(() -> {
+            if (menu[0]) p.screenshot("whm_cfg_menu");
+        });
+        t.act(() -> {
+            if (!menu[0]) return;
+            c().openTemplates();
             TemplateEditor te = (TemplateEditor) c().child();
             te.field(0).text = "{attacker_name} hit you for {damage} - a long template line that wraps onto more lines in the editor instead of running out of the field";
             te.field(0).cursor = te.field(0).anchor = 0;
         });
-        shot("menu_templates");
-        t.act(() -> c().child().key(TemplateEditor.K_ESCAPE, false, false));
+        mcheck(menu, "menu: Templates... opens the template editor inside the screen", () -> c().child() instanceof TemplateEditor);
+        t.sleep(6);
+        t.act(() -> {
+            if (menu[0]) p.screenshot("whm_cfg_menu_templates");
+        });
+        t.act(() -> {
+            if (menu[0]) c().child().key(TemplateEditor.K_ESCAPE, false, false);
+        });
         t.sleep(3);
-        t.check("menu: Esc in the template editor comes back", () -> c() != null && c().child() == null, null);
-        t.act(p::closeScreen);
+        mcheck(menu, "menu: Esc in the template editor comes back", () -> c() != null && c().child() == null);
+        t.act(() -> {
+            if (menu[0]) p.closeScreen();
+        });
         t.sleep(5);
 
         // ---- in a world: the server sends the player's settings
@@ -123,6 +156,7 @@ final class ConfigPlan {
         state("command.stats", "progress");
         state("personal.renames", "locked");
         state("showDamageAmount", "editable");
+        state("showAttackerName", "progress");
         state("common:historySize", "locked");
         state("common:summarySeconds", "editable");
         t.check("locked row has no value control", () -> c().area("val:showTimestamp") == null && c().area("reset:showTimestamp") == null, null);
@@ -207,7 +241,7 @@ final class ConfigPlan {
         });
         shot("templates_wrap");
         t.act(() -> TemplateEditor.current.key(TemplateEditor.K_ESCAPE, false, false));
-        t.waitFor("Esc in the template editor comes back to the settings", () -> p.configScreenOpen(), 40);
+        t.waitFor("Esc in the template editor comes back to the settings", () -> p.configScreenOpen() && c() != null, 40);
         t.act(() -> c().openPackEditor());
         t.waitFor("Pack editor... opens the pack editor", p::packEditorOpen, 40);
         t.act(() -> {
@@ -215,11 +249,12 @@ final class ConfigPlan {
             pe.key(TemplateEditor.K_ESCAPE, false, false);
             if (PackEditor.current != null) PackEditor.current.key(TemplateEditor.K_ESCAPE, false, false);
         });
-        t.waitFor("Esc in the pack editor comes back to the settings", () -> p.configScreenOpen(), 40);
+        t.waitFor("Esc in the pack editor comes back to the settings", () -> p.configScreenOpen() && c() != null, 40);
         t.act(() -> c().key(TemplateEditor.K_ESCAPE, false, false));
         t.waitFor("Esc closes the settings", () -> !p.configScreenOpen(), 40);
         // chat command follows the same rules
         t.cmd("/whm config showMitigationDetails true", "set by your progress", 40);
+        t.cmd("/whm config showAttackerName false", "set by your progress", 40);
         t.cmd("/whm config showTimestamp true", "locked by the modpack", 40);
         // ---- clean up
         t.act(() -> {
