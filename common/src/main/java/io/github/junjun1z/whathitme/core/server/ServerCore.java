@@ -932,9 +932,10 @@ public final class ServerCore {
             if (pkt instanceof Packets.Hello) {
                 int proto = ((Packets.Hello) pkt).protocol;
                 if (proto < Packets.PROTOCOL) {
-                    // an older What Hit Me? (1.3 and before): treated like a client without the mod
-                    Platform.log.info("[What Hit Me?] " + p.name() + " has an older What Hit Me? (protocol " + proto + "): treated as a client without the mod");
+                    // What Hit Me? 1.x: only the same major version plays together (spec 9), whatever requireClientMod says
+                    Platform.log.info("[What Hit Me?] " + p.name() + " has What Hit Me? 1.x (protocol " + proto + "): disconnected (needs 2.0)");
                     OLD_CLIENTS.add(p.uuid());
+                    p.disconnect(Msg.ENGLISH.tr(Fmt.RED, "whathitme.kick.old"));
                     return;
                 }
                 tracker().setModded(p.uuid(), proto);

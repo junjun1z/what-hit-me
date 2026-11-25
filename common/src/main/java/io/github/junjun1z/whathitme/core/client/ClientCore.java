@@ -312,8 +312,11 @@ public final class ClientCore {
 
     static void onServerInfo(Packets.ServerInfo msg) {
         if (msg.protocol < Packets.PROTOCOL) {
-            // What Hit Me? 1.3 or older on the server: used like a server without the mod
-            if (!oldServerLogged) Platform.log.info("What Hit Me? the server has an older version (protocol " + msg.protocol + "): client estimates are used");
+            // What Hit Me? 1.x on the server: only the same major version plays together (spec 9)
+            if (!oldServerLogged) {
+                Platform.log.info("What Hit Me? the server has What Hit Me? 1.x (protocol " + msg.protocol + "): leaving");
+                Safe.run("old server disconnect", () -> port.disconnect(Msg.LOCAL.tr(Fmt.RED, "whathitme.kick.oldserver")));
+            }
             oldServerLogged = true;
             return;
         }

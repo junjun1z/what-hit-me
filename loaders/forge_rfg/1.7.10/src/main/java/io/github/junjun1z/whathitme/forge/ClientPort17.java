@@ -162,4 +162,10 @@ final class ClientPort17 implements ClientPort {
             return null;
         }
     }
+
+    /** Leaves the server with a reason on the disconnect screen (2.0: older What Hit Me? on the server) */
+    @Override
+    public void disconnect(Txt reason) {
+        if (mc().getNetHandler() != null) mc().getNetHandler().getNetworkManager().closeChannel(McText.of(reason));
+    }
 }

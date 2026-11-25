@@ -33,6 +33,10 @@ public interface ClientPort {
     boolean hasOpPermission();
 
     /** False when the client is not told its op level (1.7.10 / 1.8 on a server): then the server decides */
+    /** Leaves the server, showing the reason on the disconnect screen */
+    default void disconnect(Txt reason) {
+    }
+
     default boolean knowsOpLevel() {
         return true;
     }

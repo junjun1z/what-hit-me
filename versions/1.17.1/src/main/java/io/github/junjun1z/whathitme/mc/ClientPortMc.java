@@ -184,4 +184,10 @@ public abstract class ClientPortMc implements io.github.junjun1z.whathitme.core.
         if (p == null) return null;
         return new io.github.junjun1z.whathitme.core.data.Gear(Facts.dimension(p.level), p.getX(), p.getY(), p.getZ(), p.getMaxHealth(), Facts.armor(p), Registries117.effects(p));
     }
+
+    /** Leaves the server with a reason on the disconnect screen (2.0: older What Hit Me? on the server) */
+    @Override
+    public void disconnect(io.github.junjun1z.whathitme.core.text.Txt reason) {
+        if (mc().getConnection() != null) mc().getConnection().getConnection().disconnect(McText.of(reason));
+    }
 }
