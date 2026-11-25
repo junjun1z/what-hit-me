@@ -84,7 +84,8 @@ final class QuestPlan {
             t.waitFor(provider + ": unlock message in chat", () -> t.chatHas(msg), 300);
             t.waitFor(provider + ": /whm " + cmd + " unlocked, display switch on", () -> !WhmConfig.settings().commandLocked(cmd) && "true".equals(flagValue()), 300);
         } else {
-            t.waitFor(provider + ": /whm " + cmd + " locked again, display switch off", () -> WhmConfig.settings().commandLocked(cmd) && "false".equals(flagValue()), 300);
+            // the switch is "any" of the providers: another one can be met meanwhile (taskless BQ quests complete themselves)
+            t.waitFor(provider + ": /whm " + cmd + " locked again", () -> WhmConfig.settings().commandLocked(cmd), 300);
         }
     }
 
@@ -576,12 +577,13 @@ final class QuestPlan {
         t.act(() -> {
             StringBuilder r = new StringBuilder("{\"rules\": [\n");
             String gen = SelfTest.id("generic");
+            // FTB first: a taskless Better Questing quest can complete itself and would win the name otherwise
+            r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"ftbquests:").append(ftbId.isEmpty() ? "0" : ftbId).append("\"], \"then\": {\"name\": \"WHMT-FTBQ\"}}\n");
             r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"stage:whmt_stage\"], \"then\": {\"name\": \"WHMT-STAGE\"}},\n");
             r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"bq:").append(bqUuids() ? BQ_UUID.toString() : String.valueOf(BQ_ID)).append("\"], \"then\": {\"name\": \"WHMT-BQ\"}},\n");
             // GTNH: the Base64 form the quest book and commands show
             if (bqUuids()) r.append("{\"match\": \"").append(SelfTest.id("magic")).append("\", \"if\": [\"bq:").append(bqCommandId()).append("\"], \"then\": {\"name\": \"WHMT-BQ64\"}},\n");
             r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"heracles:").append(HER_ID).append("\"], \"then\": {\"name\": \"WHMT-HER\"}},\n");
-            r.append("{\"match\": \"").append(gen).append("\", \"if\": [\"ftbquests:").append(ftbId.isEmpty() ? "0" : ftbId).append("\"], \"then\": {\"name\": \"WHMT-FTBQ\"}}\n");
             r.append("],\n").append(settingsJson("whmt_stage", bqUuids() ? BQ_UUID.toString() : String.valueOf(BQ_ID), ftbId.isEmpty() ? "0" : ftbId, HER_ID)).append("}\n");
             try {
                 rules.getParentFile().mkdirs();
@@ -612,6 +614,10 @@ final class QuestPlan {
             test("WHMT-STAGE", "Game Stages: stage removed", false);
         }
         if (mod("betterquesting")) {
+            // a taskless quest may have completed itself meanwhile: start from a reset
+            vanilla(() -> bqV4() ? "/bq_admin reset " + p.playerName() + " " + BQ_ID : "/bq_admin reset " + bqCommandId() + " " + p.playerName(), 30);
+            t.act(() -> t.info("bq reset first: " + bqV1Reset(p.playerId())));
+            t.waitFor("bq: /whm effects locked before the quest", () -> WhmConfig.settings().commandLocked("effects"), 300);
             t.clearChat();
             vanilla(() -> "/bq_admin complete " + bqCommandId() + " " + p.playerName(), 30);
             t.act(() -> t.info("bq complete chat: " + t.chatText().replace('\n', '|')));
