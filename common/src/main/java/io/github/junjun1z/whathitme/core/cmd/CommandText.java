@@ -103,6 +103,7 @@ public final class CommandText {
         String res = cfg.set(key, value);
         if ("unknown".equals(res)) throw err(m, "whathitme.config.unknown", key);
         if ("locked".equals(res)) throw err(m, "whathitme.config.locked", key);
+        if ("progress".equals(res)) throw err(m, "whathitme.config.progress", key);
         if (res != null) throw err(m, "whathitme.config.invalid", key, value);
         out.send(m.tr(Fmt.GREEN, "whathitme.config.set", key, cfg.get(key)));
     }

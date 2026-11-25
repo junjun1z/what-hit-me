@@ -90,8 +90,9 @@ public final class ServerCore {
         return (long) (WhmConfig.common.mergeWindowSeconds * 1000f);
     }
 
-    private static boolean commonOn(Flag f) {
-        return (WhmConfig.common.mask & f.bit()) != 0;
+    /** A display switch for one player (unlock conditions decided); null = the server-wide value */
+    private static boolean commonOn(PlayerHandle p, Flag f) {
+        return (maskFor(p) & f.bit()) != 0;
     }
 
     private static HitFacts facts(Supplier<HitFacts> s) {
@@ -132,7 +133,7 @@ public final class ServerCore {
         h.pendingSourceHash = System.identityHashCode(source);
         h.pendingTick = tick;
         h.pendingBlocking = blocking;
-        h.pendingArmor = p != null && commonOn(Flag.ARMOR_BREAK) ? Safe.get("reading armor", p::armor, null) : null;
+        h.pendingArmor = p != null && commonOn(p, Flag.ARMOR_BREAK) ? Safe.get("reading armor", p::armor, null) : null;
         // a fresh hit shortly after the previous one: i-frames were bypassed
         long since = tick - h.lastHurtTick;
         h.pendingIFrameBypass = freshHit && since >= 1 && since < maxInvul / 2;
@@ -202,7 +203,7 @@ public final class ServerCore {
         if (hf.attacker != null && !h.lastAttackUuid.isEmpty() && h.lastAttackUuid.equals(hf.attacker.uuid) && now - h.lastAttackTime <= REFLECT_MS) {
             extra |= DamageRecord.REFLECTED;
         }
-        String ctx = hf.attacker == null && commonOn(Flag.ENVIRONMENT) ? environment(p, h, hf, now) : "";
+        String ctx = hf.attacker == null && commonOn(p, Flag.ENVIRONMENT) ? environment(p, h, hf, now) : "";
         DamageRecord r = hf.build(now, raw, actual, absorbed, extra, Math.max(0f, healthBefore - actual), max, Safe.get("dimension", p::dimension, ""), ctx);
         r = Scripts.recorded(p, r);
         if (r == null) return; // a script cancelled the recording
@@ -230,7 +231,7 @@ public final class ServerCore {
     }
 
     private static void addArmorBreak(PlayerHandle p, PlayerHistory h, Gear.Item it, int slot, long now) {
-        if (!commonOn(Flag.ARMOR_BREAK)) return;
+        if (!commonOn(p, Flag.ARMOR_BREAK)) return;
         String type = "armorBroken." + Gear.SLOTS[Math.max(0, Math.min(3, slot))];
         for (DamageRecord r : h.recent(now, 500, 10)) if (r.has(DamageRecord.ARMOR_BREAK) && r.damageType.equals(type)) return;
         String ctx = new Context().add(Context.ARMOR, it.key, it.name, it.modId).toString();
@@ -300,7 +301,7 @@ public final class ServerCore {
         } else {
             // killed without a recorded hit (setHealth, a cancelled damage event, ...)
             HitFacts hf = facts(facts);
-            String ctx = hf.attacker == null && commonOn(Flag.ENVIRONMENT) ? Safe.get("reading the environment", p::environment, "") : "";
+            String ctx = hf.attacker == null && commonOn(p, Flag.ENVIRONMENT) ? Safe.get("reading the environment", p::environment, "") : "";
             killing = hf.build(now, -1f, 0f, 0f, DamageRecord.KILLING | vital, vital != 0 ? hpLeft : 0f, p.maxHealth(), Safe.get("dimension", p::dimension, ""), ctx);
             h.add(killing, 0);
             tracker().catalog.register(killing);
@@ -494,7 +495,7 @@ public final class ServerCore {
             final Snapshot dead = h.lastDeath();
             Safe.run("script respawn event", () -> Scripts.respawn(p, dead));
             if (tracker().isModded(p.uuid())) return; // that client shows its own (translated) summary
-            if ((WhmConfig.common.mask & Flag.RESPAWN_CHAT_SUMMARY.bit()) == 0 || p.chatOff()) return;
+            if (!commonOn(p, Flag.RESPAWN_CHAT_SUMMARY) || p.chatOff()) return;
             RecapFormatter f = new RecapFormatter(Msg.ENGLISH, options(p, false));
             for (Txt line : f.respawnSummary(ruled(h.lastDeath(), RuleEval.of(p), p.name()))) p.chat(line);
         });
@@ -516,7 +517,6 @@ public final class ServerCore {
         ServerPort srv = port;
         if (srv == null) return;
         long now = System.currentTimeMillis();
-        WhmConfig.Common c = WhmConfig.common;
         for (Pending q : list) {
             PlayerHandle p = srv.player(q.id);
             if (p == null || !p.isAlive() || p.health() <= 0f) continue;
@@ -525,7 +525,7 @@ public final class ServerCore {
             int kind;
             if (q.lethal && p.totems() < q.totems) kind = Snapshot.TOTEM;
             else if (q.lethal && (q.cancelled || !estimatedLethal(srv))) kind = Snapshot.PREVENTED;
-            else if ((q.heavy || q.lethal) && (c.mask & Flag.HEAVY_HIT_SNAPSHOT.bit()) != 0) kind = Snapshot.HEAVY;
+            else if ((q.heavy || q.lethal) && commonOn(p, Flag.HEAVY_HIT_SNAPSHOT)) kind = Snapshot.HEAVY;
             else continue;
             prevented(p, h, q.record, kind, now);
         }
@@ -560,7 +560,7 @@ public final class ServerCore {
             send(p, p, Packets.Recap.ALERT, "", 1, h.snapshots().size(), s);
         } else {
             Flag f = kind == Snapshot.HEAVY ? Flag.HEAVY_HIT_SNAPSHOT : Flag.TOTEM_CHAT_ALERT;
-            if ((c.mask & f.bit()) != 0) p.chat(new RecapFormatter(Msg.ENGLISH, options(p, false)).alert(ruled(s, RuleEval.of(p), p.name()), 1));
+            if (commonOn(p, f)) p.chat(new RecapFormatter(Msg.ENGLISH, options(p, false)).alert(ruled(s, RuleEval.of(p), p.name()), 1));
         }
     }
 
@@ -738,16 +738,17 @@ public final class ServerCore {
     static Snapshot prepare(Snapshot s, RuleEval e) {
         if (s == null) return null;
         if (e != null) s = ruled(s, e, e.player() == null ? "" : e.player().name());
-        WhmConfig.Common c = WhmConfig.common;
-        boolean weapon = commonOn(Flag.ATTACKER_WEAPON);
-        boolean dist = commonOn(Flag.ATTACKER_DISTANCE);
-        boolean owner = commonOn(Flag.ENTITY_OWNER);
-        boolean env = commonOn(Flag.ENVIRONMENT);
+        // the owner's display switches (unlock conditions decided)
+        int mask = maskFor(e == null ? null : e.player());
+        boolean weapon = (mask & Flag.ATTACKER_WEAPON.bit()) != 0;
+        boolean dist = (mask & Flag.ATTACKER_DISTANCE.bit()) != 0;
+        boolean owner = (mask & Flag.ENTITY_OWNER.bit()) != 0;
+        boolean env = (mask & Flag.ENVIRONMENT.bit()) != 0;
         List<DamageRecord> list = new ArrayList<>(s.records.size());
         for (DamageRecord r : s.records) list.add(r.stripped(weapon, dist, owner, env));
         Gear g = s.gear;
-        if (g != null && (c.mask & Flag.EQUIPMENT_IN_COPY.bit()) == 0) g = null;
-        if (g != null && (c.mask & Flag.COORDS_IN_COPY.bit()) == 0) g = g.withoutPosition();
+        if (g != null && (mask & Flag.EQUIPMENT_IN_COPY.bit()) == 0) g = null;
+        if (g != null && (mask & Flag.COORDS_IN_COPY.bit()) == 0) g = g.withoutPosition();
         return new Snapshot(s.kind, s.time, list, s.keyIndex, s.deathMessage, g);
     }
 

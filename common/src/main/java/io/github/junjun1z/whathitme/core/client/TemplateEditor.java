@@ -221,8 +221,8 @@ public final class TemplateEditor implements CoreScreen {
             }
         }
         fields.clear();
-        for (String l : lines) fields.add(new TextField(l));
-        if (fields.isEmpty()) fields.add(new TextField(""));
+        for (String l : lines) fields.add(line(l));
+        if (fields.isEmpty()) fields.add(line(""));
         for (TextField f : fields) f.editable = !lockedNow;
         focus = 0;
         lineScroll = 0;
@@ -300,9 +300,16 @@ public final class TemplateEditor implements CoreScreen {
         return fields.size();
     }
 
+    /** A template line: wraps and grows in height */
+    private static TextField line(String text) {
+        TextField f = new TextField(text);
+        f.wrap = true;
+        return f;
+    }
+
     private void addLine(int after) {
         if (lockedNow) return;
-        fields.add(after + 1, new TextField(""));
+        fields.add(after + 1, line(""));
         focus = after + 1;
         ensureVisible();
     }
@@ -310,7 +317,7 @@ public final class TemplateEditor implements CoreScreen {
     private void removeLine(int i) {
         if (lockedNow) return;
         fields.remove(i);
-        if (fields.isEmpty()) fields.add(new TextField(""));
+        if (fields.isEmpty()) fields.add(line(""));
         focus = Math.min(focus, fields.size() - 1);
     }
 
@@ -343,9 +350,13 @@ public final class TemplateEditor implements CoreScreen {
                 close = true;
                 return true;
             case K_UP:
+                if (!fields.isEmpty() && fields.get(focus).moveLine(lastG, -1, shift)) return true;
                 focus(Math.max(0, focus - 1));
                 return true;
             case K_DOWN:
+                if (!fields.isEmpty() && fields.get(focus).moveLine(lastG, 1, shift)) return true;
+                focus(Math.min(fields.size() - 1, focus + 1));
+                return true;
             case K_TAB:
                 focus(Math.min(fields.size() - 1, focus + 1));
                 return true;
@@ -390,7 +401,8 @@ public final class TemplateEditor implements CoreScreen {
             else if (id.startsWith("field:")) {
                 int i = Integer.parseInt(id.substring(6));
                 focus = i;
-                if (lastG != null) fields.get(i).click(lastG, (int) mx - e.getValue()[0] - 3, shift);
+                int[] a = e.getValue();
+                if (lastG != null) fields.get(i).clickWrap(lastG, a[2] - a[0], (int) mx - a[0], (int) my - a[1], shift);
             } else if (id.equals("add")) addLine(fields.size() - 1);
             else if (id.equals("done")) done();
             else if (id.equals("save")) save();
@@ -433,6 +445,13 @@ public final class TemplateEditor implements CoreScreen {
         g.text(l, x + (bw - g.width(l)) / 2, y + 3, enabled ? (over ? 0xFFFFA0 : 0xFFFFFF) : 0x707070);
         if (enabled) areas.put(id, a);
         return over;
+    }
+
+    /** Pixel height of the lines from .. to (inclusive) */
+    private int linesHeight(Gfx g, int from, int to, int fieldW) {
+        int h = 0;
+        for (int i = from; i <= to && i < fields.size(); i++) h += fields.get(i).wrapHeight(g, fieldW) + 1;
+        return h;
     }
 
     /** A thin scroll bar: first visible item, visible count, total */
@@ -552,27 +571,39 @@ public final class TemplateEditor implements CoreScreen {
         int bw = 12;
         int fx = M + 16;
         int fieldW = Math.max(40, listRight - fx - 3 * (bw + 1) - 6);
-        ensureVisible();
-        for (int r = 0; r < rows; r++) {
-            int i = lineScroll + r;
-            if (i >= fields.size()) break;
-            int y = top + r * ROW;
+        // lines wrap and grow: as many as fit in the line area from lineScroll, the focused one kept visible
+        int listBottom = top + rows * ROW;
+        int areaH = listBottom - top;
+        lineScroll = Math.max(0, Math.min(lineScroll, fields.size() - 1));
+        // a line taller than the area shows the part with the cursor
+        for (TextField f : fields) f.maxLines = Math.max(1, (areaH - 3) / TextField.LINE);
+        if (focus < lineScroll) lineScroll = focus;
+        while (lineScroll < focus && linesHeight(g, lineScroll, focus, fieldW) > areaH) lineScroll++;
+        int shown = 0;
+        int y = top;
+        for (int i = lineScroll; i < fields.size(); i++) {
+            int fh = fields.get(i).wrapHeight(g, fieldW);
+            if (y + fh > listBottom && shown > 0) break;
             g.text(Fmt.DARK_GRAY + String.valueOf(i + 1), M, y + 3, 0xFFFFFF);
-            fields.get(i).draw(g, fx, y, fieldW, ROW - 1, i == focus, blink, TemplateVars::isKnown);
-            areas.put("field:" + i, new int[] {fx, y, fx + fieldW, y + ROW - 1});
+            fields.get(i).drawWrap(g, fx, y, fieldW, i == focus, blink, TemplateVars::isKnown, false);
+            areas.put("field:" + i, new int[] {fx, y, fx + fieldW, y + fh});
             int b0 = fx + fieldW + 2;
             button(g, "up:" + i, "↑", b0, y, bw, !lockedNow && i > 0, mx, my);
             button(g, "down:" + i, "↓", b0 + bw + 1, y, bw, !lockedNow && i < fields.size() - 1, mx, my);
             button(g, "del:" + i, "✕", b0 + 2 * (bw + 1), y, bw, !lockedNow, mx, my);
+            y += fh + 1;
+            shown++;
         }
-        int listBottom = top + rows * ROW;
-        scrollBar(g, listRight - 2, top, listBottom - 1, lineScroll, rows, fields.size());
+        rowsNow = Math.max(1, shown);
+        // a very long first line may grow the area, but the preview keeps some room
+        listBottom = Math.max(listBottom, Math.min(y, bottom - 44));
+        scrollBar(g, listRight - 2, top, listBottom - 1, lineScroll, rowsNow, fields.size());
         areas.put("lines", new int[] {M, top, listRight, listBottom});
         String addLabel = tr("whathitme.editor.addline");
         int addW = Math.max(40, g.width(addLabel) + 12);
         button(g, "add", addLabel, fx, listBottom, addW, !lockedNow, mx, my);
         String info = lockedNow ? Fmt.RED + tr("whathitme.editor.locked") : Fmt.GRAY + tr("whathitme.editor.source." + source);
-        if (fields.size() > rows) info += Fmt.DARK_GRAY + "  " + (lineScroll + 1) + "-" + Math.min(fields.size(), lineScroll + rows) + "/" + fields.size();
+        if (fields.size() > rowsNow) info += Fmt.DARK_GRAY + "  " + (lineScroll + 1) + "-" + Math.min(fields.size(), lineScroll + rowsNow) + "/" + fields.size();
         List<String> off = offVariables(lines());
         if (!off.isEmpty()) info = Fmt.GOLD + tr("whathitme.editor.offvars", String.join(", ", off)) + "  " + info;
         g.text(LegacyText.trim(g, info, Math.max(0, listRight - fx - addW - 6)), fx + addW + 4, listBottom + 3, 0xFFFFFF);

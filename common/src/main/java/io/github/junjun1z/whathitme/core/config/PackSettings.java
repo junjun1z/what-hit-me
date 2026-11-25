@@ -77,6 +77,8 @@ public final class PackSettings {
     /** Conditional display settings (key as declared) and command locks (command name) */
     private final Map<String, Cond> condSettings = new LinkedHashMap<>();
     private final Map<String, Cond> condCommands = new LinkedHashMap<>();
+    /** Resolved settings of one player: conditional rows (setting key / "command.name") -> conditions met */
+    private final Map<String, Boolean> progress = new LinkedHashMap<>();
 
     public Map<String, Cond> conditionalSettings() {
         return Collections.unmodifiableMap(condSettings);
@@ -100,6 +102,16 @@ public final class PackSettings {
         return null;
     }
 
+    /**
+     * Whether a row depends on the player's progress: TRUE = conditions met, FALSE = not met, null = no conditions.
+     * Resolved settings (from the server) carry the player's state; unresolved ones count as not met.
+     */
+    public Boolean progress(String key) {
+        if (key == null) return null;
+        for (Map.Entry<String, Boolean> e : progress.entrySet()) if (e.getKey().equalsIgnoreCase(key)) return e.getValue();
+        return condition(key) != null ? Boolean.FALSE : null;
+    }
+
     /** Settings with every conditional row decided by met (no conditions left) */
     public PackSettings resolve(java.util.function.Predicate<io.github.junjun1z.whathitme.core.rules.Conds> met) {
         PackSettings r = new PackSettings();
@@ -115,11 +127,14 @@ public final class PackSettings {
             boolean l = m ? c.locked : c.elseLocked;
             if (v == null && !l) r.values.remove(e.getKey());
             else r.values.put(e.getKey(), new Value(v, l));
+            r.progress.put(e.getKey(), m);
         }
         for (Map.Entry<String, Cond> e : condCommands.entrySet()) {
             Cond c = e.getValue();
-            if (met.test(c.conds) ? c.locked : c.elseLocked) r.commands.add(e.getKey());
+            boolean m = met.test(c.conds);
+            if (m ? c.locked : c.elseLocked) r.commands.add(e.getKey());
             else r.commands.remove(e.getKey());
+            r.progress.put("command." + e.getKey(), m);
         }
         return r;
     }
@@ -201,7 +216,7 @@ public final class PackSettings {
     }
 
     public boolean isEmpty() {
-        return values.isEmpty() && commands.isEmpty() && personal.isEmpty() && templates.isEmpty() && variables.isEmpty() && !hasConditions();
+        return values.isEmpty() && commands.isEmpty() && personal.isEmpty() && templates.isEmpty() && variables.isEmpty() && !hasConditions() && progress.isEmpty();
     }
 
     // ---------------------------------------------------------------- reading
@@ -253,6 +268,8 @@ public final class PackSettings {
                     warnings.add(file + ": settings \"" + key + "\": expected { \"value\": ..., \"locked\": true }");
                 }
             }
+            // wire only: the player's state of conditional rows
+            if (known == null) for (Map.Entry<String, Object> e : Json.obj(root.get("progress")).entrySet()) s.progress.put(e.getKey(), Json.bool(e.getValue(), false));
             Object lv = root.get("locks");
             if (lv != null && !(lv instanceof Map)) warnings.add(file + ": locks is ignored: expected an object { ... }");
             Map<String, Object> locks = Json.obj(lv);
@@ -351,6 +368,7 @@ public final class PackSettings {
         if (!templates.isEmpty()) locks.put("templates", new ArrayList<Object>(templates));
         if (!locks.isEmpty()) root.put("locks", locks);
         if (!variables.isEmpty()) root.put("disabledVariables", new ArrayList<Object>(variables));
+        if (!progress.isEmpty()) root.put("progress", new LinkedHashMap<String, Object>(progress));
         return root;
     }
 

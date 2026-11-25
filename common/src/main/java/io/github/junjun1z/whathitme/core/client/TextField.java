@@ -238,6 +238,10 @@ public final class TextField {
     private String wrapText;
     private int wrapInner = -1;
     private java.util.List<int[]> wrapLines;
+    /** Wrapped mode: most lines shown (0 = all); the cursor line stays visible */
+    public int maxLines;
+    /** First wrapped line shown when maxLines cuts the text */
+    private int wrapFirst;
 
     /** Lines {start, end} of the text wrapped to the inner width (at spaces when possible) */
     public java.util.List<int[]> wrapLines(Gfx g, int inner) {
@@ -270,7 +274,9 @@ public final class TextField {
 
     /** Height of the field in wrapped mode */
     public int wrapHeight(Gfx g, int w) {
-        return Math.max(13, wrapLines(g, w - 6).size() * LINE + 3);
+        int n = wrapLines(g, w - 6).size();
+        if (maxLines > 0) n = Math.min(n, maxLines);
+        return Math.max(13, n * LINE + 3);
     }
 
     private int lineOf(java.util.List<int[]> lines, int pos) {
@@ -290,9 +296,13 @@ public final class TextField {
         int a = Math.min(anchor, cursor);
         int b = Math.max(anchor, cursor);
         int cl = lineOf(lines, cursor);
-        for (int i = 0; i < lines.size(); i++) {
+        int shown = maxLines > 0 ? Math.min(maxLines, lines.size()) : lines.size();
+        if (cl < wrapFirst) wrapFirst = cl;
+        if (cl >= wrapFirst + shown) wrapFirst = cl - shown + 1;
+        wrapFirst = Math.max(0, Math.min(wrapFirst, lines.size() - shown));
+        for (int i = wrapFirst; i < wrapFirst + shown; i++) {
             int[] l = lines.get(i);
-            int ty = y + 3 + i * LINE;
+            int ty = y + 3 + (i - wrapFirst) * LINE;
             String vis = text.substring(l[0], l[1]);
             if (b > a) {
                 int sa = Math.max(a, l[0]) - l[0];
@@ -310,7 +320,7 @@ public final class TextField {
     /** Cursor position from a click in wrapped mode (relative to the field's top left) */
     public void clickWrap(Gfx g, int w, int relX, int relY, boolean shift) {
         java.util.List<int[]> lines = wrapLines(g, w - 6);
-        int li = Math.max(0, Math.min(lines.size() - 1, (relY - 2) / LINE));
+        int li = Math.max(0, Math.min(lines.size() - 1, wrapFirst + (relY - 2) / LINE));
         move(posAt(g, lines, li, relX - 3), shift);
     }
 

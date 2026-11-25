@@ -158,6 +158,11 @@ public final class WhmConfig {
             return packSettings().isLocked(key);
         }
 
+        /** Rows with unlock conditions are decided by the server for this file (the player cannot change them) */
+        protected boolean followsProgress() {
+            return false;
+        }
+
         /** The personal lists (renameMap, hintMap, ignoredDamageIds) live in this file */
         protected boolean personalLists() {
             return false;
@@ -194,6 +199,42 @@ public final class WhmConfig {
             String v = normalize(s, pv.value);
             if (v == null || Explicit.has(fileId(), s.key) || !same(s, raw, s.def)) return raw;
             return v;
+        }
+
+        /** The modpack's value of a setting for this file (built-in default when the pack sets none) */
+        public String packDefault(Setting s) {
+            PackSettings.Value pv = packSettings().value(s.key);
+            String v = pv == null || pv.value == null ? null : normalize(s, pv.value);
+            return v == null ? s.def : v;
+        }
+
+        /** The pack sets a value for this key (locked or as the default) */
+        public boolean packHasValue(Setting s) {
+            PackSettings.Value pv = packSettings().value(s.key);
+            return pv != null && pv.value != null && normalize(s, pv.value) != null;
+        }
+
+        /** The user chose this value himself (set in game, or a hand edit away from the built-in default) */
+        public boolean userChose(Setting s) {
+            if (s.isList()) return false;
+            return Explicit.has(fileId(), s.key) || !same(s, backend.get(s), s.def);
+        }
+
+        /** Row depends on the player's progress (TRUE met, FALSE not met, null = no conditions) */
+        public Boolean progress(String key) {
+            return packSettings().progress(key);
+        }
+
+        /** Drops the user's own value: the modpack default (or the built-in default) applies again; "locked" when locked */
+        public synchronized String reset(String key) {
+            Setting s = byKey().get(key);
+            if (s == null || s.isList()) return "unknown";
+            if (lockedByPack(s.key)) return "locked";
+            backend.set(s, s.def);
+            Explicit.remove(fileId(), s.key);
+            backend.save();
+            read();
+            return null;
         }
 
         public final synchronized void load() {
@@ -345,6 +386,7 @@ public final class WhmConfig {
             Setting s = byKey().get(key);
             if (s == null) return "unknown";
             if (checkLock && lockedByPack(s.key)) return "locked";
+            if (checkLock && followsProgress() && progress(s.key) != null) return "progress";
             if (s.type == Setting.Type.LIST) {
                 backend.setList(s, value.isEmpty() ? new String[0] : value.split("\\s*,\\s*"));
             } else {
@@ -457,6 +499,11 @@ public final class WhmConfig {
 
         @Override
         protected boolean personalLists() {
+            return true;
+        }
+
+        @Override
+        protected boolean followsProgress() {
             return true;
         }
 
@@ -610,7 +657,8 @@ public final class WhmConfig {
         }
     }
 
-    static boolean same(Setting s, String a, String b) {
+    /** Same value (numbers compared by value, text ignoring case) */
+    public static boolean same(Setting s, String a, String b) {
         if (a == null || b == null) return a == b;
         if (s.type == Setting.Type.INT || s.type == Setting.Type.FLOAT) {
             try {
@@ -665,6 +713,16 @@ public final class WhmConfig {
         static synchronized void add(String file, String key) {
             java.util.Set<String> s = load().computeIfAbsent(file, k -> new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER));
             if (!s.add(key)) return;
+            write();
+        }
+
+        static synchronized void remove(String file, String key) {
+            java.util.Set<String> s = load().get(file);
+            if (s == null || !s.remove(key)) return;
+            write();
+        }
+
+        private static void write() {
             try {
                 Map<String, Object> root = new LinkedHashMap<>();
                 for (Map.Entry<String, java.util.Set<String>> e : keys.entrySet()) root.put(e.getKey(), new ArrayList<Object>(e.getValue()));
