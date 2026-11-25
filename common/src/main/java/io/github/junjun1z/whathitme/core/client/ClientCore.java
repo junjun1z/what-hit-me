@@ -581,7 +581,7 @@ public final class ClientCore {
             }
             case "inspect": {
                 if (args.length < 2) throw CommandText.usage(m, "/whm inspect <player>");
-                if (!server) throw CommandText.err(m, "whathitme.error.needserver");
+                if (!server) throw CommandText.err(m, oldServerLogged ? "whathitme.error.oldserver" : "whathitme.error.needserver");
                 request(Packets.Request.INSPECT, args[1]);
                 break;
             }
@@ -617,7 +617,7 @@ public final class ClientCore {
                 break;
             }
             case "server": {
-                if (!server) throw CommandText.err(m, "whathitme.error.needserver");
+                if (!server) throw CommandText.err(m, oldServerLogged ? "whathitme.error.oldserver" : "whathitme.error.needserver");
                 port.sendServerCommand("whm " + (args.length > 1 ? Completion.join(args, 1) : "help"));
                 break;
             }
@@ -652,7 +652,7 @@ public final class ClientCore {
     private static void pack(Msg m, String[] args) {
         boolean personal = args.length > 1 && args[1].equalsIgnoreCase("personal");
         if (!personal) {
-            if (!serverHasMod) throw CommandText.err(m, "whathitme.pack.needserver");
+            if (!serverHasMod) throw CommandText.err(m, oldServerLogged ? "whathitme.pack.oldserver" : "whathitme.pack.needserver");
             if (!serverPackEditor()) throw CommandText.err(m, "whathitme.pack.oldserver");
             if (!op()) throw CommandText.err(m, "whathitme.pack.noperm");
             if (!Safe.get("op level", port::knowsOpLevel, true)) {

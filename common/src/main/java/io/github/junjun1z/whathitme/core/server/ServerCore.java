@@ -701,12 +701,16 @@ public final class ServerCore {
         });
     }
 
+    /** Players whose client sent the hello of an older What Hit Me? (1.3 and before) */
+    private static final java.util.Set<UUID> OLD_CLIENTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static void helloCheck(ServerPort srv, UUID id) {
+        boolean old = OLD_CLIENTS.remove(id);
         if (port != srv || !WhmConfig.common.requireClientMod || tracker().isModded(id)) return;
         PlayerHandle p = srv.player(id);
         if (p == null) return;
-        Platform.log.info("[What Hit Me?] " + p.name() + " has no What Hit Me? (requireClientMod): disconnected");
-        p.disconnect(requiredText());
+        Platform.log.info("[What Hit Me?] " + p.name() + (old ? " has an older What Hit Me?" : " has no What Hit Me?") + " (requireClientMod): disconnected");
+        p.disconnect(old ? Msg.ENGLISH.tr(Fmt.RED, "whathitme.kick.old") : requiredText());
     }
 
     /** The disconnect reason of requireClientMod (English: the client has no translations) */
@@ -716,6 +720,7 @@ public final class ServerCore {
 
     /** Server stopped (also the integrated server of single player) */
     public static void serverStopped() {
+        OLD_CLIENTS.clear();
         Safe.run("server stop", Stats::unloadAll);
         PLAYER_SETTINGS.clear();
         PLAYER_SETTINGS_JSON.clear();
@@ -929,6 +934,7 @@ public final class ServerCore {
                 if (proto < Packets.PROTOCOL) {
                     // an older What Hit Me? (1.3 and before): treated like a client without the mod
                     Platform.log.info("[What Hit Me?] " + p.name() + " has an older What Hit Me? (protocol " + proto + "): treated as a client without the mod");
+                    OLD_CLIENTS.add(p.uuid());
                     return;
                 }
                 tracker().setModded(p.uuid(), proto);

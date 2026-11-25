@@ -2076,7 +2076,12 @@ public final class PackEditor implements CoreScreen {
         if (d.dirty() && d.orig != null) fWrap(Fmt.DARK_GRAY + tr("whathitme.pack.preview.saved"));
         if (testArgs().isEmpty()) fWrap(Fmt.DARK_GRAY + tr("whathitme.pack.preview.nokey"));
         else if (previewLines.isEmpty()) fWrap(Fmt.DARK_GRAY + tr("whathitme.pack.preview.empty"));
-        for (String l : previewLines) fWrap(l);
+        for (String l : previewLines) {
+            // chat separator lines are cut to the width instead of wrapping into a stub line
+            String plain = Fmt.strip(l);
+            if (plain.length() > 3 && plain.replace("=", "").isEmpty()) fLabel(LegacyText.trim(ui.g, l, fw));
+            else fWrap(l);
+        }
     }
 
     private void detailAction(String id) {
