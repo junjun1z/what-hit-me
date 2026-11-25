@@ -96,6 +96,7 @@ public final class Rule {
                 return EMPTY;
             }
             Map<String, Object> o = Json.obj(v);
+            unknownKeys(o, BRANCH_KEYS, source, warnings);
             int hide = 0;
             List<Object> hl = o.get(HIDE) instanceof String ? Collections.<Object>singletonList(o.get(HIDE)) : Json.list(o.get(HIDE));
             for (Object h : hl) {
@@ -109,6 +110,9 @@ public final class Rule {
             Object tv = o.get(TRIGGERS);
             if (tv instanceof Map) {
                 Map<String, Object> t = Json.obj(tv);
+                unknownKeys(t, TRIGGER_KEYS, source + " triggers", warnings);
+                Object cd = t.get("cooldownSeconds");
+                if (cd != null && !(cd instanceof Number)) warnings.add(source + " triggers: \"cooldownSeconds\" must be a number of seconds");
                 List<String> cmds = new ArrayList<>();
                 Object cv = t.get("commands");
                 for (Object c : cv instanceof String ? Collections.singletonList(cv) : Json.list(cv)) {
@@ -117,11 +121,21 @@ public final class Rule {
                     if (!s.isEmpty()) cmds.add(s);
                 }
                 if (!cmds.isEmpty()) trig = new Triggers(cmds, Json.bool(t.get("oncePerPlayer"), false), (int) Json.num(t.get("cooldownSeconds"), 0));
+                else warnings.add(source + " triggers: no \"commands\" (nothing runs)");
             } else if (tv != null) {
                 warnings.add(source + ": triggers must be an object { \"commands\": [...] }");
             }
             Object iv = o.get(IGNORE);
             Boolean ignore = iv instanceof Boolean ? (Boolean) iv : null;
+            if (iv != null && ignore == null) {
+                String t = String.valueOf(iv).trim();
+                if (t.equalsIgnoreCase("true") || t.equalsIgnoreCase("false")) ignore = Boolean.valueOf(t.toLowerCase(java.util.Locale.ROOT));
+                else warnings.add(source + ": \"ignore\" must be true or false");
+            }
+            for (String f : new String[] {NAME, HINT, DEATH_MESSAGE}) {
+                Object fv = o.get(f);
+                if (fv instanceof Map || fv instanceof List) warnings.add(source + ": \"" + f + "\" must be a text");
+            }
             return new Branch(text(o.get(NAME)), text(o.get(HINT)), text(o.get(DEATH_MESSAGE)), trig, ignore, hide);
         }
 
@@ -177,11 +191,47 @@ public final class Rule {
         return false;
     }
 
-    /** Reads one rule object; null when it is switched off ("enabled": false) */
+    static final List<String> RULE_KEYS = java.util.Arrays.asList("match", "if", "any", "unless", "then", "else", "memo", "enabled");
+    static final List<String> BRANCH_KEYS = java.util.Arrays.asList(NAME, HINT, DEATH_MESSAGE, TRIGGERS, IGNORE, HIDE);
+    static final List<String> TRIGGER_KEYS = java.util.Arrays.asList("commands", "oncePerPlayer", "cooldownSeconds");
+
+    /** Keys a pack author probably meant (the editor says "tip") */
+    private static String meant(String key) {
+        switch (key.toLowerCase(java.util.Locale.ROOT)) {
+            case "tip": case "tips": case "hints": return HINT;
+            case "deathmessage": case "death_message": case "message": return DEATH_MESSAGE;
+            case "command": return "commands";
+            case "trigger": return TRIGGERS;
+            case "ignored": return IGNORE;
+            case "hidden": return HIDE;
+            case "conditions": case "all": return "if";
+            case "than": return "then";
+            case "otherwise": return "else";
+            case "once": case "onceperplayer": return "oncePerPlayer";
+            case "cooldown": return "cooldownSeconds";
+            default: return null;
+        }
+    }
+
+    private static void unknownKeys(Map<String, Object> o, List<String> known, String source, List<String> warnings) {
+        for (String k : o.keySet()) {
+            if (known.contains(k)) continue;
+            String m = meant(k);
+            for (String n : known) if (n.equalsIgnoreCase(k)) m = n;
+            warnings.add(source + ": unknown key \"" + k + "\" is ignored" + (m != null && known.contains(m) ? " (did you mean \"" + m + "\"?)" : ""));
+        }
+    }
+
+    /** Reads one rule object; null when it is switched off ("enabled": false) or has no match key */
     public static Rule read(Map<String, Object> o, String source, int index, List<String> warnings) {
         if (!Json.bool(o.get("enabled"), true)) return null;
         String match = Json.str(o.get("match"), "").trim();
-        if (match.isEmpty()) match = "*";
+        unknownKeys(o, RULE_KEYS, source, warnings);
+        if (match.isEmpty()) {
+            // a missing key would otherwise match every damage
+            warnings.add(source + ": rule without \"match\" is ignored (use \"*\" for every damage)");
+            return null;
+        }
         Conds c = Conds.read(o);
         Branch t = Branch.read(o.get("then"), source + " then", warnings);
         Branch e = Branch.read(o.get("else"), source + " else", warnings);

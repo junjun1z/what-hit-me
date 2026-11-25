@@ -252,6 +252,10 @@ public final class PackSettings {
                     if (!c.isEmpty() && (known == null || conditional(key))) {
                         Map<String, Object> els = Json.obj(o.get("else"));
                         Object ev = els.get("value");
+                        if (known != null) {
+                            invalid(file, key, val, warnings);
+                            invalid(file, key, ev, warnings);
+                        }
                         Cond cd = new Cond(c, val == null ? null : text(val), Json.bool(o.get("locked"), false), ev == null ? null : text(ev),
                             Json.bool(els.get("locked"), false), message(o));
                         s.condSettings.put(key, cd);
@@ -261,8 +265,10 @@ public final class PackSettings {
                     }
                     if (!c.isEmpty()) warnings.add(file + ": settings \"" + key + "\": conditions only work for display switches and command locks (ignored)");
                     s.condSettings.remove(key);
+                    if (known != null) invalid(file, key, val, warnings);
                     s.values.put(key, new Value(val == null ? null : text(val), Json.bool(o.get("locked"), false)));
                 } else if (v != null && !(v instanceof List)) {
+                    if (known != null) invalid(file, key, v, warnings);
                     s.values.put(key, new Value(text(v), false));
                 } else {
                     warnings.add(file + ": settings \"" + key + "\": expected { \"value\": ..., \"locked\": true }");
@@ -293,6 +299,10 @@ public final class PackSettings {
                 return;
             }
             Map<String, Object> o = v instanceof Map ? Json.obj(v) : new LinkedHashMap<String, Object>();
+            if (v != null && !(v instanceof Map) && !(v instanceof Boolean)) {
+                warnings.add(file + ": settings \"command." + cmd + "\": expected true (locked) or { \"locked\": true, \"if\": [...] }");
+                if ("true".equalsIgnoreCase(String.valueOf(v).trim())) v = Boolean.TRUE;
+            }
             boolean locked = v instanceof Boolean ? (Boolean) v : Json.bool(o.get("locked"), false);
             io.github.junjun1z.whathitme.core.rules.Conds c = io.github.junjun1z.whathitme.core.rules.Conds.read(o);
             s.condCommands.remove(cmd);
@@ -304,6 +314,14 @@ public final class PackSettings {
             s.condCommands.put(cmd, cd);
             if (cd.elseLocked) s.commands.add(cmd);
             else s.commands.remove(cmd);
+        }
+
+        /** Warns about a value the setting does not accept (it would be ignored) */
+        private static void invalid(String file, String key, Object v, List<String> warnings) {
+            if (v == null) return;
+            io.github.junjun1z.whathitme.core.config.Setting st = WhmConfig.setting(key);
+            if (st == null || WhmConfig.normalize(st, text(v)) != null) return;
+            warnings.add(file + ": settings \"" + key + "\": value \"" + text(v) + "\" is not valid (ignored)");
         }
 
         private static String message(Map<String, Object> o) {

@@ -169,6 +169,8 @@ public final class PackConfig {
     /** Wrong section types are skipped with a warning; a single object becomes a one-element list */
     private static Map<String, Object> checkTypes(Map<String, Object> in, String file, List<String> warnings) {
         Map<String, Object> o = new LinkedHashMap<>(in);
+        Object ord = o.get("order");
+        if (ord != null && !(ord instanceof Number)) warnings.add(file + ": \"order\" must be a number (read as 0)");
         for (String[] st : SECTION_TYPES) {
             Object v = o.get(st[0]);
             if (v == null) continue;
