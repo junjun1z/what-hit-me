@@ -148,6 +148,7 @@ final class V13RulesPlan {
     }
 
     void plan() {
+        t.killStrayMobs(); // slimes that appeared during the earlier sections
         File rulesFile = new File(Platform.whmConfigDir(), "pack/test13r/rules.json");
         t.act(() -> t.info("v13 rules section"));
         t.check("rules sample folder exists and is inert", () -> new File(Platform.whmConfigDir(), "pack/rules/_example.json").isFile() && fileRules() == 0,

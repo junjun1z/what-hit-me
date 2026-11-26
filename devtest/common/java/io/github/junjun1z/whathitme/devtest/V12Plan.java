@@ -118,6 +118,7 @@ final class V12Plan {
     }
 
     void plan() {
+        t.killStrayMobs(); // slimes that appeared during the earlier sections
         t.act(() -> {
             t.info("v12 section");
             Stats.forget(p.playerId());

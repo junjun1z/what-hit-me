@@ -148,6 +148,7 @@ final class PackEditorPlan {
     }
 
     void plan() {
+        t.killStrayMobs(); // slimes that appeared during the earlier sections
         t.act(() -> t.info("pack editor section (2.0)"));
         t.act(() -> {
             // leftovers of an aborted run; 1.3 sample files of an instance used with 1.3

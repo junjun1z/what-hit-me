@@ -132,7 +132,13 @@ public final class DriverPlan {
         steps.add(() -> {
             String r = port.disconnectReason();
             log.add("[INFO] disconnect screen: " + r);
-            ok("requireClientMod: refused with a message that names What Hit Me?", r.contains("What Hit Me?"));
+            if (mode.contains("oldmod")) {
+                // spec 9: a different major version must not get in; a message is nice but some old builds show only "Disconnected"
+                ok("different major version kept out (disconnected)", !r.isEmpty());
+                log.add("[INFO] message names What Hit Me?: " + r.contains("What Hit Me?"));
+            } else {
+                ok("requireClientMod: refused with a message that names What Hit Me?", r.contains("What Hit Me?"));
+            }
             ok("no raw translation keys in the reason", !r.contains("whathitme."));
             return true;
         });

@@ -98,6 +98,7 @@ final class V13Plan {
     }
 
     void plan() {
+        t.killStrayMobs(); // slimes that appeared during the earlier sections
         File packFile = new File(whm(), "pack/test13/templates.json");
         File lockFile = new File(whm(), "pack/test13/lock.json");
         File packLine = Templates.packFile(Template.LINE);
