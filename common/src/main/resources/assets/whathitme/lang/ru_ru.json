@@ -513,6 +513,7 @@
   "whathitme.pack.server": "Сервер:",
   "whathitme.pack.loading": "Загрузка...",
   "whathitme.pack.hint": "Изменения сохраняются по «Готово» или при выборе другой записи; «Отменить» откатывает последнее сохранение.",
+  "whathitme.pack.hint.tabs": "Changes in this tab are saved at once; Undo reverts the last change.",
   "whathitme.pack.hint.personal": "Ваши собственные списки (whathitme-client.cfg), дополняют настройки сборки.",
   "whathitme.pack.help.renames": "Названия задают свои имена типам урона и атакующим. Выберите запись или нажмите + Добавить.",
   "whathitme.pack.help.hints": "Советы показываются при смерти. Побеждает самый точный ключ.",

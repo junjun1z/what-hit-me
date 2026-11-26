@@ -378,6 +378,8 @@ public final class PackStore {
         if (in == null) return out;
         for (Entry e : in) {
             if (out.size() >= MAX_ITEMS) break;
+            // air is no item anyone holds (empty hand is a match without @item:)
+            if (e.id == null || e.id.equals("minecraft:air") || e.id.equals("air")) continue;
             out.add(new ArrayList<Object>(Arrays.asList(e.id, e.name, e.modName, (double) e.flags)));
         }
         return out;

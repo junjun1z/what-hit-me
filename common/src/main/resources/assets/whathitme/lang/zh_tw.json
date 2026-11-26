@@ -513,6 +513,7 @@
   "whathitme.pack.server": "伺服器：",
   "whathitme.pack.loading": "載入中...",
   "whathitme.pack.hint": "按完成或選擇其他條目時儲存；復原可還原上一次儲存。",
+  "whathitme.pack.hint.tabs": "Changes in this tab are saved at once; Undo reverts the last change.",
   "whathitme.pack.hint.personal": "你自己的清單（whathitme-client.cfg），會疊加在模組包設定之上。",
   "whathitme.pack.help.renames": "重新命名為傷害類型與攻擊者設定自訂名稱。選擇條目或按 + 新增。",
   "whathitme.pack.help.hints": "提示是死亡時顯示的建議。最具體符合的鍵優先。",

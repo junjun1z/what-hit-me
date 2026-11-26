@@ -513,6 +513,7 @@
   "whathitme.pack.server": "서버:",
   "whathitme.pack.loading": "불러오는 중...",
   "whathitme.pack.hint": "완료를 누르거나 다른 항목을 고르면 저장됩니다. 실행 취소로 마지막 저장을 되돌립니다.",
+  "whathitme.pack.hint.tabs": "Changes in this tab are saved at once; Undo reverts the last change.",
   "whathitme.pack.hint.personal": "내 목록(whathitme-client.cfg). 모드팩 설정에 추가됩니다.",
   "whathitme.pack.help.renames": "이름 변경은 대미지 종류와 공격자의 이름을 바꿉니다. 항목을 고르거나 + 추가를 누르세요.",
   "whathitme.pack.help.hints": "팁은 사망 시 표시되는 조언입니다. 가장 구체적으로 일치하는 키가 우선합니다.",

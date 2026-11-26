@@ -513,6 +513,7 @@
   "whathitme.pack.server": "Server:",
   "whathitme.pack.loading": "Loading...",
   "whathitme.pack.hint": "Changes are saved when you press Done or select another entry; Undo reverts the last save.",
+  "whathitme.pack.hint.tabs": "Changes in this tab are saved at once; Undo reverts the last change.",
   "whathitme.pack.hint.personal": "Your own lists (whathitme-client.cfg); they add to the modpack's.",
   "whathitme.pack.help.renames": "Renames give damage types and attackers a custom name. Pick an entry or press + Add.",
   "whathitme.pack.help.hints": "Hints are the tips shown with a death. The most specific matching key wins.",

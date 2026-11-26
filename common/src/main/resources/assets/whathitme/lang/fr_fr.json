@@ -513,6 +513,7 @@
   "whathitme.pack.server": "Serveur :",
   "whathitme.pack.loading": "Chargement...",
   "whathitme.pack.hint": "Enregistré avec Terminé ou en changeant d'entrée ; Annuler défait le dernier enregistrement.",
+  "whathitme.pack.hint.tabs": "Changes in this tab are saved at once; Undo reverts the last change.",
   "whathitme.pack.hint.personal": "Vos propres listes (whathitme-client.cfg) ; elles s'ajoutent à celles du pack.",
   "whathitme.pack.help.renames": "Les noms renomment types de dégâts et attaquants. Choisissez une entrée ou + Ajouter.",
   "whathitme.pack.help.hints": "Les astuces s'affichent à la mort. La clé la plus précise l'emporte.",

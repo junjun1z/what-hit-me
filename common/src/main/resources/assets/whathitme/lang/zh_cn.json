@@ -513,6 +513,7 @@
   "whathitme.pack.server": "服务器：",
   "whathitme.pack.loading": "加载中...",
   "whathitme.pack.hint": "按完成或选择其他条目时保存；撤销可还原上一次保存。",
+  "whathitme.pack.hint.tabs": "Changes in this tab are saved at once; Undo reverts the last change.",
   "whathitme.pack.hint.personal": "你自己的列表（whathitme-client.cfg），会叠加在整合包设置之上。",
   "whathitme.pack.help.renames": "重命名为伤害类型和攻击者设置自定义名称。选择条目或按 + 添加。",
   "whathitme.pack.help.hints": "提示是死亡时显示的建议。最具体匹配的键优先。",

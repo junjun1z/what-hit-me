@@ -513,6 +513,7 @@
   "whathitme.pack.server": "Servidor:",
   "whathitme.pack.loading": "Carregando...",
   "whathitme.pack.hint": "Salvo ao clicar em Concluído ou escolher outra entrada; Desfazer reverte o último salvamento.",
+  "whathitme.pack.hint.tabs": "Changes in this tab are saved at once; Undo reverts the last change.",
   "whathitme.pack.hint.personal": "Suas próprias listas (whathitme-client.cfg); somam-se às do modpack.",
   "whathitme.pack.help.renames": "Nomes dão nomes próprios a tipos de dano e atacantes. Escolha uma entrada ou clique em + Adicionar.",
   "whathitme.pack.help.hints": "Dicas aparecem na morte. A chave mais específica vence.",

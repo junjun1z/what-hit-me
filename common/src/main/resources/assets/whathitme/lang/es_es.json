@@ -513,6 +513,7 @@
   "whathitme.pack.server": "Servidor:",
   "whathitme.pack.loading": "Cargando...",
   "whathitme.pack.hint": "Se guarda al pulsar Listo o al elegir otra entrada; Deshacer revierte el último guardado.",
+  "whathitme.pack.hint.tabs": "Changes in this tab are saved at once; Undo reverts the last change.",
   "whathitme.pack.hint.personal": "Tus propias listas (whathitme-client.cfg); se suman a las del modpack.",
   "whathitme.pack.help.renames": "Los nombres dan un nombre propio a tipos de daño y atacantes. Elige una entrada o pulsa + Añadir.",
   "whathitme.pack.help.hints": "Los consejos se muestran al morir. Gana la clave más específica.",

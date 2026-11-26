@@ -513,6 +513,7 @@
   "whathitme.pack.server": "Server:",
   "whathitme.pack.loading": "Wird geladen...",
   "whathitme.pack.hint": "Gespeichert wird mit Fertig oder beim Wechsel des Eintrags; Rückgängig nimmt das letzte Speichern zurück.",
+  "whathitme.pack.hint.tabs": "Changes in this tab are saved at once; Undo reverts the last change.",
   "whathitme.pack.hint.personal": "Deine eigenen Listen (whathitme-client.cfg); sie ergänzen die des Modpacks.",
   "whathitme.pack.help.renames": "Namen geben Schadensarten und Angreifern eigene Bezeichnungen. Eintrag wählen oder + Neu drücken.",
   "whathitme.pack.help.hints": "Tipps erscheinen beim Tod. Der genaueste passende Schlüssel gewinnt.",

@@ -1341,7 +1341,7 @@ public final class PackEditor implements CoreScreen {
         String st;
         if (!status.isEmpty() && System.currentTimeMillis() - statusAt < 8000) st = (statusOk ? Fmt.GREEN : Fmt.RED) + status;
         else if (!banner.isEmpty()) st = Fmt.RED + banner;
-        else st = Fmt.DARK_GRAY + tr(personal ? "whathitme.pack.hint.personal" : "whathitme.pack.hint");
+        else st = Fmt.DARK_GRAY + tr(personal ? "whathitme.pack.hint.personal" : "rules".equals(tab) ? "whathitme.pack.hint" : "whathitme.pack.hint.tabs");
         ui.text(st, M, statusY, w - 2 * M, 0xFFFFFF);
         // bottom buttons, right aligned
         int bx = w - M;
