@@ -103,10 +103,13 @@ public final class ClientCore {
             Safe.run("pack settings", WhmConfig::settingsChanged);
         }
         oldServerLogged = false;
+        leaveTicks = -1;
     }
 
     /** The server has an older What Hit Me? (logged once per connection) */
     private static boolean oldServerLogged;
+    /** Client ticks until leaving a 1.x server (-1 = not leaving); done from the tick, not inside packet handling (Forge 1.12.2 froze) */
+    private static int leaveTicks = -1;
 
     /** Stats of the own player when the server does not have the mod */
     public static final java.util.UUID LOCAL_ID = new java.util.UUID(0L, 0L);
@@ -254,6 +257,10 @@ public final class ClientCore {
     }
 
     private static void tickImpl(FallbackEnv env) {
+        if (leaveTicks >= 0 && --leaveTicks < 0) {
+            Safe.run("old server disconnect", () -> port.disconnect(Msg.LOCAL.tr(Fmt.RED, "whathitme.kick.oldserver")));
+            return;
+        }
         if (!helloSent && port.connected()) {
             helloSent = true;
             try {
@@ -315,7 +322,7 @@ public final class ClientCore {
             // What Hit Me? 1.x on the server: only the same major version plays together (spec 9)
             if (!oldServerLogged) {
                 Platform.log.info("What Hit Me? the server has What Hit Me? 1.x (protocol " + msg.protocol + "): leaving");
-                Safe.run("old server disconnect", () -> port.disconnect(Msg.LOCAL.tr(Fmt.RED, "whathitme.kick.oldserver")));
+                leaveTicks = 10;
             }
             oldServerLogged = true;
             return;

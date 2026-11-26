@@ -289,6 +289,7 @@ final class V12Plan {
         }, (Supplier<?>) t::ids);
         t.cmd("/whm", "Broken: Diamond Helmet", 60);
         // ---- environment context (+ merge reuses the first hit's world read)
+        t.sleep(30); // land after the zombie's knockback: the cobweb goes at the feet
         t.srv(Act.ENV_SETUP);
         t.sleep(2);
         t.hitSpaced(Act.CACTUS, 1f);

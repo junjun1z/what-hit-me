@@ -319,6 +319,30 @@ public final class SelfTest {
         if (a == Act.SETUP) killStrayMobs();
     }
 
+    /** Personal test entries (WHMT names / tips, the pack editor's cactus) left in whathitme-client.cfg by an aborted run */
+    static void cleanPersonal() {
+        io.github.junjun1z.whathitme.core.config.WhmConfig.Base c = io.github.junjun1z.whathitme.core.config.WhmConfig.client;
+        if (c == null) return;
+        java.util.List<String> r = new java.util.ArrayList<>(), h = new java.util.ArrayList<>(), i = new java.util.ArrayList<>();
+        boolean changed = false;
+        for (java.util.Map.Entry<String, String> e : c.renameMap.entrySet()) {
+            if (e.getKey().equals("minecraft:cactus") || e.getValue().contains("WHMT")) changed = true;
+            else r.add(e.getKey() + " = " + e.getValue());
+        }
+        for (java.util.Map.Entry<String, String> e : c.hintMap.entrySet()) {
+            if (e.getKey().equals("minecraft:cactus") || e.getValue().contains("WHMT")) changed = true;
+            else h.add(e.getKey() + " = " + e.getValue());
+        }
+        for (String k : c.ignoredDamageIds) {
+            if (k.equals("minecraft:cactus")) changed = true;
+            else i.add(k);
+        }
+        if (!changed) return;
+        c.setList(io.github.junjun1z.whathitme.core.config.WhmConfig.RENAME, r);
+        c.setList(io.github.junjun1z.whathitme.core.config.WhmConfig.HINT, h);
+        c.setList(io.github.junjun1z.whathitme.core.config.WhmConfig.IGNORED, i);
+    }
+
     /** Slimes spawned in the flat world before mob spawning was switched off (they killed the player in long plans) */
     void killStrayMobs() {
         io.github.junjun1z.whmdriver.VanillaCommands vc = io.github.junjun1z.whmdriver.VanillaCommands.of(port.mcVersion());
@@ -351,6 +375,7 @@ public final class SelfTest {
         act(() -> {
             PackEditorPlan.cleanFiles();
             for (String d : new String[] {"test", "test13", "test13r"}) PackEditorPlan.deleteTree(new java.io.File(io.github.junjun1z.whathitme.core.Platform.whmConfigDir(), "pack/" + d));
+            cleanPersonal();
         });
         loadWorld("whm_selftest");
         waitFor("server info received (server has the mod)", () -> ClientCore.serverHasMod, 400);
