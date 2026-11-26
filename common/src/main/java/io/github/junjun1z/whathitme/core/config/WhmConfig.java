@@ -278,8 +278,6 @@ public final class WhmConfig {
             int m = 0;
             for (Flag f : Flag.values()) if (!has(f) || bool(effective(f.setting))) m |= f.bit();
             mask = m;
-            backend.categoryLangKey(CAT_DISPLAY, "whathitme.config.cat.display");
-            backend.categoryLangKey(CAT_FILTERS, "whathitme.config.cat.filters");
             backend.categoryComment(CAT_DISPLAY, COMMENT_DISPLAY);
             minDamageThreshold = decimal(effective(MIN_DAMAGE), MIN_DAMAGE);
             heavyHitThreshold = decimal(effective(HEAVY_HIT), HEAVY_HIT);
@@ -465,7 +463,6 @@ public final class WhmConfig {
             maxSnapshots = integer(effective(MAX_SNAPSHOTS), MAX_SNAPSHOTS);
             requireClientMod = bool(effective(REQUIRE_CLIENT_MOD));
             if ((mask & (Flag.AUTO_HINTS.bit() | Flag.CUSTOM_HINTS.bit())) == 0) mask &= ~Flag.HINTS_AND_TIPS.bit();
-            backend.categoryLangKey(CAT_TRACKING, "whathitme.config.cat.tracking");
             backend.categoryComment(CAT_TRACKING, COMMENT_TRACKING);
         }
     }
@@ -529,7 +526,6 @@ public final class WhmConfig {
             templates = Collections.unmodifiableMap(Templates.loadPersonal(warn));
             templateWarnings = Collections.unmodifiableList(warn);
 
-            backend.categoryLangKey(CAT_LAYOUT, "whathitme.config.cat.layout");
             backend.categoryComment(CAT_LAYOUT, COMMENT_LAYOUT);
         }
 
