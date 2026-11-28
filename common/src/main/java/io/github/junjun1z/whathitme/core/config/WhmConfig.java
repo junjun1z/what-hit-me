@@ -44,11 +44,11 @@ public final class WhmConfig {
         ATTACKER_INVISIBILITY("showAttackerInvisibility", "Badge when the attacker was invisible."),
         ENTITY_OWNER("showEntityOwner", "Owner of turrets, pets, summons and projectiles."),
         /** showHintsAndTips (both files) up to 1.1; in the common file its bit is enableAutoHints || enableCustomHints */
-        HINTS_AND_TIPS("showHints", "Show counter-measure tips (automatic tips and the modpack's hintMap).", Scope.CLIENT),
+        HINTS_AND_TIPS("showHints", "Show counter-measure tips (automatic tips and the modpack's rule tips).", Scope.CLIENT),
         ACTION_BUTTONS("showActionButtons", "Clickable [Copy ID], [Mute] and [Copy Recap] buttons."),
         TOGGLE_CHAT_NOTICE("showToggleChatNotice", "The '/whm togglechat' notice at the end of the summary."),
         AUTO_HINTS("enableAutoHints", "Automatic tips from the damage type and properties.", Scope.COMMON),
-        CUSTOM_HINTS("enableCustomHints", "Custom tips from hintMap (config files and the pack folder).", Scope.COMMON),
+        CUSTOM_HINTS("enableCustomHints", "Tips written in rules (pack folder) and personal tips.", Scope.COMMON),
         MAX_HP_PERCENT("showMaxHpPercentage", "Damage as a percentage of max health, e.g. (30% Max HP)."),
         ENVIRONMENT("showEnvironmentContext", "For damage without an attacker: the block / fluid at your feet and body and the items in your hands."),
         REFLECTED_BADGE("showReflectedBadge", "[Reflected / Thorns] badge for thorns and damage reflected by an entity you just hit."),

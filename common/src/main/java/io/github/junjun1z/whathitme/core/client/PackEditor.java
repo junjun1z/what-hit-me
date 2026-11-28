@@ -1721,7 +1721,7 @@ public final class PackEditor implements CoreScreen {
     /** "Locked by the modpack: names, tips" (null = nothing locked) */
     private String personalLockNote() {
         List<String> l = new ArrayList<>();
-        for (String p : PERSONAL_LOCKS) if (ClientCore.personalLocked(p)) l.add(tr("whathitme.pack.set.personal." + p));
+        for (String p : PERSONAL_LOCKS) if (ClientCore.personalLocked(p)) l.add(p);
         return l.isEmpty() ? null : tr("whathitme.pack.personal.locked", String.join(", ", l));
     }
 
@@ -2178,9 +2178,8 @@ public final class PackEditor implements CoreScreen {
             case "command":
                 return "/whm " + r.name;
             case "personal":
-                return tr("whathitme.pack.set.personal." + r.name);
             case "output":
-                return tr("whathitme.editor.out." + r.name);
+                return r.name;
             case "var":
                 return "{" + r.name + "}";
             default:
@@ -2192,14 +2191,14 @@ public final class PackEditor implements CoreScreen {
         switch (r.kind) {
             case "setting": {
                 Setting s = WhmConfig.setting(r.name);
-                return s == null ? "" : s.comment + "\n" + Fmt.GRAY + tr("whathitme.pack.set.default", s.def);
+                return s == null ? "" : ConfigEditor.settingDesc(s) + "\n" + Fmt.GRAY + tr("whathitme.pack.set.default", s.def);
             }
             case "command":
-                return tr("whathitme.pack.set.command.tip", r.name);
+                return ConfigEditor.commandDesc(r.name, tr("whathitme.pack.set.command.tip", r.name));
             case "personal":
-                return tr("whathitme.pack.set.personal.tip");
+                return tr("whathitme.pack.set.personal." + r.name) + "\n" + Fmt.GRAY + tr("whathitme.pack.set.personal.tip");
             case "output":
-                return tr("whathitme.pack.set.output.tip");
+                return tr("whathitme.pack.set.output." + r.name) + "\n" + Fmt.GRAY + tr("whathitme.pack.set.output.tip");
             case "var":
                 return TemplateEditor.describe(r.name);
             default:

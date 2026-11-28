@@ -86,6 +86,18 @@ public final class ConfigEditor implements CoreScreen {
         return Msg.LOCAL.text(key, args);
     }
 
+    /** Description of a setting in the game language (the English file comment when not translated) */
+    public static String settingDesc(Setting s) {
+        String k = "whathitme.setting." + s.key;
+        return Msg.LOCAL.has(k) ? tr(k) : s.comment;
+    }
+
+    /** Help line of a lockable command, then the given lock line */
+    static String commandDesc(String cmd, String lockLine) {
+        String k = "whathitme.help." + cmd;
+        return Msg.LOCAL.has(k) ? "/whm " + cmd + " " + tr(k) + "\n" + Fmt.GRAY + lockLine : lockLine;
+    }
+
     // ------------------------------------------------------------ state
 
     /** World / server file rows can be changed: single player (operator) or a server without the mod (own fallback) */
@@ -177,7 +189,7 @@ public final class ConfigEditor implements CoreScreen {
             case "command":
                 return "/whm " + r.key;
             case "personal":
-                return tr("whathitme.pack.set.personal." + r.key);
+                return r.key;
             case "note":
                 return tr("whathitme.config.server.remote");
             default:
@@ -190,14 +202,14 @@ public final class ConfigEditor implements CoreScreen {
             case "setting": {
                 Setting s = r.base.byKey().get(r.key);
                 if (s == null) return "";
-                String h = s.comment + "\n" + Fmt.GRAY + tr("whathitme.pack.set.default", s.def);
+                String h = settingDesc(s) + "\n" + Fmt.GRAY + tr("whathitme.pack.set.default", s.def);
                 if (r.base.packHasValue(s)) h += "\n" + Fmt.GRAY + tr("whathitme.config.packvalue", r.base.packDefault(s));
                 return h;
             }
             case "command":
-                return tr("whathitme.config.command.tip", r.key);
+                return commandDesc(r.key, tr("whathitme.config.command.tip", r.key));
             case "personal":
-                return tr("whathitme.pack.set.personal.tip");
+                return tr("whathitme.pack.set.personal." + r.key) + "\n" + Fmt.GRAY + tr("whathitme.pack.set.personal.tip");
             case "note":
                 return tr("whathitme.config.server.remote");
             default:
