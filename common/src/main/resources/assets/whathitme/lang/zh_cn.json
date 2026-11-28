@@ -568,7 +568,7 @@
   "whathitme.pack.builder.kind.tool": "工具",
   "whathitme.pack.builder.kind.food": "食物",
   "whathitme.pack.builder.kind.block": "方块",
-  "whathitme.pack.settings.help": "值 = 玩家的默认值；锁定 = 强制使用，玩家无法更改。命令、个人功能和模板输出只有锁定。",
+  "whathitme.pack.settings.help": "值 = 玩家的默认值；锁定 = 强制使用，玩家无法更改。命令可选择谁能使用（所有人 / 仅管理员 / 无人）。个人功能和模板输出只有锁定。",
   "whathitme.pack.set.lock": "锁定",
   "whathitme.pack.set.group.display": "显示",
   "whathitme.pack.set.group.tracking": "记录",

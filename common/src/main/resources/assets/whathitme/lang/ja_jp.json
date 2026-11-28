@@ -568,7 +568,7 @@
   "whathitme.pack.builder.kind.tool": "道具",
   "whathitme.pack.builder.kind.food": "食料",
   "whathitme.pack.builder.kind.block": "ブロック",
-  "whathitme.pack.settings.help": "値 = プレイヤーの既定値。ロック = 強制され、プレイヤーは変更できません。コマンド・個人機能・テンプレート出力はロックのみです。",
+  "whathitme.pack.settings.help": "値 = プレイヤーの既定値。ロック = 強制され、プレイヤーは変更できません。コマンドは使える人（みんな / OPのみ / 使用不可）を選びます。個人機能・テンプレート出力はロックのみです。",
   "whathitme.pack.set.lock": "ロック",
   "whathitme.pack.set.group.display": "表示",
   "whathitme.pack.set.group.tracking": "記録",

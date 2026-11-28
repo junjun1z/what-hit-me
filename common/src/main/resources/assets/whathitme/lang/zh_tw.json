@@ -568,7 +568,7 @@
   "whathitme.pack.builder.kind.tool": "工具",
   "whathitme.pack.builder.kind.food": "食物",
   "whathitme.pack.builder.kind.block": "方塊",
-  "whathitme.pack.settings.help": "值 = 玩家的預設值；鎖定 = 強制使用，玩家無法變更。指令、個人功能和範本輸出只有鎖定。",
+  "whathitme.pack.settings.help": "值 = 玩家的預設值；鎖定 = 強制使用，玩家無法變更。指令可選擇誰能使用（所有人 / 僅管理員 / 無人）。個人功能和範本輸出只有鎖定。",
   "whathitme.pack.set.lock": "鎖定",
   "whathitme.pack.set.group.display": "顯示",
   "whathitme.pack.set.group.tracking": "記錄",

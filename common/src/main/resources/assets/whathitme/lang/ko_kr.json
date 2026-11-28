@@ -568,7 +568,7 @@
   "whathitme.pack.builder.kind.tool": "도구",
   "whathitme.pack.builder.kind.food": "음식",
   "whathitme.pack.builder.kind.block": "블록",
-  "whathitme.pack.settings.help": "값 = 플레이어의 기본값. 잠금 = 강제되며 플레이어가 바꿀 수 없음. 명령어, 개인 기능, 템플릿 출력은 잠금만 있습니다.",
+  "whathitme.pack.settings.help": "값 = 플레이어의 기본값. 잠금 = 강제되며 플레이어가 바꿀 수 없음. 명령어는 쓸 수 있는 사람(모두 / 관리자만 / 사용 불가)을 고릅니다. 개인 기능과 템플릿 출력은 잠금만 있습니다.",
   "whathitme.pack.set.lock": "잠금",
   "whathitme.pack.set.group.display": "표시",
   "whathitme.pack.set.group.tracking": "기록",

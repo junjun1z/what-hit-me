@@ -568,7 +568,7 @@
   "whathitme.pack.builder.kind.tool": "Herramienta",
   "whathitme.pack.builder.kind.food": "Comida",
   "whathitme.pack.builder.kind.block": "Bloque",
-  "whathitme.pack.settings.help": "Valor = el predeterminado de los jugadores; bloqueado = forzado, los jugadores no pueden cambiarlo. Comandos, funciones personales y salidas de plantillas solo tienen bloqueo.",
+  "whathitme.pack.settings.help": "Valor = el predeterminado de los jugadores; bloqueado = forzado, los jugadores no pueden cambiarlo. Comandos: quién puede usarlos (todos / operadores / nadie). Las funciones personales y las salidas de plantillas solo tienen bloqueo.",
   "whathitme.pack.set.lock": "Bloqueo",
   "whathitme.pack.set.group.display": "Pantalla",
   "whathitme.pack.set.group.tracking": "Registro",

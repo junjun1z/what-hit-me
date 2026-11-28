@@ -568,7 +568,7 @@
   "whathitme.pack.builder.kind.tool": "Tool",
   "whathitme.pack.builder.kind.food": "Food",
   "whathitme.pack.builder.kind.block": "Block",
-  "whathitme.pack.settings.help": "Value = the default for players; locked = forced, players cannot change it. Commands, personal features and template outputs only have a lock.",
+  "whathitme.pack.settings.help": "Value = the default for players; locked = forced, players cannot change it. Commands: who may use them (everyone / operators / nobody). Personal features and template outputs only have a lock.",
   "whathitme.pack.set.lock": "Lock",
   "whathitme.pack.set.group.display": "Display",
   "whathitme.pack.set.group.tracking": "Tracking",

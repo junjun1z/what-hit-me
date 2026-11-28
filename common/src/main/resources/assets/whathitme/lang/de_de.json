@@ -568,7 +568,7 @@
   "whathitme.pack.builder.kind.tool": "Werkzeug",
   "whathitme.pack.builder.kind.food": "Nahrung",
   "whathitme.pack.builder.kind.block": "Block",
-  "whathitme.pack.settings.help": "Wert = Standard für die Spieler; gesperrt = erzwungen, Spieler können ihn nicht ändern. Befehle, eigene Funktionen und Vorlagen-Ausgaben haben nur eine Sperre.",
+  "whathitme.pack.settings.help": "Wert = Standard für die Spieler; gesperrt = erzwungen, Spieler können ihn nicht ändern. Befehle: wer sie benutzen darf (alle / Operatoren / niemand). Eigene Funktionen und Vorlagen-Ausgaben haben nur eine Sperre.",
   "whathitme.pack.set.lock": "Sperre",
   "whathitme.pack.set.group.display": "Anzeige",
   "whathitme.pack.set.group.tracking": "Aufzeichnung",

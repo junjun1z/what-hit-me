@@ -568,7 +568,7 @@
   "whathitme.pack.builder.kind.tool": "Инструмент",
   "whathitme.pack.builder.kind.food": "Еда",
   "whathitme.pack.builder.kind.block": "Блок",
-  "whathitme.pack.settings.help": "Значение = значение по умолчанию для игроков; блокировка = принудительно, игроки не могут изменить. У команд, личных функций и выводов шаблонов есть только блокировка.",
+  "whathitme.pack.settings.help": "Значение = значение по умолчанию для игроков; блокировка = принудительно, игроки не могут изменить. Для команд выбирается, кто может их использовать (все / операторы / никто). У личных функций и выводов шаблонов есть только блокировка.",
   "whathitme.pack.set.lock": "Блок.",
   "whathitme.pack.set.group.display": "Отображение",
   "whathitme.pack.set.group.tracking": "Запись",

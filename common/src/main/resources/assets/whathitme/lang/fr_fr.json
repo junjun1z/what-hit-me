@@ -568,7 +568,7 @@
   "whathitme.pack.builder.kind.tool": "Outil",
   "whathitme.pack.builder.kind.food": "Nourriture",
   "whathitme.pack.builder.kind.block": "Bloc",
-  "whathitme.pack.settings.help": "Valeur = valeur par défaut des joueurs ; verrouillé = imposé, les joueurs ne peuvent pas la changer. Commandes, fonctions personnelles et sorties de modèles n'ont qu'un verrou.",
+  "whathitme.pack.settings.help": "Valeur = valeur par défaut des joueurs ; verrouillé = imposé, les joueurs ne peuvent pas la changer. Commandes : qui peut les utiliser (tout le monde / opérateurs / personne). Les fonctions personnelles et sorties de modèles n'ont qu'un verrou.",
   "whathitme.pack.set.lock": "Verrou",
   "whathitme.pack.set.group.display": "Affichage",
   "whathitme.pack.set.group.tracking": "Suivi",

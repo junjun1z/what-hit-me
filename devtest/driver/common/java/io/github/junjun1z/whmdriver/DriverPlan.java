@@ -113,9 +113,9 @@ public final class DriverPlan {
             return true;
         });
         expect("second player: killed by the op -> summary (English)", "Killing Blow", 200);
-        say("/whm ignore " + voidId());
+        say("/whm mute " + voidId());
         expect("second player: personal ignore", "Now hiding " + voidId(), 60);
-        say("/whm ignore " + voidId());
+        say("/whm mute " + voidId());
         sleep(400); // stay online while the op inspects
         steps.add(() -> {
             ok("no raw translation keys in chat", !all().contains("whathitme."));
@@ -326,9 +326,9 @@ public final class DriverPlan {
             say("/whm snapshot 1");
             expect("/whm snapshot 1", "Totem of Undying", 60);
         }
-        say("/whm ignore minecraft:fall");
-        expect("/whm ignore (personal or op)", "Now hiding minecraft:fall", 60);
-        say("/whm ignore minecraft:fall");
+        say("/whm mute minecraft:fall");
+        expect("/whm mute ([Mute] button, personal)", "Now hiding minecraft:fall", 60);
+        say("/whm mute minecraft:fall");
         sleep(20);
         steps.add(() -> {
             ok("no raw translation keys in chat", !all().contains("whathitme."));

@@ -161,9 +161,9 @@ final class V13Plan {
         t.cmd("/whm reload", "reloaded", 60);
         t.waitFor("locked template: the personal one is ignored", () -> hover(sample().records.get(0)).get(0).equals("WHMT-HOVER Zombie"), 60);
         // switches switched off by the server leave the lines empty
-        t.cmd("/whm server config showAttackerWeapon false", "showAttackerWeapon", 60);
+        t.cmd("/whm config showAttackerWeapon false", "showAttackerWeapon", 60);
         t.waitFor("server switch off: the weapon line disappears", () -> !starts(hover(sample().records.get(0)), "Weapon:"), 60);
-        t.cmd("/whm server config showAttackerWeapon true", "showAttackerWeapon", 60);
+        t.cmd("/whm config showAttackerWeapon true", "showAttackerWeapon", 60);
         t.waitFor("server switch on again: weapon line back", () -> starts(hover(sample().records.get(0)), "Weapon:"), 60);
         // ---- death messages
         t.check("death messages: the first matching rule wins (specific rule listed first)", () -> {
