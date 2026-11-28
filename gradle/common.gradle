@@ -4,7 +4,7 @@ def loader = project.property('loader') as String
 def codeVersion = project.property('code_version') as String
 def javaVersion = (project.property('java_version') as String).toInteger()
 
-// Version: -Pmod_version=X.Y.Z > MOD_VERSION environment variable > gradle.properties (0.0.0-dev)
+// Version: -Pmod_version=X.Y.Z > MOD_VERSION environment variable > gradle.properties (mod_version)
 def cliVersion = gradle.startParameter.projectProperties['mod_version']
 def envVersion = System.getenv('MOD_VERSION')
 version = cliVersion ?: (envVersion ?: project.property('mod_version'))

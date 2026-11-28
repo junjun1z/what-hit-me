@@ -18,6 +18,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.datafixers.util.Pair;
 
 import io.github.junjun1z.whathitme.core.client.ClientCore;
+import io.github.junjun1z.whathitme.core.client.ConfigEditor;
 import io.github.junjun1z.whathitme.core.client.CoreScreen;
 import io.github.junjun1z.whathitme.core.client.DeathPanel;
 import io.github.junjun1z.whathitme.core.client.PackEditor;
@@ -158,7 +159,7 @@ public final class MediaScene121 {
             case "templates": templates(); break;
             case "rules": rules(false); break;
             case "rulesftb": rules(true); break;
-            case "settings": settings(); break;
+            case "config": configScreen(); break;
             case "tools": tools(); break;
             case "editor": templateEditor(); break;
             case "editorlocked": templateEditorLocked(); break;
@@ -166,6 +167,8 @@ public final class MediaScene121 {
             case "packadd": packAddRule(); break;
             case "packundo": packUndo(); break;
             case "packpersonal": packPersonal(); break;
+            case "packsettings": packSettingsGif(); break;
+            case "packlegacy": packLegacy(); break;
             case "condftb": conditionPicker(); break;
             case "test": testCommand(); break;
             case "reload": reloadCommand(); break;
@@ -307,14 +310,6 @@ public final class MediaScene121 {
         t.sleep(30);
     }
 
-    private void settings() {
-        t.act(() -> mc().setScreen(new ConfigScreen121(null)));
-        t.sleep(20);
-        shotNow("settings");
-        t.act(() -> mc().setScreen(null));
-        t.sleep(5);
-    }
-
     private void tools() {
         openCmd("/whm history");
         t.act(() -> hoverChat(true));
@@ -404,7 +399,7 @@ public final class MediaScene121 {
         t.cmd("/whm reload", "Pack", 80);
     }
 
-    // ---- pack editor
+    // ---- pack editor (2.0)
 
     private static PackEditor pe() {
         return PackEditor.current;
@@ -416,62 +411,113 @@ public final class MediaScene121 {
         t.sleep(10);
     }
 
-    private void packEditor() {
-        openPack("");
-        t.act(() -> logAreas("pack renames", pe()));
+    private void selectRule(String path, String match) {
         t.act(() -> {
             pe().selectTab("rules");
-            pe().selectCategory("rules/bosses.json");
-        });
-        t.sleep(5);
-        t.act(() -> {
-            List<io.github.junjun1z.whathitme.core.pack.PackModel.Ent> es = pe().entries();
-            if (!es.isEmpty()) pe().selectEntry(es.get(0));
+            pe().selectCategory(path);
+            for (io.github.junjun1z.whathitme.core.pack.PackModel.Ent en : pe().entries()) {
+                String m = io.github.junjun1z.whathitme.core.data.Json.str(io.github.junjun1z.whathitme.core.data.Json.obj(en.value).get("match"), "");
+                if (m.equals(match)) {
+                    pe().selectEntry(en);
+                    break;
+                }
+            }
         });
         t.sleep(10);
-        t.act(() -> logAreas("pack rules", pe()));
+    }
+
+    private void packEditor() {
+        openPack("");
+        // rule with conditions: two columns
+        selectRule("rules/bosses.json", "*@minecraft:wither_skeleton");
+        t.act(() -> logAreas("pack rule", pe()));
+        t.sleep(30);
         shotNow("pack-editor");
-        // preview with "As" and an assumed condition
+        // the preview at the end of the form, as the player assuming the condition
         t.act(() -> {
-            pe().togglePreview(true);
             pe().setPreviewAs("Steve", "advancement:minecraft:nether/find_fortress");
             pe().runPreview();
         });
         t.sleep(40);
+        t.act(() -> pe().scrollForm(10000));
+        t.sleep(10);
         shotNow("pack-editor-preview");
-        t.act(() -> pe().togglePreview(false));
-        // match key builder
+        t.act(() -> {
+            pe().scrollForm(0);
+            pe().setPreviewAs("Steve", "");
+        });
+        // rule without conditions: one column
+        selectRule("rules/survival.json", "minecraft:lava");
+        t.sleep(30);
+        shotNow("pack-editor-simple");
+        // pickers with filters
         t.act(() -> pe().openKeyBuilder());
         t.sleep(5);
-        click("kb.mobs", 1);
-        t.sleep(5);
-        t.act(() -> logAreas("key builder mobs", pe()));
-        typeText("wither", 3);
+        t.act(() -> logAreas("key builder", pe()));
+        t.act(() -> pe().keyBuilderShow(1, "", 0));
         t.sleep(10);
-        shotNow("pack-editor-keybuilder");
+        shotNow("pack-editor-picker-mobs");
+        t.act(() -> pe().keyBuilderShow(0, "", 0));
+        t.sleep(10);
+        shotNow("pack-editor-picker-damage");
+        t.act(() -> pe().keyBuilderShow(2, "", 0));
+        t.sleep(10);
+        shotNow("pack-editor-picker-items");
+        t.act(() -> pe().keyBuilderShow(3, "", -1));
+        t.sleep(10);
+        shotNow("pack-editor-picker-dims");
         t.act(() -> pe().dialogCancel());
         // condition picker (advancements)
         t.act(() -> pe().openConditionPicker());
         t.sleep(5);
         t.act(() -> logAreas("condition picker", pe()));
-        t.act(() -> pe().dialogPick("advancement"));
+        click("cp:advancement", 1);
         t.sleep(5);
         typeText("nether", 3);
         t.sleep(10);
         shotNow("pack-editor-condition");
         t.act(() -> pe().dialogCancel());
+        t.act(() -> pe().revert());
         // category memo
+        t.act(() -> pe().selectCategory("rules/bosses.json"));
         t.act(() -> pe().openTreeAction("cat.memo"));
         t.sleep(10);
         shotNow("pack-editor-memo");
         t.act(() -> pe().dialogCancel());
-        // server settings
+        // Templates tab
+        t.act(() -> pe().selectTab("templates"));
+        t.sleep(10);
+        t.act(() -> logAreas("templates tab", pe()));
+        shotNow("pack-editor-templates");
+        // Settings tab: values + locks, unlock conditions
         t.act(() -> {
             pe().selectTab("settings");
-            pe().scrollSettingsTo("requireClientMod");
+            if (!pe().groupOpen("display")) pe().toggleGroup("display");
         });
         t.sleep(10);
+        t.act(() -> logAreas("settings tab", pe()));
         shotNow("pack-editor-settings");
+        t.act(() -> pe().openSettingCondition("showMitigationDetails"));
+        t.sleep(10);
+        t.act(() -> logAreas("unlock dialog", pe()));
+        shotNow("pack-editor-unlock");
+        t.act(() -> pe().dialogCancel());
+        t.act(() -> {
+            if (pe().groupOpen("display")) pe().toggleGroup("display");
+            if (!pe().groupOpen("commands")) pe().toggleGroup("commands");
+        });
+        t.sleep(10);
+        shotNow("pack-editor-settings-commands");
+        t.act(() -> {
+            if (pe().groupOpen("commands")) pe().toggleGroup("commands");
+            if (!pe().groupOpen("templates")) pe().toggleGroup("templates");
+        });
+        t.sleep(10);
+        shotNow("pack-editor-settings-templates");
+        t.act(() -> {
+            if (pe().groupOpen("templates")) pe().toggleGroup("templates");
+            if (!pe().groupOpen("display")) pe().toggleGroup("display");
+        });
         t.act(() -> mc().setScreen(null));
         t.sleep(5);
     }
@@ -493,56 +539,117 @@ public final class MediaScene121 {
         t.sleep(6);
         click("add", 14);
         t.sleep(8);
-        click("f.key", 14);
-        t.act(() -> {
-            if (!pe().dialogOpen()) pe().openKeyBuilder();
-        });
+        click("f.key.helper", 14);
         t.sleep(8);
+        t.act(() -> logAreas("add: key builder", pe()));
         click("kb.mobs", 12);
+        t.sleep(4);
+        click("kb.kind:hostile", 12);
         t.sleep(4);
         typeText("blaze", 3);
         t.sleep(8);
-        clickFirst("k[a-z]:0", 14);
+        t.act(() -> logAreas("add: blaze", pe()));
+        clickFirst("kmobs:\\d+|k[a-z]+:\\d+", 14);
         t.sleep(8);
         click("dlg.ok", 14);
         t.sleep(8);
-        click("condadd:unless", 14);
+        click("condadd", 14);
         t.sleep(8);
+        t.act(() -> logAreas("add: condition", pe()));
         click("cp:advancement", 14);
         t.sleep(4);
         typeText("blaze_rod", 3);
         t.sleep(8);
-        clickFirst("cv:0", 14);
+        t.act(() -> logAreas("add: blaze_rod", pe()));
+        clickFirst("cv:\\d+|kcv:\\d+|kc[a-z]*:\\d+", 14);
         t.sleep(8);
         click("dlg.ok", 14);
-        t.sleep(8);
-        click("f.name", 14);
+        t.sleep(10);
+        t.act(() -> logAreas("add: two columns", pe()));
+        click("f.then.name", 14);
+        typeText(L("&6Blaze", "&6ブレイズ"), 3);
+        t.sleep(4);
+        click("f.then.hint", 12);
+        typeText(L("Fire Resistance helps.", "耐火のポーションが効く。"), 2);
+        t.sleep(4);
+        click("f.else.name", 14);
         typeText("???", 3);
+        t.sleep(4);
+        click("f.else.hide:attacker", 12);
+        t.sleep(4);
+        click("f.else.hide:mod", 10);
         t.sleep(6);
-        click("f.notip", 14);
-        t.sleep(8);
         click("d.done", 16);
         t.sleep(40);
-        t.act(() -> cursor = false);
-        shotNow("pack-editor-added");
+        t.act(() -> pe().scrollForm(10000));
+        t.sleep(40);
         stopRec();
-        t.act(() -> logAreas("after add", pe()));
+        // remove the new rule again
+        t.act(() -> {
+            pe().scrollForm(0);
+            pe().deleteEntry();
+        });
+        t.sleep(5);
+        t.act(() -> {
+            if (pe().dialogOpen()) pe().dialogOk();
+        });
+        t.sleep(20);
+        t.act(() -> mc().setScreen(null));
+        t.sleep(5);
+    }
+
+    private void packSettingsGif() {
+        openPack("");
+        t.act(() -> {
+            pe().selectTab("settings");
+            if (!pe().groupOpen("display")) pe().toggleGroup("display");
+        });
+        t.sleep(10);
+        startRec("pack-editor-settings");
+        t.act(() -> {
+            cx = width() / 2f;
+            cy = height() / 2f;
+            moveTo(cx, cy, 1);
+            cursor = true;
+        });
+        t.sleep(6);
+        // a value and its lock on the same row
+        click("sval:showDamageProperties", 16);
+        t.sleep(14);
+        click("slock:showDamageProperties", 14);
+        t.sleep(20);
+        // unlock conditions of a display switch
+        click("scond:showAttackerWeapon", 16);
+        t.sleep(10);
+        t.act(() -> logAreas("settings gif: dialog", pe()));
+        click("scd.add", 14);
+        t.sleep(8);
+        click("cp:advancement", 14);
+        t.sleep(4);
+        typeText("iron_tools", 3);
+        t.sleep(8);
+        clickFirst("cv:\\d+|kcv:\\d+|kc[a-z]*:\\d+", 14);
+        t.sleep(8);
+        click("dlg.ok", 14);
+        t.sleep(12);
+        t.act(() -> logAreas("settings gif: dialog with condition", pe()));
+        click("dlg.ok", 16);
+        t.sleep(40);
+        t.act(() -> cursor = false);
+        stopRec();
+        // back to the pack values of the fixture
+        t.act(() -> {
+            pe().setSettingCondition("showAttackerWeapon", null);
+            pe().setSettingValue("showDamageProperties", "");
+        });
+        t.sleep(20);
         t.act(() -> mc().setScreen(null));
         t.sleep(5);
     }
 
     private void packUndo() {
         openPack("");
-        t.act(() -> {
-            pe().selectTab("hints");
-            pe().selectCategory("survival.json");
-        });
-        t.sleep(5);
-        t.act(() -> {
-            List<io.github.junjun1z.whathitme.core.pack.PackModel.Ent> es = pe().entries();
-            if (!es.isEmpty()) pe().selectEntry(es.get(0));
-        });
-        t.sleep(5);
+        selectRule("rules/survival.json", "minecraft:fall");
         startRec("pack-editor-undo");
         t.act(() -> {
             cx = width() / 2f;
@@ -564,16 +671,19 @@ public final class MediaScene121 {
     }
 
     private void packPersonal() {
-        openPack(" personal");
-        t.act(() -> pe().selectTab("renames"));
+        openPack("");
+        t.act(() -> pe().switchMode(true));
+        t.waitFor("personal mode", () -> pe().personal() && pe().loaded(), 60);
         t.sleep(5);
-        String[][] own = {{"mob:minecraft:creeper", L("&aCreeper (run!)", "&aクリーパー（逃げろ！）")}, {"minecraft:fall", L("Gravity", "重力")},
-            {"mob:minecraft:enderman", L("&5Tall Guy", "&5のっぽ")}};
+        String[][] own = {{"mob:minecraft:creeper", L("&aCreeper (run!)", "&aクリーパー（逃げろ！）"), ""}, {"minecraft:fall", L("Gravity", "重力"),
+            L("Look down before you jump.", "跳ぶ前に下を見よう。")}, {"minecraft:sweet_berry_bush", "", ""}};
         for (String[] o : own) {
             t.act(() -> {
                 pe().newEntry();
                 pe().field("key").text = o[0];
-                pe().field("value").text = o[1];
+                pe().field("name").text = o[1];
+                pe().field("hint").text = o[2];
+                if (o[1].isEmpty()) pe().setIgnore("then", 1);
             });
             t.sleep(3);
             t.act(() -> pe().done());
@@ -581,7 +691,9 @@ public final class MediaScene121 {
         }
         t.act(() -> {
             List<io.github.junjun1z.whathitme.core.pack.PackModel.Ent> es = pe().entries();
-            if (!es.isEmpty()) pe().selectEntry(es.get(0));
+            for (io.github.junjun1z.whathitme.core.pack.PackModel.Ent en : es) {
+                if (io.github.junjun1z.whathitme.core.data.Json.write(en.value).contains("minecraft:fall")) pe().selectEntry(en);
+            }
         });
         t.sleep(10);
         shotNow("pack-editor-personal");
@@ -604,17 +716,33 @@ public final class MediaScene121 {
         t.sleep(5);
     }
 
+    private void packLegacy() {
+        writePack("old/renames.json", "{\n  \"renameMap\": {\"mob:minecraft:wither_skeleton\": \"Ashen Sentinel\"},\n  \"hintMap\": {\"minecraft:lava\": \"Swim up\"}\n}\n");
+        writePack("old/triggers.json", "{\n  \"deathTriggers\": [{\"match\": \"*@minecraft:wither\", \"command\": \"say {player}\"}]\n}\n");
+        t.cmd("/whm reload", "Pack", 80);
+        openPack("");
+        t.act(() -> pe().selectTab("rules"));
+        t.waitFor("banner", () -> !pe().model().legacy.isEmpty(), 60);
+        t.sleep(10);
+        shotNow("pack-editor-legacy");
+        t.act(() -> pe().openLegacyDelete());
+        t.sleep(10);
+        shotNow("pack-editor-legacy-delete");
+        t.act(() -> pe().dialogCancel());
+        t.act(() -> pe().openLegacyConvert());
+        t.sleep(10);
+        shotNow("pack-editor-legacy-convert");
+        t.act(() -> pe().dialogCancel());
+        t.act(() -> mc().setScreen(null));
+        deletePack("old/renames.json");
+        deletePack("old/triggers.json");
+        deletePack("old");
+        t.cmd("/whm reload", "Pack", 80);
+    }
+
     private void conditionPicker() {
         openPack("");
-        t.act(() -> {
-            pe().selectTab("rules");
-            pe().selectCategory("rules/bosses.json");
-        });
-        t.sleep(5);
-        t.act(() -> {
-            List<io.github.junjun1z.whathitme.core.pack.PackModel.Ent> es = pe().entries();
-            if (!es.isEmpty()) pe().selectEntry(es.get(0));
-        });
+        selectRule("rules/bosses.json", "*@minecraft:wither_skeleton");
         t.act(() -> pe().openConditionPicker());
         t.sleep(5);
         click("cp:ftbquests", 1);
@@ -626,6 +754,36 @@ public final class MediaScene121 {
         t.sleep(5);
     }
 
+    // ---- /whm config
+
+    private ConfigEditor ce() {
+        CoreScreen c = core();
+        return c instanceof ConfigEditor ? (ConfigEditor) c : null;
+    }
+
+    private void configScreen() {
+        t.act(() -> mc().setScreen(new ConfigScreen121(null)));
+        t.waitFor("config screen", () -> ce() != null, 60);
+        t.sleep(10);
+        t.act(() -> {
+            if (!ce().groupOpen("display")) ce().toggleGroup("display");
+        });
+        t.sleep(10);
+        t.act(() -> logAreas("config", ce()));
+        shotNow("config");
+        t.act(() -> {
+            if (ce().groupOpen("display")) ce().toggleGroup("display");
+            if (!ce().groupOpen("commands")) ce().toggleGroup("commands");
+            if (!ce().groupOpen("personal")) ce().toggleGroup("personal");
+        });
+        t.sleep(10);
+        shotNow("config-commands");
+        t.act(() -> mc().setScreen(null));
+        t.sleep(5);
+    }
+
+    // ---- version / requireClientMod messages
+
     private void kick() {
         t.act(() -> {
             if (mc().level != null) mc().level.disconnect();
@@ -635,9 +793,13 @@ public final class MediaScene121 {
         t.waitFor("left the world", () -> mc().level == null, 600);
         t.sleep(20);
         t.act(() -> mc().setScreen(new DisconnectedScreen(new JoinMultiplayerScreen(new TitleScreen()), Component.translatable("disconnect.lost"),
-            Component.literal("This server requires the What Hit Me? mod on your client (any version). Install it and join again."))));
+            Component.translatable("whathitme.kick.required"))));
         t.sleep(30);
         shotNow("require-client-mod");
+        t.act(() -> mc().setScreen(new DisconnectedScreen(new JoinMultiplayerScreen(new TitleScreen()), Component.translatable("disconnect.lost"),
+            Component.translatable("whathitme.kick.old"))));
+        t.sleep(30);
+        shotNow("version-kick");
     }
 
     // ------------------------------------------------------------------ fight
@@ -733,12 +895,14 @@ public final class MediaScene121 {
         CoreScreen c = core();
         if (c instanceof PackEditor) return ((PackEditor) c).area(id);
         if (c instanceof TemplateEditor) return ((TemplateEditor) c).area(id);
+        if (c instanceof ConfigEditor) return ((ConfigEditor) c).area(id);
         return null;
     }
 
     private List<String> areaIds() {
         CoreScreen c = core();
         if (c instanceof PackEditor) return ((PackEditor) c).areaIds();
+        if (c instanceof ConfigEditor) return ((ConfigEditor) c).areaIds();
         return new ArrayList<>();
     }
 
@@ -843,7 +1007,9 @@ public final class MediaScene121 {
     private void writePack(String name, String text) {
         t.act(() -> {
             try {
-                Files.write(new File(packDir(), name).toPath(), text.getBytes(StandardCharsets.UTF_8));
+                File f = new File(packDir(), name);
+                f.getParentFile().mkdirs();
+                Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
             } catch (Exception e) {
                 t.ok("write " + name, false, e);
             }
@@ -1087,7 +1253,8 @@ public final class MediaScene121 {
             cx = fromX + (toX - fromX) * k;
             cy = fromY + (toY - fromY) * k;
         }
-        if (cursor) setMouse(cx, cy);
+        // without the drawn pointer the mouse is parked off screen (no hover tooltips in stills)
+        setMouse(cursor ? cx : -2000f, cursor ? cy : -2000f);
         if (recDir == null) return;
         NativeImage img = Screenshot.takeScreenshot(mc.getMainRenderTarget());
         File out = new File(recDir, String.format("f_%05d.png", frame++));
