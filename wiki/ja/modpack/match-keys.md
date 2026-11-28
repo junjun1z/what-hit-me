@@ -1,6 +1,6 @@
 # マッチキー
 
-ダメージを選ぶ場所 —— `renameMap`、`hintMap`、`ignoredDamageIds`、`defaultIgnoredDamageIds`、`deathTriggers`、`deathMessages`、`rules` —— では、すべて同じ**マッチキー**の書き方を使います。
+ダメージを選ぶ場所 - [ルール](/ja/modpack/rules)の `match` と、プレイヤー自身の名前・ヒント・非表示のキー - では、すべて同じ**マッチキー**の書き方を使います。
 
 ## いちばん簡単なキー：ダメージ ID
 
@@ -11,7 +11,7 @@
 
 ID の作られ方は[ダメージ ID](/ja/reference/damage-ids)を参照してください。
 
-## 複合キー
+## 複合キー {#composite-keys}
 
 条件を足して絞り込みます。順番は自由で、スペースか `&` で区切ります。
 
@@ -26,11 +26,11 @@ ID の作られ方は[ダメージ ID](/ja/reference/damage-ids)を参照して�
 
 ```json
 {
-  "renameMap": {
-    "mob:minecraft:zombie @item:minecraft:iron_sword": "武装ゾンビ",
-    "minecraft:arrow @minecraft:skeleton": "スケルトンの狙撃",
-    "minecraft:lava @dim:minecraft:the_nether": "ネザーの溶岩"
-  }
+  "rules": [
+    { "match": "mob:minecraft:zombie @item:minecraft:iron_sword", "then": { "name": "武装ゾンビ" } },
+    { "match": "minecraft:arrow @minecraft:skeleton", "then": { "name": "スケルトンの狙撃" } },
+    { "match": "minecraft:lava @dim:minecraft:the_nether", "then": { "name": "ネザーの溶岩" } }
+  ]
 }
 ```
 
@@ -47,7 +47,7 @@ minecraft:arrow@twilightforest:skeleton_druid その mob の矢
 
 `@dim:the_nether`（名前空間なし）は `minecraft:the_nether` にも当てはまります。
 
-## ワイルドカード
+## ワイルドカード {#wildcards}
 
 どの条件でも `*`（任意の文字列）と `?`（任意の 1 文字）が使えます。大文字と小文字は区別しません。
 
@@ -58,43 +58,29 @@ minecraft:arrow@twilightforest:skeleton_druid その mob の矢
 | `mob:lycanitesmobs:*` | Lycanites Mobs の全生物の近接攻撃 |
 | `*acid*` | 「acid」を含むすべてのダメージ ID（実行時に ID を作る mod に便利） |
 | `minecraft:arrow @twilightforest:skeleton_druid` | その mob の矢だけ |
-| `*` | すべて（優先度が最も低い受け皿） |
+| `*` | すべて（最後に置く受け皿） |
 
 ::: tip 大きな pack
-ワイルドカードを使うと長いリストを短くできます。ボスの攻撃ごと、mod のダメージ ID ごとに 1 つずつキーを書く代わりに、`*@twilightforest:lich`（リッチからのすべての攻撃）、`@twilightforest:*`（Twilight Forest のすべての攻撃者）、`*acid*`（「acid」を含むすべてのダメージ ID）と書けます。1.3 のサーバーから What Hit Me? 1.2 のクライアントに届くのは各リストの最初の 1000 項目だけです（1.3 のクライアントにはすべて届きます）。[大きな pack](/ja/modpack/names-and-tips#large-packs) を参照。
+ワイルドカードを使うと長いリストを短くできます。ボスの攻撃ごと、mod のダメージ ID ごとに 1 つずつキーを書く代わりに、`*@twilightforest:lich`（リッチからのすべての攻撃）、`@twilightforest:*`（Twilight Forest のすべての攻撃者）、`*acid*`（「acid」を含むすべてのダメージ ID）と書けます。[大きなパック](/ja/modpack/names-and-tips#large-packs) を参照。
 :::
 
-## どのキーが使われる？
+## どのキーが使われる？ {#which-key-wins}
 
-`renameMap`、`hintMap`、`deathMessages` で同じダメージに複数のキーが当てはまるときは、**最も具体的な**キーが使われます。
+「最も具体的なキーが勝つ」仕組みはありません。[ルール](/ja/modpack/rules#priority)は**上から**調べ、項目ごとに、一致してその項目を設定する最初のルールが勝ちます。特別なキーを一般的なキーより上に置いてください：
 
-1. **条件の多い**キーが勝ちます。`*` だけの条件は数に入りません。
-2. 同じ数なら、**ワイルドカードを使った条件の少ない**キーが勝ちます。
-
-例（すべて同じ `hintMap` にあるとき）：
-
-| キー | 条件の数 | リッチの弾で使われる？ |
+| 順番 | キー | リッチの弾での結果 |
 |---|---|---|
-| `*` | 0 | 他に何も当てはまらないときだけ |
-| `@twilightforest:lich` | 1 | |
-| `twilightforest:lich_bolt @twilightforest:lich` | 2 | **これ** |
+| 1 | `twilightforest:lich_bolt @twilightforest:lich` | **このヒントが勝つ** |
+| 2 | `@twilightforest:lich` | リッチのほかの攻撃で使われる |
+| 3 | `*` | 上のどれもヒントを設定しないときに使われる |
 
-つまり、mob 全体向けの一般的なヒント、その攻撃の 1 つ向けの特別なヒント、すべての受け皿としての `*` を同時に書けます。
+プレイヤー自身の設定（`/whm rename`、`/whm sethint`）は、自分のキーのうち最も具体的なもの（条件が多い、次にワイルドカードが少ない）を使います。`/whm ignore` は、プレイヤーのキーが**どれか 1 つでも**当てはまれば非表示にします。
 
-::: warning ルールは別の決め方
-[進行度ルール](/ja/modpack/rules)は具体性で選び**ません**。上から順に調べて、**最初に**当てはまったルールが使われます。特別なルールを一般的なルールより前に書いてください。
-:::
-
-その他の場所：
-
-- `ignoredDamageIds` / `defaultIgnoredDamageIds`：**どれか 1 つでも**当てはまれば非表示
-- `deathTriggers`：当てはまったトリガーが**すべて**、ファイルの順に実行される
-
-## 正しい ID を探す
+## 正しい ID を探す {#finding-the-right-ids}
 
 | 知りたいこと | 方法 |
 |---|---|
 | ある一撃のダメージ ID | 詳細表示の `ID: ...`、または `[Copy ID]` |
 | ある mod のエンティティ ID・ダメージ ID | `/whm search @modid` |
-| まとめて全部 | `/whm dump` で CSV と貼り付け用のテンプレートを書き出す |
+| すべてを見る | [パックエディター](/ja/modpack/pack-editor#pickers)の選択：ダメージ ID・mob・アイテム・ディメンションを絞り込み付きで |
 | キーを試す | `/whm test <damage_id> [entity] [item] [dim]` |

@@ -1,13 +1,15 @@
-# スクリプト連携 <Badge type="tip" text="1.3.0+" />
+# スクリプト連携
 
-KubeJS や CraftTweaker のスクリプトから、サーバー側で What Hit Me? を拡張できます。
+KubeJS、CraftTweaker、MineTweaker のスクリプトから、サーバー側で What Hit Me? を拡張できます（スクリプト API 2）。
 
 | 機能 | スクリプトがすること | 使う場所 |
 |---|---|---|
-| **条件** | `名前 -> (player) => true/false` を登録する | [ルール](/ja/modpack/rules)と[死亡トリガー](/ja/modpack/death-triggers)で `script:<名前>`（`!script:<名前>` で否定） |
-| **変数** | `名前 -> (player, damage) => 文字列` を登録する | [テンプレート](/ja/modpack/templates)の `{script:<名前>}`、ルールの名前 / ヒント、死亡トリガーのコマンド |
+| **ルールとテンプレート** | `addRule(rule)`、`addTemplate(output, lines)` | [ルール](/ja/modpack/rules)（`then` / `else` 付き）、[テンプレート](/ja/modpack/templates) |
+| **設定とロック** | `setSetting(key, value, locked)`、`setSettingRule(key, json)`、`addLock(group, name)`、`disableVariable(name)` | [設定とロック](/ja/modpack/settings)、[解除条件](/ja/modpack/settings#unlock-conditions) |
+| **条件** | `名前 -> (player) => true/false` を登録する | ルールと解除条件で `script:<名前>`（`!script:<名前>` で否定） |
+| **変数** | `名前 -> (player, damage) => 文字列` を登録する | [テンプレート](/ja/modpack/templates)の `{script:<名前>}`、ルールの名前 / ヒント / 死亡メッセージ、トリガーのコマンド |
 | **イベント** | `damageRecorded`、`death`、`respawn`、`alert` を受け取る | ダメージの名前 / ヒントの変更、バッジの追加、項目の非表示、記録の取り消し、まとめへの行の追加、任意の処理 |
-| **読み書き** | 最後の死亡、履歴、統計、`/whm test` の結果を読む。名前の変更・ヒント・ルール・死亡メッセージ・テンプレートを実行中に追加する | なんでも |
+| **読み取り** | 最後の死亡、履歴、統計、`/whm test` の結果、`check(player, condition)` | なんでも |
 
 [ルール](/ja/modpack/rules)と同じく、すべてサーバーが決めてプレイヤーに送ります。mod を入れているプレイヤーは自分の（翻訳された）表示でスクリプトの値を見られ、mod がないプレイヤーにはサーバーの英語チャットが届きます。スクリプト mod が前提 mod になることはなく、連携部分はスクリプト mod が入っているときだけ読み込まれます。
 
@@ -42,7 +44,9 @@ KubeJS や CraftTweaker のスクリプトから、サーバー側で What Hit M
 // kubejs/server_scripts/whathitme.js
 WhatHitMeEvents.register(event => {
   event.condition('veteran', 'veteran タグを持つ', player => WhatHitMe.check(player, 'tag:veteran'))
-  event.addRule({ match: '*@minecraft:wither', unless: ['script:veteran'], name: '???', hide: ['attacker', 'mod'] })
+  event.addRule({ match: '*@minecraft:wither', if: ['script:veteran'],
+    then: { name: '&5枯れた王' }, 'else': { name: '???', hide: ['attacker', 'mod'] } })
+  event.setSettingRule('command.stats', '{"if": ["script:veteran"], "else": {"locked": true}}')
 })
 
 WhatHitMeEvents.death(event => {
@@ -56,7 +60,7 @@ WhatHitMeEvents.death(event => {
 
 ![/whm reload の「Scripts:」の行：スクリプトが登録したもの](/images/ja/scripts-reload.webp)
 
-- `/whm reload` とスクリプト mod の再読み込みは、すべてをきれいに作り直します。スクリプトが登録したものを消し、スクリプトが登録し直し、実行時の設定を 1 回だけ合成します。
+- `/whm reload` とスクリプト mod の再読み込みは、すべてをきれいに作り直します。スクリプトが登録したものを消し、スクリプトが登録し直し、実行時の設定を 1 回だけ合成します。スクリプトのルールはパックのファイルのルールの**後**に来ます。スクリプトの設定とテンプレートは、同じキーのパックのファイルの項目を置き換えます。ロックとオフにした変数は足し合わされます。
 - `/whm reload` はスクリプトが登録したものを一覧にし（`Scripts: 2 conditions (...), 1 variable (...), listeners: death, ...`）、未登録の `script:` 名、失敗した関数、スクリプト mod がないことを警告します。
 - 例外を投げたスクリプトの関数は、条件なら偽、変数なら空として扱い、リスナーは飛ばします。エラーは関数ごとに 1 回だけログに出ます。スクリプトが壊れていても死亡のまとめが壊れることはありません。
 - スクリプト mod がないときは `script:` 条件が偽になり、`/whm reload` でそのことを伝えます。ほかは何も変わりません。
@@ -66,15 +70,14 @@ WhatHitMeEvents.death(event => {
 次の方法は、連携がまだないバージョンも含めてどのバージョンでも使えます。
 
 - **スクリプトがタグやスコアを設定し、ルールが読む。** スクリプトからスコアボードタグを付けたり（`/tag <player> add boss_ready`）スコアを変えたりして、[ルール](/ja/modpack/rules)の `tag:` / `score:` で判定します。
-- **死亡トリガーからスクリプトを呼ぶ。** [死亡トリガー](/ja/modpack/death-triggers)はどんなサーバーコマンドでも実行できるので、スクリプト mod が登録したコマンドや function も呼べます。連携があるバージョンでは、トリガーのコマンドでも `{script:<名前>}` を使えます。
+- **トリガーからスクリプトを呼ぶ。** ルールの[トリガー](/ja/modpack/death-triggers)はどんなサーバーコマンドでも実行できるので、スクリプト mod が登録したコマンドや function も呼べます。連携があるバージョンでは、トリガーのコマンドでも `{script:<名前>}` を使えます。
 
 ```json
 {
   "rules": [
-    { "match": "*@mymod:boss", "unless": ["tag:boss_ready"], "name": "???", "hide": ["attacker", "mod"] }
-  ],
-  "deathTriggers": [
-    { "match": "*@mymod:boss", "command": "function mypack:boss_death" }
+    { "match": "*@mymod:boss", "if": ["tag:boss_ready"],
+      "then": { "triggers": { "commands": ["function mypack:boss_death"] } },
+      "else": { "name": "???", "hide": ["attacker", "mod"], "triggers": { "commands": ["function mypack:boss_death"] } } }
   ]
 }
 ```

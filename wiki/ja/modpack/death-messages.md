@@ -1,25 +1,24 @@
-# カスタム死亡メッセージ <Badge type="tip" text="1.3.0+" />
+# 死亡メッセージ
 
-選んだ死亡について、バニラの死亡メッセージ（「Steve was slain by Zombie」）を独自の文章に置き換えます。modpack 制作者向けの機能で、**初期状態ではオフ**です。項目がなければ何も変わりません。
+選んだ死亡について、バニラの死亡メッセージ（「Steve was slain by Zombie」）を独自の文章に置き換えます。[ルール](/ja/modpack/rules)の動作 `deathMessage` です。死亡メッセージを設定するルールがない死亡は、バニラのメッセージのままです。
 
-## 書き方
-
-どの pack ファイルにでも `deathMessages` を書きます（`pack/deathmessages/_example.json` にコメントアウトされたサンプルがあります）。
+## 書き方 {#writing-them}
 
 ```json
 {
-  "deathMessages": {
-    "mekanism:acid": "{player}は酸に溶けた",
-    "*@twilightforest:lich": "{player}はリッチに出し抜かれた",
-    "minecraft:lava @dim:minecraft:the_nether": "&c{player}はネザーの一部になった"
-  }
+  "rules": [
+    { "match": "mekanism:acid", "then": { "deathMessage": "{player}は酸に溶けた" } },
+    { "match": "*@twilightforest:lich", "if": ["advancement:twilightforest:progress_lich"],
+      "then": { "deathMessage": "{player}はリッチに出し抜かれた" },
+      "else": { "deathMessage": "{player}は闇の中で何かに出会った" } },
+    { "match": "minecraft:lava @dim:minecraft:the_nether", "then": { "deathMessage": "&c{player}はネザーの一部になった" } }
+  ]
 }
 ```
 
-- **キー**は[マッチキー](/ja/modpack/match-keys)で、`renameMap` と同じく「最も具体的なものが勝つ」優先順位です。
+- この死亡について `deathMessage` を設定する**上から最初のルール**が勝ちます（[優先順位](/ja/modpack/rules#priority)）。条件があれば、満たすときと満たさないときで別のメッセージにできます。
 - **値**は 1 行の[テンプレート](/ja/modpack/templates)です：すべてのテンプレート変数、`{変数|代わりの文字}`、`&` の色、`lang:` キーが使えます。
 - `lang:` キー：Forge / NeoForge では mod 入りの各クライアントがキーを翻訳します（その人の言語とリソースパック）。Fabric 1.19.4 以降ではサーバーがキーを翻訳として送るので、キーを持つクライアント（リソースパックや mod）は What Hit Me? がなくても自分の言語の文章を見られます。キーを持たないクライアントにはサーバーが知っている英語の文章が、サーバーも知らないキーならキーそのものが表示されます。それより古い Fabric ではサーバーの英語の文章を送ります。翻訳文ではバニラの死亡メッセージと同じく `%1$s`（プレイヤー）、`%2$s`（攻撃者）、`%3$s`（ダメージ名）を使ってください。`{変数}` が埋まるのは What Hit Me? 自身が文章を組み立てる場所だけです。
-- 当てはまるキーのない死亡はバニラのメッセージのままです。それ以外の死亡のメッセージを自動で作ることはありません。
 
 よく使う変数：`{player}`、`{name}`、`{attacker_name}`、`{weapon}`、`{damage_name}`、`{dimension}`、`{death_message}`（バニラの文章）。
 
@@ -44,9 +43,9 @@
 
 死亡のまとめ（`/whm last`、パネル）には、プレイヤーが実際に見たメッセージが引用されます。
 
-## ルールで隠した死亡メッセージ {#hidden-death-messages-from-rules}
+## 隠した死亡メッセージ {#hidden-death-messages}
 
-[進行度ルール](/ja/modpack/rules)が `death_message` を隠し、当てはまる `deathMessages` の項目がない場合は、中立的な組み込みのメッセージを使います。
+ルールが `death_message` を隠し、`deathMessage` を設定するルールがない場合は、中立的な組み込みのメッセージを使います。
 
 | 倒した相手 | メッセージ |
 |---|---|
@@ -55,13 +54,13 @@
 
 これらは mod 入りのプレイヤーには翻訳されて表示されます（10 言語）。Fabric では 1.19.4 以降、英語を予備にした翻訳として送られ、それより古い Fabric では英語です。mod なしのプレイヤーには英語で表示されます。
 
-当てはまる `deathMessages` の項目があれば、常に組み込みの隠しメッセージより優先されます。
+ルールが設定した `deathMessage` は、常に組み込みの隠しメッセージより優先されます。
 
-## 確認
+## 確認 {#testing}
 
 ```
 /whm test mekanism:acid
-/whm test minecraft:generic twilightforest:lich
+/whm test minecraft:generic twilightforest:lich --as Steve
 ```
 
-`/whm test` で、使われる死亡メッセージを確認できます。チート有効のシングルプレイなら、[テンプレートエディター](/ja/modpack/template-editor#death-messages-tab)で編集とプレビューもできます。
+`/whm test` とパックエディターの[プレビュー](/ja/modpack/rules#preview)で、使われる死亡メッセージとそのルールを確認できます。

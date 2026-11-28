@@ -4,16 +4,19 @@ All files are in `config/whathitme/`. Both `.cfg` files use the Forge configurat
 
 | File | For | Contents |
 |---|---|---|
-| `whathitme-common.cfg` | Pack makers, server owners | Display switches, tip switches, filters and tracking. A server with the mod sends it to every modded client on login and after a reload or config change; it replaces the client's own common file. |
-| `whathitme-client.cfg` | Each player | The same display switches and filters for personal use, `showHints`, and the panel layout. |
-| `whathitme-client-templates.json` <Badge type="tip" text="1.3.0+" /> | Each player | Personal [templates](/modpack/templates). Created with commented examples. |
-| `pack/` | Pack makers | [Pack folder](/modpack/pack-folder): renames, tips, ignored ids, locked features, death triggers, templates, death messages, rules. |
-| `hint_template.cfg` | Pack makers | Written by [`/whm dump`](/modpack/scanner#whm-dump): ready-to-paste `hintMap` / `renameMap` blocks. |
-| `.cache/` | The mod | `catalog_cache.json` (scanned damage types, mobs, effects), `stats_<uuid>.json` (`/whm stats`, `oncePerPlayer`), `whathitme_dump.csv`. Rebuilt automatically. |
-| `.backup/` <Badge type="tip" text="1.3.0+" /> | Server owners | A copy of each file before the [pack editor](/modpack/pack-editor) changed it, one folder per change (`<date>-<time>/`); the 60 newest folders are kept. Copy a file back to restore it by hand. |
+| `whathitme-common.cfg` | Server owners, single player | World / server settings: display switches, tip switches, filters and tracking of the world. On a dedicated server they decide what the server builds and sends. |
+| `whathitme-client.cfg` | Each player | Personal display switches, filters, `showHints`, the panel layout, and your own names, tips and hidden damage (`renameMap`, `hintMap`, `ignoredDamageIds`). |
+| `whathitme-client-templates.json` | Each player | Personal [templates](/modpack/templates). Created with commented examples. |
+| `pack/` | Pack makers | [Pack folder](/modpack/pack-folder): rules, templates, settings and locks. |
+| `.cache/` | The mod | `catalog_cache.json` (scanned damage types, mobs, effects), `stats_<uuid>.json` (`/whm stats`, `oncePerPlayer`), `changed-settings.json` (settings you changed in game). Rebuilt automatically. |
+| `.backup/` | Server owners | A copy of each file before the [pack editor](/modpack/pack-editor) changed it, one folder per change (`<date>-<time>/`, the 60 newest are kept), and `legacy-<time>/` before a [1.3 conversion or deletion](/modpack/pack-folder#legacy-files). Copy a file back to restore it by hand. |
+
+::: tip Pack values and locks
+Every key below can also get a **pack value** (the default for players) and a **lock** in the [pack folder or the Settings tab of the pack editor](/modpack/settings). A pack value applies while the player has not chosen a value themselves (in game or by editing the file); a locked value always applies.
+:::
 
 ::: tip The two-file rule
-An element is shown only when it is `true` in **both** files. Personal renames and tips are applied on top of the pack's. Priority: `.cfg` entries > pack JSON > built-in automatic tips.
+A display element is shown only when it is on in **both** files.
 :::
 
 ## Display switches
@@ -52,10 +55,8 @@ Category `display`, in **both** files, all default `true`.
 | Key | File | Default | Meaning |
 |---|---|---|---|
 | `enableAutoHints` | common | `true` | Automatic tips from the damage type and properties |
-| `enableCustomHints` | common | `true` | Custom tips from `hintMap` (config files and pack folder) |
+| `enableCustomHints` | common | `true` | Tips from [rules](/modpack/rules) and personal tips |
 | `showHints` | client | `true` | Show tips at all (automatic and the pack's) |
-
-They replace `showHintsAndTips` of 1.0 / 1.1. An old `showHintsAndTips=false` turns all three off, then the old key is removed.
 
 ## Filters
 
@@ -65,11 +66,11 @@ Category `filters`, in **both** files.
 |---|---|---|
 | `minDamageThreshold` | `0.05` | Damage (health + absorption) below this is not recorded. Range 0 - 1000. |
 | `heavyHitThreshold` | `0.8` | One hit taking at least this part of max health is a heavy hit (0.8 = 80 %). Range 0.05 - 100. |
-| `ignoredDamageIds` | empty | [Match keys](/modpack/match-keys) to hide (`*` wildcard, composite keys) |
-| `renameMap` | empty | `key = Name` or `key = lang:translation.key` |
-| `hintMap` | empty | `key = Tip` or `key = lang:translation.key` |
+| `ignoredDamageIds` | empty | Client file: your hidden damage, [match keys](/modpack/match-keys) (`*` wildcard, composite keys); `/whm ignore` |
+| `renameMap` | empty | Client file: your own names, `key = Name` or `key = lang:translation.key`; `/whm rename` |
+| `hintMap` | empty | Client file: your own tips, `key = Tip`; `/whm sethint` |
 
-The thresholds in `whathitme-client.cfg` only matter in client-only mode; otherwise the server records the damage.
+The three lists exist only in `whathitme-client.cfg` (names, tips and hidden damage for everyone are [rules](/modpack/rules)). The thresholds in `whathitme-client.cfg` only matter in client-only mode; otherwise the server records the damage.
 
 List values in the file look like this:
 
@@ -91,7 +92,7 @@ Category `tracking`, **common file only**.
 | `summarySeconds` | `10` | 1 - 300 | Window of "Last Xs Total" |
 | `recapSeconds` | `30` | 1 - 600 | How far back a death recap goes |
 | `maxSnapshots` | `5` | 1 - 50 | Totem / heavy-hit snapshots per player |
-| `requireClientMod` <Badge type="tip" text="1.3.0+" /> | `false` | | Server: refuse players whose client does not have What Hit Me? (any version). See [requireClientMod](/modpack/require-client-mod). |
+| `requireClientMod` | `false` | | Server: refuse players whose client does not have What Hit Me? 2.x. See [requireClientMod](/modpack/require-client-mod). |
 
 ## Layout
 
@@ -115,10 +116,10 @@ Category `layout`, **client file only**.
 |---|---|
 | `catalog_cache.json` | Damage types, mobs, effects and scanned damage ids, with a SHA-256 of the sorted `modid:version` list |
 | `stats_<uuid>.json` | `/whm stats` data and which `oncePerPlayer` triggers already ran |
-| `whathitme_dump.csv` | Written by `/whm dump` |
+| `changed-settings.json` | Keys you set in game (settings screen, `/whm config`, dragging the panel); they keep your value over a pack value |
 
 ::: warning
-Deleting `stats_<uuid>.json` resets that player's statistics and lets `oncePerPlayer` death triggers run again. The catalog cache is rebuilt automatically.
+Deleting `stats_<uuid>.json` resets that player's statistics and lets `oncePerPlayer` triggers run again. The catalog cache is rebuilt automatically.
 :::
 
 ## Changing settings

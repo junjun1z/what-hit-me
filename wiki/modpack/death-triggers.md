@@ -1,26 +1,27 @@
-# Death triggers
+# Triggers
 
-`deathTriggers` run server commands when a death matches a key. Use them for a consolation item, an announcement, a scoreboard counter or a script hook.
+The `triggers` action of a [rule](/modpack/rules) runs server commands when a death matches. Use it for a consolation item, an announcement, a scoreboard counter or a script hook.
 
 ```json
 {
-  "deathTriggers": [
-    { "match": "minecraft:lava", "command": "say {player} fell into lava at {x} {y} {z}", "cooldownSeconds": 60 },
-    { "match": "mob:minecraft:creeper", "command": "give {player} minecraft:bread 4", "oncePerPlayer": true }
+  "rules": [
+    { "match": "minecraft:lava", "then": { "triggers": {
+        "commands": ["say {player} fell into lava at {x} {y} {z}"], "cooldownSeconds": 60 } } },
+    { "match": "mob:minecraft:creeper", "then": { "triggers": {
+        "commands": ["give {player} minecraft:bread 4"], "oncePerPlayer": true } } }
   ]
 }
 ```
 
 ## Fields
 
-| Field | Required | Default | Meaning |
-|---|---|---|---|
-| `match` | yes | | [Match key](/modpack/match-keys) of the killing blow |
-| `command` | yes | | Server command. A leading `/` is optional. |
-| `oncePerPlayer` | no | `false` | Run only for the first matching death of each player (remembered in `.cache/stats_<uuid>.json`) |
-| `cooldownSeconds` | no | `0` | Minimum time between two runs for the same player |
-| `if` / `any` / `unless` <Badge type="tip" text="1.3.0+" /> | no | | [Conditions](/modpack/conditions) on the dead player's progress |
-| `memo` <Badge type="tip" text="1.3.0+" /> | no | | Your note, never shown to players (the [pack editor](/modpack/pack-editor) writes it) |
+| Field | Default | Meaning |
+|---|---|---|
+| `commands` | | List of server commands. A leading `/` is optional. |
+| `oncePerPlayer` | `false` | Run only for the first matching death of each player (remembered in `.cache/stats_<uuid>.json`) |
+| `cooldownSeconds` | `0` | Minimum time between two runs for the same player |
+
+The rule's `match` and [conditions](/modpack/conditions) (with the dead player's progress) decide when it runs; with conditions, `then` and `else` can have different triggers.
 
 ## Placeholders
 
@@ -29,17 +30,17 @@
 | `{player}` | Name of the player who died |
 | `{x}` `{y}` `{z}` | Block position of the death (rounded down) |
 | `{damage}` | Health points of the killing blow, one decimal |
-| any [template variable](/modpack/templates#variables) <Badge type="tip" text="1.3.0+" /> | For example `{attacker_name}`, `{damage_id}`, `{dimension}`, `{weapon}`. Filled in English, whatever the display switches say. Unknown braces stay as they are. |
+| any [template variable](/modpack/templates#variables) | For example `{attacker_name}`, `{damage_id}`, `{dimension}`, `{weapon}`. Filled in English, whatever the display switches say. Unknown braces stay as they are. |
 
 ::: info `{damage}` in commands
-In commands `{damage}` keeps its 1.2 meaning: **health points** of the killing blow. The template variable `{damage}` in templates is in hearts.
+In commands `{damage}` is in **health points**. The template variable `{damage}` in templates is in hearts.
 :::
 
 ## How they run
 
 - Server only (also the integrated server in single player), with **console permission**.
-- **Every** matching trigger runs, in file order (unlike renames, there is no "most specific wins").
-- A matching [progression rule](/modpack/rules) can have its own `commands` too; they run after the triggers.
+- **Only one set of triggers runs per death**: the first rule from the top whose active branch has triggers ([priority](/modpack/rules#priority)). Put several commands into one rule, or make the special rule come first.
+- `oncePerPlayer` and the cooldown are counted per rule and branch.
 
 ## Test without dying
 
@@ -47,24 +48,25 @@ In commands `{damage}` keeps its 1.2 meaning: **health points** of the killing b
 /whm test minecraft:lava
 ```
 
-shows the triggers that would run, with placeholders filled in, but does **not** run them.
+shows the triggers that would run, with placeholders filled in and the rule they come from, but does **not** run them. The pack editor's [preview](/modpack/rules#preview) shows the same.
 
 ## Examples
 
 Count lava deaths in a scoreboard:
 
 ```json
-{ "match": "minecraft:lava", "command": "scoreboard players add {player} lava_deaths 1" }
+{ "match": "minecraft:lava", "then": { "triggers": { "commands": ["scoreboard players add {player} lava_deaths 1"] } } }
 ```
 
 Tell new players about a guide book once, but not veterans:
 
 ```json
-{ "match": "*", "command": "tellraw {player} {\"text\":\"Check the quest book for survival tips!\"}", "oncePerPlayer": true, "unless": ["tag:veteran"] }
+{ "match": "*", "unless": ["tag:veteran"],
+  "then": { "triggers": { "commands": ["tellraw {player} {\"text\":\"Check the quest book for survival tips!\"}"], "oncePerPlayer": true } } }
 ```
 
 Announce boss deaths with the attacker's name:
 
 ```json
-{ "match": "@twilightforest:*", "command": "say {player} was defeated by {attacker_name} in {dimension}", "cooldownSeconds": 30 }
+{ "match": "@twilightforest:*", "then": { "triggers": { "commands": ["say {player} was defeated by {attacker_name} in {dimension}"], "cooldownSeconds": 30 } } }
 ```

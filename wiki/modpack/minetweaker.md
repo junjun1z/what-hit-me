@@ -1,4 +1,4 @@
-# MineTweaker 3 / CraftTweaker 3.x <Badge type="tip" text="1.3.0+" />
+# MineTweaker 3 / CraftTweaker 3.x
 
 For Forge 1.7.10 - 1.11.2, scripts of MineTweaker 3 and CraftTweaker 3.x (also the [GTNH fork](https://github.com/GTNewHorizons/CraftTweaker)) use `mods.whathitme.WhatHitMe` with two helper objects, `Api` and `Player`. What scripts can do is on [Script integration](/modpack/scripts), every method on the [API reference](/modpack/script-api).
 
@@ -29,7 +29,9 @@ WhatHitMe.onRegister(function(api as Api) {
     api.condition("veteran", "Has the veteran score", function(player as Player) as bool {
         return player.check("score:veteran>=1");
     });
-    api.addRule('{"match": "minecraft:lava", "unless": ["script:veteran"], "name": "???"}');
+    api.addRule('{"match": "minecraft:lava", "unless": ["script:veteran"], "then": {"hint": "Carry a water bucket."}}');
+    api.setSettingRule("command.stats", '{"if": ["script:veteran"], "else": {"locked": true}}');
+    api.addLock("commands", "snapshot");
 });
 
 WhatHitMe.onDeath(function(event as DeathEvent) {
@@ -37,7 +39,7 @@ WhatHitMe.onDeath(function(event as DeathEvent) {
 });
 
 WhatHitMe.onRespawn(function(event as RespawnEvent) {
-    event.api.addHint("my:last", event.player.lastDeath.killingBlow.damageType);
+    event.api.addRule('{"match": "my:last", "then": {"hint": "' ~ event.player.lastDeath.killingBlow.damageType ~ '"}}');
 });
 ```
 
@@ -46,7 +48,7 @@ Write `if (...) { ... }` blocks instead of an early `return;` (ZenScript 1 rejec
 ## Partial support {#partial-support}
 
 ::: warning MineTweaker 3.0.10B (1.7.10) and CraftTweaker 3.0.9 (1.9.4)
-Their ZenScript compiler fails on functions without a result, so `onRegister` and the event listeners (`onDamageRecorded`, `onDeath`, `onRespawn`, `onAlert`) do not work there. Top-level registrations, conditions, variables, `addRule` / `addRename` / ... and the read methods work. On 1.7.10 use CraftTweaker 3.1.0 or the GTNH fork for everything.
+Their ZenScript compiler fails on functions without a result, so `onRegister` and the event listeners (`onDamageRecorded`, `onDeath`, `onRespawn`, `onAlert`) do not work there. Top-level registrations, conditions, variables, `addRule`, `setSetting`, `setSettingRule`, `addLock`, `disableVariable` and the read methods work. On 1.7.10 use CraftTweaker 3.1.0 or the GTNH fork for everything.
 :::
 
 ## Reloading

@@ -1,13 +1,15 @@
-# Script integration <Badge type="tip" text="1.3.0+" />
+# Script integration
 
-KubeJS and CraftTweaker scripts can extend What Hit Me? on the server:
+KubeJS, CraftTweaker and MineTweaker scripts can extend What Hit Me? on the server (script API 2):
 
 | Feature | What a script does | Used in |
 |---|---|---|
-| **Conditions** | registers `name -> (player) => true/false` | [rules](/modpack/rules) and [death triggers](/modpack/death-triggers) as `script:<name>` (`!script:<name>` negates) |
-| **Variables** | registers `name -> (player, damage) => text` | [templates](/modpack/templates) as `{script:<name>}`, rule names / tips, death trigger commands |
+| **Rules and templates** | `addRule(rule)`, `addTemplate(output, lines)` | [rules](/modpack/rules) (with `then` / `else`), [templates](/modpack/templates) |
+| **Settings and locks** | `setSetting(key, value, locked)`, `setSettingRule(key, json)`, `addLock(group, name)`, `disableVariable(name)` | [settings & locks](/modpack/settings), [unlock conditions](/modpack/settings#unlock-conditions) |
+| **Conditions** | registers `name -> (player) => true/false` | rules and unlock conditions as `script:<name>` (`!script:<name>` negates) |
+| **Variables** | registers `name -> (player, damage) => text` | [templates](/modpack/templates) as `{script:<name>}`, rule names / tips / death messages, trigger commands |
 | **Events** | listens to `damageRecorded`, `death`, `respawn`, `alert` | change the name / tip of a hit, add badges, hide fields, cancel a recording, add summary lines, run anything |
-| **Read / write** | reads the last death, history, statistics, `/whm test` results; adds renames, tips, rules, death messages, templates at run time | anything |
+| **Read** | the last death, history, statistics, `/whm test` results, `check(player, condition)` | anything |
 
 Everything is decided on the server and sent to the players, like the [rules](/modpack/rules): players with the mod see script values in their own (translated) output, players without the mod get the server's English chat. The integration never makes a script mod required, and it loads only when the script mod is installed.
 
@@ -42,7 +44,9 @@ The same idea works in every script mod: a condition `script:veteran` used by a 
 // kubejs/server_scripts/whathitme.js
 WhatHitMeEvents.register(event => {
   event.condition('veteran', 'Has the veteran tag', player => WhatHitMe.check(player, 'tag:veteran'))
-  event.addRule({ match: '*@minecraft:wither', unless: ['script:veteran'], name: '???', hide: ['attacker', 'mod'] })
+  event.addRule({ match: '*@minecraft:wither', if: ['script:veteran'],
+    then: { name: '&5The Withered King' }, 'else': { name: '???', hide: ['attacker', 'mod'] } })
+  event.setSettingRule('command.stats', '{"if": ["script:veteran"], "else": {"locked": true}}')
 })
 
 WhatHitMeEvents.death(event => {
@@ -56,7 +60,7 @@ The same in the other script mods: [CraftTweaker](/modpack/crafttweaker), [MineT
 
 ![/whm reload with the "Scripts:" line: what the scripts registered](/images/scripts-reload.webp)
 
-- `/whm reload` and the script mod's reload rebuild everything cleanly: what scripts registered is removed, the scripts register again, the runtime entries are merged once.
+- `/whm reload` and the script mod's reload rebuild everything cleanly: what scripts registered is removed, the scripts register again, the runtime entries are merged once. Rules from scripts come **after** the pack files' rules; settings and templates from scripts replace the pack files' entry of the same key; locks and switched-off variables add up.
 - `/whm reload` lists what scripts registered (`Scripts: 2 conditions (...), 1 variable (...), listeners: death, ...`) and warns about unknown `script:` names, about functions that failed and about a missing script mod.
 - A script function that throws counts as false (conditions) or empty (variables), the listener is skipped; the error is logged once per function. A broken script never breaks a death recap.
 - Without the script mod, `script:` conditions are false and `/whm reload` says so; nothing else changes.
@@ -66,15 +70,14 @@ The same in the other script mods: [CraftTweaker](/modpack/crafttweaker), [MineT
 These work on every version, also where no binding exists yet:
 
 - **Tags and scores set by scripts, read by rules.** A script adds a scoreboard tag (`/tag <player> add boss_ready`) or changes a score; a [rule](/modpack/rules) checks it with `tag:` / `score:`.
-- **Death triggers call scripts.** A [death trigger](/modpack/death-triggers) runs any server command, including a command or function your script mod registers. `{script:<name>}` works in trigger commands where a binding exists.
+- **Triggers call scripts.** A rule's [triggers](/modpack/death-triggers) run any server command, including a command or function your script mod registers. `{script:<name>}` works in trigger commands where a binding exists.
 
 ```json
 {
   "rules": [
-    { "match": "*@mymod:boss", "unless": ["tag:boss_ready"], "name": "???", "hide": ["attacker", "mod"] }
-  ],
-  "deathTriggers": [
-    { "match": "*@mymod:boss", "command": "function mypack:boss_death" }
+    { "match": "*@mymod:boss", "if": ["tag:boss_ready"],
+      "then": { "triggers": { "commands": ["function mypack:boss_death"] } },
+      "else": { "name": "???", "hide": ["attacker", "mod"], "triggers": { "commands": ["function mypack:boss_death"] } } }
   ]
 }
 ```

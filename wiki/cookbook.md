@@ -1,9 +1,9 @@
 # Cookbook
 
-Ready-to-copy pack files. Put each one into `config/whathitme/pack/` (any file name ending in `.json`), run `/whm reload`, and check it with `/whm test`.
+Ready-to-copy pack files. Put each one into `config/whathitme/pack/` (any file name ending in `.json`), run `/whm reload`, and check it with `/whm test` or the preview of the [pack editor](/modpack/pack-editor).
 
 ::: tip Damage ids differ between versions
-The examples use common vanilla ids. Some names differ between Minecraft versions (`minecraft:outOfWorld` before 1.19.4, `minecraft:out_of_world` after). Check yours with `/whm search` or `/whm dump`.
+The examples use common vanilla ids. Some names differ between Minecraft versions (`minecraft:outOfWorld` before 1.19.4, `minecraft:out_of_world` after). Check yours with `/whm search` or the damage id picker of the pack editor.
 :::
 
 ## Names and tips
@@ -12,26 +12,26 @@ The examples use common vanilla ids. Some names differ between Minecraft version
 
 ```json
 {
-  "renameMap": {
-    "minecraft:outOfWorld": "&5The Void",
-    "minecraft:inWall": "Suffocation",
-    "minecraft:cramming": "Too Many Entities",
-    "minecraft:flyIntoWall": "Kinetic Energy"
-  }
+  "rules": [
+    { "match": "minecraft:outOfWorld", "then": { "name": "&5The Void" } },
+    { "match": "minecraft:inWall", "then": { "name": "Suffocation" } },
+    { "match": "minecraft:cramming", "then": { "name": "Too Many Entities" } },
+    { "match": "minecraft:flyIntoWall", "then": { "name": "Kinetic Energy" } }
+  ]
 }
 ```
 
 ### One tip for a whole mod, a better one for its boss
 
-The most specific key wins, so the boss tip beats the mod-wide tip:
+The first rule from the top that sets a tip wins, so put the special rules first:
 
 ```json
 {
-  "hintMap": {
-    "@twilightforest:*": "Twilight Forest mobs hit hard. Bring better armor than in the Overworld.",
-    "@twilightforest:lich": "Hit the Lich's shields first, then attack it directly.",
-    "twilightforest:lich_bolt @twilightforest:lich": "Reflect the Lich's bolts with a sword swing!"
-  }
+  "rules": [
+    { "match": "twilightforest:lich_bolt @twilightforest:lich", "then": { "hint": "Reflect the Lich's bolts with a sword swing!" } },
+    { "match": "@twilightforest:lich", "then": { "hint": "Hit the Lich's shields first, then attack it directly." } },
+    { "match": "@twilightforest:*", "then": { "hint": "Twilight Forest mobs hit hard. Bring better armor than in the Overworld." } }
+  ]
 }
 ```
 
@@ -39,11 +39,11 @@ The most specific key wins, so the boss tip beats the mod-wide tip:
 
 ```json
 {
-  "hintMap": {
-    "minecraft:lava @dim:minecraft:the_nether": "Carry Fire Resistance potions in the Nether.",
-    "minecraft:fall @dim:minecraft:the_end": "Bring Slow Falling or a water bucket to the End.",
-    "* @dim:mypack:deep_dark_dimension": "Nothing here is fair. Bring friends."
-  }
+  "rules": [
+    { "match": "minecraft:lava @dim:minecraft:the_nether", "then": { "hint": "Carry Fire Resistance potions in the Nether." } },
+    { "match": "minecraft:fall @dim:minecraft:the_end", "then": { "hint": "Bring Slow Falling or a water bucket to the End." } },
+    { "match": "* @dim:mypack:deep_dark_dimension", "then": { "hint": "Nothing here is fair. Bring friends." } }
+  ]
 }
 ```
 
@@ -51,11 +51,11 @@ The most specific key wins, so the boss tip beats the mod-wide tip:
 
 ```json
 {
-  "renameMap": {
-    "mob:minecraft:zombie @item:minecraft:iron_sword": "Armed Zombie",
-    "mob:minecraft:zombie @item:*diamond*": "&bWell-Equipped Zombie",
-    "minecraft:arrow @minecraft:skeleton": "Skeleton Sniper"
-  }
+  "rules": [
+    { "match": "mob:minecraft:zombie @item:*diamond*", "then": { "name": "&bWell-Equipped Zombie" } },
+    { "match": "mob:minecraft:zombie @item:minecraft:iron_sword", "then": { "name": "Armed Zombie" } },
+    { "match": "minecraft:arrow @minecraft:skeleton", "then": { "name": "Skeleton Sniper" } }
+  ]
 }
 ```
 
@@ -63,10 +63,10 @@ The most specific key wins, so the boss tip beats the mod-wide tip:
 
 ```json
 {
-  "hintMap": {
-    "minecraft:lava": "lang:mypack.hint.lava",
-    "mob:minecraft:creeper": "lang:mypack.hint.creeper"
-  }
+  "rules": [
+    { "match": "minecraft:lava", "then": { "hint": "lang:mypack.hint.lava" } },
+    { "match": "mob:minecraft:creeper", "then": { "hint": "lang:mypack.hint.creeper" } }
+  ]
 }
 ```
 
@@ -76,45 +76,78 @@ Then in a resource pack: `assets/mypack/lang/en_us.json`, `ja_jp.json`, ... with
 
 ```json
 {
-  "defaultIgnoredDamageIds": [
-    "minecraft:cactus",
-    "minecraft:sweetBerryBush",
-    "*radiation_tick*"
+  "rules": [
+    { "match": "minecraft:cactus", "then": { "ignore": true } },
+    { "match": "minecraft:sweetBerryBush", "then": { "ignore": true } },
+    { "match": "*radiation_tick*", "then": { "ignore": true } }
   ]
 }
 ```
 
-## Locking settings
+## Settings and locks
 
-Always show tips and the mod name, never let players post coordinates:
+### Always show tips and the mod name, never let players post coordinates
 
 ```json
 {
-  "lockedFeatures": ["showHints", "showSourceModName", "includeCoordsInCopy"]
+  "settings": {
+    "showHints": { "value": true, "locked": true },
+    "showSourceModName": { "value": true, "locked": true },
+    "includeCoordsInCopy": { "value": false, "locked": true }
+  }
 }
 ```
 
-Plus in `whathitme-common.cfg`: `includeCoordsInCopy=false` (a lock alone keeps the pack's value, so set the value you want there).
+### Same look for everyone
 
-## Death triggers
+```json
+{
+  "locks": { "personal": ["renames", "hints", "templates"], "templates": ["summary", "copy"] }
+}
+```
+
+### Armor details and /whm stats unlock with progress
+
+```json
+{
+  "settings": {
+    "showMitigationDetails": {
+      "if": ["advancement:minecraft:story/obtain_armor"], "value": true,
+      "else": { "value": false, "locked": true },
+      "message": "&aArmor details unlocked: hover a hit to see what your armor blocked."
+    },
+    "command.stats": { "if": ["advancement:minecraft:story/mine_stone"], "else": { "locked": true }, "message": "&a/whm stats unlocked" }
+  }
+}
+```
+
+### No distance or owner anywhere
+
+```json
+{ "disabledVariables": ["attacker_distance", "attacker_owner"] }
+```
+
+## Triggers
 
 ### Consolation bread after the first creeper death
 
 ```json
 {
-  "deathTriggers": [
-    { "match": "mob:minecraft:creeper", "command": "give {player} minecraft:bread 4", "oncePerPlayer": true }
+  "rules": [
+    { "match": "mob:minecraft:creeper", "then": { "triggers": { "commands": ["give {player} minecraft:bread 4"], "oncePerPlayer": true } } }
   ]
 }
 ```
 
 ### Count deaths per cause in scoreboards
 
+Only one set of triggers runs per death, so put the special rule first:
+
 ```json
 {
-  "deathTriggers": [
-    { "match": "minecraft:lava", "command": "scoreboard players add {player} deaths_lava 1" },
-    { "match": "mob:*", "command": "scoreboard players add {player} deaths_mob 1" }
+  "rules": [
+    { "match": "minecraft:lava", "then": { "triggers": { "commands": ["scoreboard players add {player} deaths_lava 1"] } } },
+    { "match": "mob:*", "then": { "triggers": { "commands": ["scoreboard players add {player} deaths_mob 1"] } } }
   ]
 }
 ```
@@ -123,13 +156,13 @@ Plus in `whathitme-common.cfg`: `includeCoordsInCopy=false` (a lock alone keeps 
 
 ```json
 {
-  "deathTriggers": [
-    { "match": "@twilightforest:*", "command": "say {player} fell to {attacker_name} ({damage} HP hit)", "cooldownSeconds": 30 }
+  "rules": [
+    { "match": "@twilightforest:*", "then": { "triggers": { "commands": ["say {player} fell to {attacker_name} ({damage} HP hit)"], "cooldownSeconds": 30 } } }
   ]
 }
 ```
 
-## Templates <Badge type="tip" text="1.3.0+" />
+## Templates
 
 ### Minimal respawn summary
 
@@ -185,33 +218,26 @@ Plus in `whathitme-common.cfg`: `includeCoordsInCopy=false` (a lock alone keeps 
       "Last {total_seconds}s: {total} hearts in {total_hits} hits",
       "{equipment}"
     ]
-  }
+  },
+  "locks": { "templates": ["copy"] }
 }
 ````
 
-### Keep players' templates out of the summary
+## Death messages
 
 ```json
 {
-  "lockedFeatures": ["templates.summary"]
-}
-```
-
-## Custom death messages <Badge type="tip" text="1.3.0+" />
-
-```json
-{
-  "deathMessages": {
-    "*@twilightforest:lich": "{player} was outsmarted by the Lich",
-    "minecraft:lava @dim:minecraft:the_nether": "{player} took a bath in Nether lava",
-    "mob:minecraft:zombie @item:*sword*": "{player} was cut down by {attacker_name} wielding {weapon|a blade}"
-  }
+  "rules": [
+    { "match": "*@twilightforest:lich", "then": { "deathMessage": "{player} was outsmarted by the Lich" } },
+    { "match": "minecraft:lava @dim:minecraft:the_nether", "then": { "deathMessage": "{player} took a bath in Nether lava" } },
+    { "match": "mob:minecraft:zombie @item:*sword*", "then": { "deathMessage": "{player} was cut down by {attacker_name} wielding {weapon|a blade}" } }
+  ]
 }
 ```
 
 On Forge / NeoForge servers, only players with the mod see these. See the [support matrix](/modpack/death-messages#support-matrix).
 
-## Progression rules <Badge type="tip" text="1.3.0+" /> {#progression-rules}
+## Progress {#progression-rules}
 
 ### ??? until the boss quest is done (FTB Quests)
 
@@ -220,10 +246,9 @@ On Forge / NeoForge servers, only players with the mod see these. See the [suppo
   "rules": [
     {
       "match": "*@twilightforest:lich",
-      "unless": ["ftbquests:1A2B3C4D5E6F7081"],
-      "name": "&k???",
-      "hint": "",
-      "hide": ["damage_id", "attacker", "mod", "weapon", "death_message"]
+      "if": ["ftbquests:1A2B3C4D5E6F7081"],
+      "then": { "name": "&dThe Lich", "hint": "Hit the shields first." },
+      "else": { "name": "&k???", "hide": ["damage_id", "attacker", "mod", "weapon", "death_message", "tip"] }
     }
   ]
 }
@@ -239,9 +264,11 @@ Replace `1A2B3C4D5E6F7081` with the id of your boss quest. On Forge / NeoForge, 
     {
       "match": "* @dim:mypack:the_abyss",
       "unless": ["stage:abyss"],
-      "name": "Something in the dark",
-      "hint": "You are not ready for this place yet.",
-      "hide": ["attacker", "mod", "weapon", "environment", "position", "death_message"]
+      "then": {
+        "name": "Something in the dark",
+        "hint": "You are not ready for this place yet.",
+        "hide": ["attacker", "mod", "weapon", "environment", "position", "death_message"]
+      }
     }
   ]
 }
@@ -254,48 +281,42 @@ Count deaths with a vanilla objective (`/scoreboard objectives add deaths deathC
 ```json
 {
   "rules": [
-    { "match": "minecraft:lava", "if": ["score:deaths>=3"], "hint": "&eStill dying in lava? Carry a water bucket and Fire Resistance!" }
+    { "match": "minecraft:lava", "if": ["score:deaths>=3"],
+      "then": { "hint": "&eStill dying in lava? Carry a water bucket and Fire Resistance!" } }
   ]
 }
 ```
 
-### Reveal after an advancement, with a special first-death message
+Without an `else`, the normal tip shows until the third death.
+
+### Reveal after an advancement, with a message on the first death before it
 
 ```json
 {
   "rules": [
     {
       "match": "*@minecraft:warden",
-      "unless": ["advancement:minecraft:adventure/avoid_vibration"],
-      "name": "&8The Thing Below",
-      "hint": "Sneak. It hears everything.",
-      "hide": ["attacker", "mod"],
-      "commands": ["tellraw {player} {\"text\":\"You met something terrible. Sneak next time.\",\"color\":\"dark_gray\"}"],
-      "oncePerPlayer": true
+      "if": ["advancement:minecraft:adventure/avoid_vibration"],
+      "then": { "name": "&8The Warden", "hint": "Sneak. It hears everything." },
+      "else": {
+        "name": "&8The Thing Below",
+        "hide": ["attacker", "mod"],
+        "triggers": { "commands": ["tellraw {player} {\"text\":\"You met something terrible. Sneak next time.\",\"color\":\"dark_gray\"}"], "oncePerPlayer": true }
+      }
     }
   ]
 }
 ```
 
-### Special rule first, general rule second
-
-Rules use the **first** match, so order them from special to general:
+### A trigger only for new players
 
 ```json
 {
   "rules": [
-    { "match": "twilightforest:lich_bolt @twilightforest:lich", "unless": ["tag:lich_known"], "name": "A strange bolt", "hint": "Try swinging your sword at it." },
-    { "match": "*@twilightforest:lich", "unless": ["tag:lich_known"], "name": "???", "hint": "", "hide": ["attacker", "mod"] }
+    { "match": "*", "unless": ["tag:veteran"],
+      "then": { "triggers": { "commands": ["give {player} minecraft:cooked_beef 8"], "cooldownSeconds": 600 } } }
   ]
 }
 ```
 
-### A death trigger only for new players
-
-```json
-{
-  "deathTriggers": [
-    { "match": "*", "command": "give {player} minecraft:cooked_beef 8", "unless": ["tag:veteran"], "cooldownSeconds": 600 }
-  ]
-}
-```
+Put it at the end of the list: a rule further up that has triggers runs instead of this one.

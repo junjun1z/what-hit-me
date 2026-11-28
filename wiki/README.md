@@ -28,9 +28,8 @@ wiki/
 
 When you add a page, add it in both languages and to both sidebars (`sidebar()` in `.vitepress/config.mts` builds them from one list).
 
-Markers used in the pages:
+The pages describe the current major version only (2.x). Markers:
 
-- `<Badge type="tip" text="1.3.0+" />`: feature new in 1.3.0
 - `<!-- TODO media: ... -->`: an HTML comment (not shown on the page) where an in-game screenshot or GIF will be added after QA. `grep -rn "TODO media" --include=*.md --exclude-dir=node_modules .` lists them.
 
 ## Deploying on Vercel

@@ -1,9 +1,9 @@
-# Templates <Badge type="tip" text="1.3.0+" />
+# Templates
 
 Templates let you rewrite what What Hit Me? shows, line by line, with `{variables}`. Pack makers set them in the pack folder; players can have personal ones.
 
 ::: info Nothing changes until you write one
-Without a template every output looks exactly like 1.2.0, in every language. You only replace the outputs you want.
+Without a template every output uses the built-in look, in every language. You only replace the outputs you want.
 :::
 
 ## The outputs
@@ -16,7 +16,7 @@ Without a template every output looks exactly like 1.2.0, in every language. You
 | `alert` | The totem / prevented death / heavy-hit chat alert | |
 | `copy` | The text copied by `[Copy]` / `[Copy Recap]` | |
 
-Custom death messages use the same syntax, see [Custom death messages](/modpack/death-messages).
+Death messages of rules use the same syntax, see [Death messages](/modpack/death-messages).
 
 ## Where templates come from
 
@@ -24,10 +24,11 @@ Custom death messages use the same syntax, see [Custom death messages](/modpack/
 |---|---|---|
 | 1 (highest) | Personal | `config/whathitme/whathitme-client-templates.json` (client) |
 | 2 | Pack | `"templates"` in any `config/whathitme/pack/**/*.json` |
-| 3 | Built-in | The normal 1.2.0 output |
+| 3 | Built-in | The normal output |
 
-- Lock an output with `lockedFeatures` (`templates` or `templates.<output>`) and personal templates are ignored for it. See [Locked features](/modpack/locked-features#locking-templates).
-- A [progression rule](/modpack/rules) with `enforce` (or `hide`) skips personal templates for its records, so players cannot get around hidden fields.
+- Lock an output (`"locks": { "templates": ["summary"] }`, or the lock in the [Templates tab](/modpack/pack-editor#templates-tab)) and personal templates are ignored for it; lock `templates` in the personal group to ignore every personal template. See [Settings & locks](/modpack/settings#templates).
+- A [rule](/modpack/rules) branch that hides fields skips personal templates for its records, so players cannot get around hidden fields.
+- Variables the pack [switched off](/modpack/settings#templates) render empty in every template.
 - On a server, pack templates are also used for the English chat sent to players without the mod.
 
 ## Writing a template

@@ -1,4 +1,4 @@
-# Script API reference <Badge type="tip" text="1.3.0+" />
+# Script API reference
 
 The methods and objects every binding offers ([KubeJS](/modpack/kubejs), [CraftTweaker](/modpack/crafttweaker), [MineTweaker 3](/modpack/minetweaker)) and the Java API other mods can call. Where a binding differs, its page says so (for example the `Api` / `Player` objects of MineTweaker 3).
 
@@ -8,12 +8,14 @@ The methods and objects every binding offers ([KubeJS](/modpack/kubejs), [CraftT
 |---|---|
 | `condition(name, [description,] fn)` | rule condition `script:<name>`; `fn(player)` returns true / false |
 | `variable(name, [description,] fn)` | template variable `{script:<name>}`; `fn(player, damage)` returns text (`&` colors, `lang:` keys) |
-| `addRename(key, name)` / `addHint(key, tip)` | like `renameMap` / `hintMap` ([match keys](/modpack/match-keys)) |
-| `addDeathMessage(key, message)` | like [`deathMessages`](/modpack/death-messages) |
+| `addRule(rule)` | a [rule](/modpack/rules) with `match`, conditions, `then` / `else` (an object in KubeJS, JSON text in ZenScript) |
 | `addTemplate(output, lines)` | a [template](/modpack/templates) of `hover`, `line`, `summary`, `alert` or `copy` |
-| `addRule(rule)` | an entry of the [`rules`](/modpack/rules) list (an object in KubeJS, JSON text in ZenScript) |
+| `setSetting(key, value, locked)` | a pack value and lock of a setting ([Settings & locks](/modpack/settings)); an empty value only locks |
+| `setSettingRule(key, json)` | a setting with [unlock conditions](/modpack/settings#unlock-conditions): a display switch or `command.<name>` and its object |
+| `addLock(group, name)` | lock a command (`commands`), a personal feature (`personal`: `renames`, `hints`, `ignore`, `templates`) or a template output (`templates`) |
+| `disableVariable(name)` | switch a template variable off (renders empty everywhere) |
 
-Names use letters, digits, `_`, `.` and `-` and are not case-sensitive. Registering a name again replaces it. Runtime entries are an extra pack source merged **after** the pack files; the pack files themselves are never changed. In `/whm reload` they appear as `script:<mod>`.
+Names use letters, digits, `_`, `.` and `-` and are not case-sensitive. Registering a name again replaces it. Runtime entries are an extra pack source after the pack files: their rules come after the files' rules, their settings and templates replace the files' entries of the same key, locks and switched-off variables add up. The pack files themselves are never changed. In `/whm reload` and the pack editor they appear as `script:<mod>` (read-only).
 
 ## Events
 
@@ -24,7 +26,7 @@ Names use letters, digits, `_`, `.` and `-` and are not case-sensitive. Register
 | `respawn` | `player`, `death` | - |
 | `alert` | `player`, `kind` (`totem`, `heavy`, `prevented`), `damage`, `snapshot` | - |
 
-`hide` takes the field names of the rules `hide` list. A matching rule still wins for name and tip; hidden fields of rules and scripts add up. Summary lines and badges accept `&` colors, `lang:` keys and template variables such as `{player}`.
+`hide` takes the field names of the rules `hide` list. A rule that sets a name or tip still wins; hidden fields of rules and scripts add up. Summary lines and badges accept `&` colors, `lang:` keys and template variables such as `{player}`.
 
 ## Damage
 
@@ -42,10 +44,10 @@ KubeJS also: `directName`, `modName`, `ownerName`, `rawAmount`, `absorbed`, `tim
 | `lastDeath(player)` | the last death recap, or nothing |
 | `history(player, n)` | the newest `n` records, oldest first |
 | `stats(player)` | `deaths`, `damageTaken`, `causes` (KubeJS) |
-| `test(player, damageId[, entityId])` | what `/whm test` shows for that player: `name`, `hint`, `rule`, `hidden`, `deathMessage`, `commands` |
+| `test(player, damageId[, entityId])` | what `/whm test` shows for that player: `name`, `hint`, `rule` (the first matching rule), `fieldRules` (field -> "match (file #n)"), `hidden`, `ignored`, `deathMessage`, `commands` |
 | `check(player, condition)` | any rule condition, e.g. `check(player, 'advancement:minecraft:story/mine_diamond')` |
 | `registrations()` (KubeJS) | what scripts have registered: `kind`, `owner`, `name`, `value`, `fromHook`, `failed` |
-| `apiVersion` (KubeJS) | version of the What Hit Me? API, currently `1`; it goes up when methods are added |
+| `apiVersion` (KubeJS) | version of the What Hit Me? API, `2` in What Hit Me? 2.0 |
 
 ## Java API for mod developers {#java-api}
 
@@ -58,11 +60,13 @@ WhatHitMeApi.listen("mymod", DeathEvent.class, e -> e.addSummaryLine("&7Tip from
 
 | Method | Does |
 |---|---|
-| `API_VERSION` | `1` in 1.3.0 |
+| `API_VERSION` | `2` (What Hit Me? 2.0) |
 | `registerCondition(owner, name, description, condition)` / `registerVariable(owner, name, description, variable)` | `script:<name>` condition (`WhmPlayer -> boolean`) / `{script:<name>}` variable (`(WhmPlayer, WhmDamage) -> text`) |
 | `listen(owner, eventClass, listener)` / `listen(owner, "death", listener)` | `DamageRecordedEvent`, `DeathEvent`, `RespawnEvent`, `AlertEvent` (names `damageRecorded`, `death`, `respawn`, `alert`) |
 | `onRegister(owner, hook)` | Runs the hook on every rebuild (server start, `/whm reload`, the script mod's reload; at once when the server is already running). What it registers is removed before each rebuild. One hook per owner: a new one replaces the old one |
-| `addRename`, `addHint`, `addDeathMessage`, `addTemplate`, `addRule(owner, ...)` | Runtime pack entries (source `script:<owner>`), merged after the pack files |
+| `addRule(owner, map or json)`, `addTemplate(owner, output, lines)` | Runtime rules and templates (source `script:<owner>`), after the pack files |
+| `setSetting(owner, key, value, locked)`, `setSettingRule(owner, key, map or json)` | Pack values, locks and unlock conditions of settings |
+| `lock(owner, group, name)` with `LOCK_COMMANDS` / `LOCK_PERSONAL` / `LOCK_TEMPLATES`, `disableVariable(owner, name)` | Locks and switched-off variables |
 | `lastDeath(player)`, `history(player, n)`, `stats(player)`, `test(player, damageId, entityId[, assume])`, `player(player)` | Read access; `player(...)` gives a `WhmPlayer` with `getUuid()`, `getName()`, `getNativePlayer()` and `check(condition)` |
 | `registrations()` | Everything registered, with owner and failures |
 | `clear(owner)` / `removeHooks(owner)` | Remove everything of an owner / only its register hooks |

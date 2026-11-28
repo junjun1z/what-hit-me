@@ -1,4 +1,4 @@
-# FTB Quests <Badge type="tip" text="1.3.0+" />
+# FTB Quests
 
 `ftbquests:<id>` is true when the quest or chapter is completed by the player's team. On FTB Quests 1.15.2 (1502) and 1.16.4 (1604) progress belongs to the player instead of a team. See [Quest mods](/modpack/quest-mods) for how quest conditions work in general.
 
@@ -55,30 +55,34 @@ A chapter counts as completed when FTB Quests reports it completed (all its ques
 
 ## Example rules
 
-The boss is `???` with no tip until the team has finished the boss quest:
+The boss is `???` with no tip until the team has finished the boss quest, and the first death to it before the quest gives two golden apples:
 
 ```json
 {
   "rules": [
     {
       "match": "*@twilightforest:naga",
-      "unless": ["ftbquests:4F2A9C1D7B3E6A05"],
-      "name": "???",
-      "hint": "",
-      "hide": ["attacker", "mod", "weapon"]
-    }
+      "if": ["ftbquests:4F2A9C1D7B3E6A05"],
+      "then": { "name": "&2The Naga", "hint": "Strafe around it; it cannot turn quickly." },
+      "else": {
+        "name": "???",
+        "hide": ["attacker", "mod", "weapon", "tip"],
+        "triggers": { "commands": ["give {player} minecraft:golden_apple 2"], "oncePerPlayer": true }
+      }
+    },
+    { "match": "minecraft:lava", "if": ["ftbquests:1B6D0E42C9A7F830"],
+      "then": { "hint": "Your Netherite gear floats in lava. Look for it at the surface." } }
   ]
 }
 ```
 
-A tip that only shows after the "Nether" chapter, and a one-time reward for dying to the boss before the quest:
+A setting that unlocks with a chapter (players see "unlocks with progress" in their settings screen until then):
 
 ```json
 {
-  "rules": [
-    { "match": "minecraft:lava", "if": ["ftbquests:1B6D0E42C9A7F830"], "hint": "Your Netherite gear floats in lava. Look for it at the surface." },
-    { "match": "*@twilightforest:naga", "unless": ["ftbquests:4F2A9C1D7B3E6A05"], "commands": "give {player} minecraft:golden_apple 2", "oncePerPlayer": true }
-  ]
+  "settings": {
+    "command.stats": { "if": ["ftbquests:1B6D0E42C9A7F830"], "else": { "locked": true }, "message": "&a/whm stats unlocked" }
+  }
 }
 ```
 

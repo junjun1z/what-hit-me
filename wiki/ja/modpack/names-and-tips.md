@@ -1,55 +1,59 @@
-# 名前・ヒント・非表示 ID
+# 名前・ヒント・非表示・隠す
 
-## カスタム名：`renameMap`
+この 4 つは[ルール](/ja/modpack/rules)の動作です。`then`（条件があるルールでは `else` にも）に書きます。
 
-ダメージの表示名を置き換えます（パネル、詳細表示、チャット、コピー文）。
+## 名前：`name` {#names-name}
+
+攻撃に表示する名前を置き換えます（パネル、詳細表示、チャット、コピー、死亡メッセージの変数 `{name}`）。
 
 ```json
 {
-  "renameMap": {
-    "minecraft:outOfWorld": "&5奈落",
-    "mob:minecraft:zombie @item:minecraft:iron_sword": "武装ゾンビ",
-    "*@twilightforest:lich": "&dリッチ",
-    "draconicevolution:chaos": "lang:mypack.damage.chaos"
-  }
+  "rules": [
+    { "match": "minecraft:outOfWorld", "then": { "name": "&5深淵" } },
+    { "match": "mob:minecraft:zombie @item:minecraft:iron_sword", "then": { "name": "武装ゾンビ" } },
+    { "match": "*@twilightforest:lich", "then": { "name": "&dリッチ" } },
+    { "match": "draconicevolution:chaos", "then": { "name": "lang:mypack.damage.chaos" } }
+  ]
 }
 ```
 
-## カスタムヒント：`hintMap`
+## ヒント：`hint` {#tips-hint}
 
 自動の対策ヒントを置き換えます。
 
 ```json
 {
-  "hintMap": {
-    "mob:minecraft:creeper": "クリーパーはシューッと鳴ってから爆発する。走って離れよう！",
-    "minecraft:lava @dim:minecraft:the_nether": "ネザーでは耐火のポーションを持ち歩こう。",
-    "mob:lycanitesmobs:*": "lang:mypack.hint.lycanites"
-  }
+  "rules": [
+    { "match": "mob:minecraft:creeper", "then": { "hint": "クリーパーは爆発の前にシューッと鳴る。走って逃げよう！" } },
+    { "match": "minecraft:lava @dim:minecraft:the_nether", "then": { "hint": "ネザーでは耐火のポーションを持ち歩こう。" } },
+    { "match": "mob:lycanitesmobs:*", "then": { "hint": "lang:mypack.hint.lycanites" } }
+  ]
 }
 ```
 
-## 値の書き方
+ルールのヒントがなければ自動のヒントが出ます（`enableAutoHints`）。ヒントを**出さない**には隠します：`"hide": ["tip"]`。
 
-| 書いたもの | 表示 |
+## 値 {#values}
+
+| 書き方 | プレイヤーに見えるもの |
 |---|---|
-| `普通の文章` | その文章 |
-| `&5奈落` | 色付きの文章。`&0`〜`&f` が色、`&l` が太字、`&n` が下線、`&r` がリセット。セクション記号も使えます。 |
-| `lang:mypack.hint.lava` | プレイヤーの言語でのそのキーの翻訳（リソースパックから） |
-| `mypack.hint.lava` | 値が既知の翻訳キーなら、これも翻訳されます |
-| `""`（空） | 前の pack ファイルの項目を削除 |
+| `普通の文字` | その文字 |
+| `&5深淵` | 色付きの文字。`&0`〜`&f` は色、`&l` 太字、`&n` 下線、`&r` リセット。セクション記号も使えます |
+| `正体不明の {damage_name}` | [テンプレート変数](/ja/modpack/templates#variables)が埋められる |
+| `lang:mypack.hint.lava` | そのキーのプレイヤーの言語での翻訳（リソースパックから） |
+| `""`（空） | 未設定：次のルールが決める |
 
-キーは[マッチキー](/ja/modpack/match-keys)です：ダメージ ID、`@エンティティ`、`@item:`、`@dim:`、ワイルドカード。
+パックエディターの長い文章は折り返して表示されるので、書いている間もヒント全体が見えます。
 
-### 名前とヒントを翻訳する
+### 名前とヒントの翻訳 {#translating-names-and-tips}
 
-1. pack ファイルで `lang:` の値を使います。
+1. ルールに `lang:` の値を書きます：
 
    ```json
-   { "hintMap": { "minecraft:lava": "lang:mypack.hint.lava" } }
+   { "match": "minecraft:lava", "then": { "hint": "lang:mypack.hint.lava" } }
    ```
 
-2. キーをリソースパックに入れます。たとえば `assets/mypack/lang/en_us.json` と `ja_jp.json`：
+2. リソースパックにキーを追加します。例：`assets/mypack/lang/en_us.json` と `ja_jp.json`：
 
    ```json
    { "mypack.hint.lava": "Carry a water bucket." }
@@ -59,60 +63,66 @@
    { "mypack.hint.lava": "水バケツを持ち歩こう。" }
    ```
 
-翻訳は各プレイヤーのクライアントで行われるので、それぞれが自分の言語で読めます。
+翻訳は各プレイヤーのクライアントで行われるので、プレイヤーはそれぞれ自分の言語で見られます。
 
-::: warning mod なしのプレイヤー
-サーバーはリソースパックを読めないため、mod なしのプレイヤー（サーバーからの英語チャット）には翻訳キーがそのまま見えることがあります。mod なしで参加する人が多いなら、普通の文章にするか [requireClientMod](/ja/modpack/require-client-mod) を使ってください。
+::: warning mod を入れていないプレイヤー
+サーバーはリソースパックを読めないので、mod を入れていないプレイヤー（サーバーからの英語チャット）にはキーがそのまま見えることがあります。そういうプレイヤーが多いなら、普通の文字を使うか [requireClientMod](/ja/modpack/require-client-mod) を使ってください。
 :::
 
-## ダメージを隠す {#hiding-damage}
+## 非表示 {#hiding-damage}
 
-`defaultIgnoredDamageIds` は、全員に対してダメージを隠します。パネル、履歴、要約に表示されません。
+`"ignore": true` はそのダメージを全員に対して非表示にします。パネル・履歴・要約に出ません。死亡のとどめの一撃は表示されます。
 
 ```json
 {
-  "defaultIgnoredDamageIds": [
-    "minecraft:cactus",
-    "minecraft:sweetBerryBush",
-    "somemod:*_tick"
+  "rules": [
+    { "match": "minecraft:cactus", "then": { "ignore": true } },
+    { "match": "minecraft:sweet_berry_bush", "then": { "ignore": true } },
+    { "match": "somemod:*_tick", "then": { "ignore": true } }
   ]
 }
 ```
 
-- プレイヤーは `/whm ignore <id>` や `[Mute]` ボタンで、自分用にさらに隠せます。
-- `whathitme-common.cfg` の `ignoredDamageIds` も pack のキーと同じ働きです。
-- ごく小さなダメージをそもそも記録しないようにするには `minDamageThreshold`（初期値 0.05）を使います。
+- `"ignore": false` は明示的な「非表示にしない」です。後のルール（たとえば一般的な `"*"` のルール）がそのダメージを非表示にするのを止めます。
+- プレイヤーは `/whm ignore <key>`、`[Mute]` ボタン、[個人モード](/ja/player/settings#your-own-names-tips-and-hidden-damage)で自分用にさらに隠せます。
+- `minDamageThreshold`（既定 0.05）より小さいダメージは、そもそも記録されません。
 
-## 名前とヒントを設定するほかの方法
+## 隠す {#hide}
 
-| 場所 | 範囲 | 複合キー |
-|---|---|---|
-| pack の JSON（`pack/*.json`） | 全員 | 可 |
-| `whathitme-common.cfg` の `renameMap` / `hintMap` | 全員。pack の JSON より優先 | 可 |
-| `/whm server rename` / `sethint`（OP） | `whathitme-common.cfg` に書き込む | 可（1 コマンドで 1 キー） |
-| `whathitme-client.cfg`、クライアントでの `/whm rename` | そのプレイヤーだけ。何よりも優先 | 可 |
-| [進行度ルール](/ja/modpack/rules)の `name` / `hint` <Badge type="tip" text="1.3.0+" /> | プレイヤーの進行度ごと。`renameMap` / `hintMap` より優先 | 可 |
+`hide` に並べた部分は `???` と表示され、**パケットを作る前にサーバーで取り除かれます**。`/whm search`、`/whm inspect`、コピーの文章でも同じです。
 
-::: tip 全部の一覧から始める
-`/whm dump` は、既知のダメージ ID とすべての mob を値を空にして並べた `config/whathitme/hint_template.cfg` を書き出します。そのブロックを `whathitme-common.cfg` に貼り付けて、必要なものだけ埋めてください。空の値は無視されます。[スキャナー・dump・/whm test](/ja/modpack/scanner) を参照。
-:::
+| 項目 | 取り除くもの |
+|---|---|
+| `damage_id` | ダメージ ID（`whathitme:hidden` として送る）。`[Copy ID]` / `[Mute]` と ID の行もなくなる |
+| `attacker` | 攻撃者の名前・ID・飛び道具・持ち主・距離・透明化。近接の ID（`mob:...`）も隠す |
+| `mod` | mod の名前 |
+| `weapon` | 武器、その ID とエンチャント |
+| `death_message` | 死亡メッセージ（置き換え。[隠した死亡メッセージ](/ja/modpack/death-messages#hidden-death-messages)を参照） |
+| `tip` | ヒント |
+| `properties` | ダメージの属性 |
+| `environment` | ブロック / 液体 / 手に持っていたアイテムの情報 |
+| `owner` | ペット・タレット・飛び道具の持ち主 |
+| `distance` | 攻撃者までの距離 |
+| `position` | ディメンションと座標（コピーの文章でも） |
 
-## 大きな pack {#large-packs}
+何かを隠す側が使われている間、その記録は**強制**されます。プレイヤーの個人の名前・ヒント・テンプレートはその記録に使われないので、隠した情報を取り戻すことはできません。そのとき `/whm test` は「強制」と表示します。
 
-What Hit Me? 1.3 のサーバーは、リストがどれだけ長くても 1.3 のクライアントにすべての項目を送ります。**What Hit Me? 1.2 のクライアント**が受け取るのは各リスト（設定ファイルの `renameMap` と `hintMap`、pack フォルダーの `renameMap` と `hintMap`、非表示 ID、ロックした機能）の最初の 1000 項目だけです。文章がとても長いとさらに少なくなることがあります（1 パケットは約 1 MB まで）。それより後の項目は、そのクライアントでは元の名前のまま、ヒントなしで表示されます。mod を入れていないプレイヤーと、サーバーが決める部分（ルール、死亡メッセージ、サーバーからのチャット）には影響しません。リストが 1000 項目を超えると `/whm reload` とサーバーログに警告が出ます。
+## 個人設定 {#personal-entries}
 
-::: tip ワイルドカードでキーをまとめる
-[ワイルドカードのキー](/ja/modpack/match-keys#ワイルドカード) 1 つで何百もの ID をまとめられ、pack の手入れも楽になります：
+プレイヤーはパックの上に自分の名前・ヒント・非表示を追加できます（パックエディターの個人モード、`/whm rename`、`/whm sethint`、`/whm ignore`）。プレイヤーの `whathitme-client.cfg` に保存され、強制された記録以外ではルールの名前やヒントより優先されます。全員に同じ見た目にしたいなら[設定とロック](/ja/modpack/settings#personal)でロックしてください。
+
+## 大きなパック {#large-packs}
+
+ルールの数に上限はありません。ルールはサーバーで評価され、結果だけが送られます。6000 個のルールを持つパックでもテストしました。それでも、1 つの[ワイルドカードのキー](/ja/modpack/match-keys#wildcards)で何百もの ID をまとめられ、パックの管理も楽になります：
 
 ```json
 {
-  "hintMap": {
-    "*@twilightforest:lich": "柱の陰に隠れて、シールドの弾を打ち返す。",
-    "@twilightforest:*": "Twilight Forest の mob：Twilight Forest のガイドを確認。",
-    "*acid*": "酸：防具をフルで着るか、耐火のポーションを飲む。"
-  }
+  "rules": [
+    { "match": "*@twilightforest:lich", "then": { "hint": "柱の陰に隠れ、盾の弾を打ち返そう。" } },
+    { "match": "@twilightforest:*", "then": { "hint": "黄昏の森の mob：黄昏の森のガイドを確認しよう。" } },
+    { "match": "*acid*", "then": { "hint": "酸：防具を全部着るか、耐火のポーションを飲もう。" } }
+  ]
 }
 ```
 
-いちばん具体的なキーが優先されるので、一般的なキーと並べて特別な項目をいくつか残せます。
-:::
+特別なルールは一般的なルールの上に置いてください。項目を最初に設定したルールが勝ちます。

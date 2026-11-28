@@ -24,10 +24,11 @@ It adds no blocks or items and creates no world data. It runs on the client, on 
 | `[Copy Recap]` as Markdown for bug reports | Client | [Chat summary & alerts](/player/chat#copy-recap) |
 | Damage history, stats, effects, search | Commands | [History, stats & search](/player/tools) |
 | Settings screen on every version and loader | Client | [Settings screen](/player/settings) |
-| Pack folder: names, tips, hidden ids, locked settings, death triggers | Server / pack | [Modpack makers](/modpack/) |
-| Templates for every output, in-game editor <Badge type="tip" text="1.3.0+" /> | Pack / player | [Templates](/modpack/templates) |
-| Custom death messages <Badge type="tip" text="1.3.0+" /> | Server / pack | [Custom death messages](/modpack/death-messages) |
-| Progression rules (quests, advancements, scores) <Badge type="tip" text="1.3.0+" /> | Server / pack | [Progression rules](/modpack/rules) |
+| Your own names, tips and hidden damage | Player | [Settings screen](/player/settings#your-own-names-tips-and-hidden-damage) |
+| Rules: names, tips, death messages, commands, ignore, hide, with progress conditions | Server / pack | [Rules](/modpack/rules) |
+| Settings and locks of the modpack, unlocked by progress | Server / pack | [Settings & locks](/modpack/settings) |
+| Templates for every output, in-game editor | Pack / player | [Templates](/modpack/templates) |
+| In-game pack editor | Server / pack | [Pack editor](/modpack/pack-editor) |
 
 ## Built to stay out of the way
 

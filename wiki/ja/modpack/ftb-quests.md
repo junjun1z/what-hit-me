@@ -1,4 +1,4 @@
-# FTB Quests <Badge type="tip" text="1.3.0+" />
+# FTB Quests
 
 `ftbquests:<id>` は、そのクエストかチャプターをプレイヤーのチームが達成しているときに真になります。FTB Quests 1.15.2（1502）と 1.16.4（1604）では、進行度はチームではなくプレイヤー個人のものです。クエスト条件全体のしくみは[クエスト mod](/ja/modpack/quest-mods)を見てください。
 
@@ -53,32 +53,36 @@
 
 ![パックエディターの条件の選択。サーバーの FTB Quests のチャプターとクエストが並ぶ](/images/ja/pack-editor-condition-ftbquests.webp)
 
-## ルールの例
+## ルールの例 {#example-rules}
 
-チームがボスのクエストを終えるまで、ボスは `???` でヒントもなし：
+チームがボスのクエストを終えるまで、ボスは `???` でヒントもなし。クエストの前にボスに倒されると、最初の 1 回だけ金のリンゴを 2 個もらえます：
 
 ```json
 {
   "rules": [
     {
       "match": "*@twilightforest:naga",
-      "unless": ["ftbquests:4F2A9C1D7B3E6A05"],
-      "name": "???",
-      "hint": "",
-      "hide": ["attacker", "mod", "weapon"]
-    }
+      "if": ["ftbquests:4F2A9C1D7B3E6A05"],
+      "then": { "name": "&2ナーガ", "hint": "横に回り込もう。素早くは向きを変えられない。" },
+      "else": {
+        "name": "???",
+        "hide": ["attacker", "mod", "weapon", "tip"],
+        "triggers": { "commands": ["give {player} minecraft:golden_apple 2"], "oncePerPlayer": true }
+      }
+    },
+    { "match": "minecraft:lava", "if": ["ftbquests:1B6D0E42C9A7F830"],
+      "then": { "hint": "ネザライトの装備は溶岩に浮く。表面を探そう。" } }
   ]
 }
 ```
 
-「ネザー」チャプターの後だけ出るヒントと、クエストの前にボスに倒されたときの 1 回だけの報酬：
+チャプターで解放される設定（それまでプレイヤーの設定画面には「進行で解除」と表示されます）：
 
 ```json
 {
-  "rules": [
-    { "match": "minecraft:lava", "if": ["ftbquests:1B6D0E42C9A7F830"], "hint": "ネザライトの装備は溶岩に浮く。表面を探そう。" },
-    { "match": "*@twilightforest:naga", "unless": ["ftbquests:4F2A9C1D7B3E6A05"], "commands": "give {player} minecraft:golden_apple 2", "oncePerPlayer": true }
-  ]
+  "settings": {
+    "command.stats": { "if": ["ftbquests:1B6D0E42C9A7F830"], "else": { "locked": true }, "message": "&a/whm stats が使えるようになった" }
+  }
 }
 ```
 

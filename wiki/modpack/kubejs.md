@@ -1,4 +1,4 @@
-# KubeJS <Badge type="tip" text="1.3.0+" />
+# KubeJS
 
 What Hit Me? has a binding for every KubeJS generation, from KubeJS 1.1 on Forge 1.12.2 to KubeJS 8 on NeoForge 26.1.2. Server scripts get a global `WhatHitMe` and What Hit Me? events. See [Script integration](/modpack/scripts) for what scripts can do and the [API reference](/modpack/script-api) for every method.
 
@@ -25,10 +25,16 @@ WhatHitMeEvents.register(event => {
   // template variable: {script:deaths_here}
   event.variable('deaths_here', 'Deaths in this dimension', (player, damage) =>
     '' + player.persistentData.getInt('deaths_' + damage.dimension))
-  // runtime entries (merged after the pack files)
-  event.addRename('mob:minecraft:warden', '&4The Warden')
-  event.addHint('minecraft:lava', 'Carry Fire Resistance potions.')
-  event.addRule({ match: '*@minecraft:wither', unless: ['script:veteran'], name: '???', hide: ['attacker', 'mod'] })
+  // runtime rules (after the pack files' rules)
+  event.addRule({ match: 'mob:minecraft:warden', then: { name: '&4The Warden' } })
+  event.addRule({ match: 'minecraft:lava', then: { hint: 'Carry Fire Resistance potions.' } })
+  event.addRule({ match: '*@minecraft:wither', if: ['script:veteran'],
+    then: { name: '&5The Withered King' }, 'else': { name: '???', hide: ['attacker', 'mod'] } })
+  // settings, locks, unlock conditions, variables
+  event.setSetting('showTimestamp', 'false', true)
+  event.setSettingRule('showMitigationDetails', '{"if": ["script:veteran"], "value": true, "else": {"value": false, "locked": true}}')
+  event.addLock('commands', 'snapshot')
+  event.disableVariable('attacker_distance')
 })
 
 WhatHitMeEvents.damageRecorded(event => {
@@ -55,7 +61,7 @@ WhatHitMeEvents.alert(event => {
 })
 ```
 
-`WhatHitMe` (the global of server scripts) has the same registration methods as the register event plus the read methods: `lastDeath(player)`, `history(player, n)`, `stats(player)`, `test(player, damageId[, entityId])`, `check(player, condition)` and `registrations()`. Registrations made through `WhatHitMe` outside the register event (for example in a listener) stay until the server scripts reload.
+`WhatHitMe` (the global of server scripts) has the same registration methods as the register event (`condition`, `variable`, `addRule`, `addTemplate`, `setSetting`, `setSettingRule`, `addLock`, `disableVariable`) plus the read methods: `lastDeath(player)`, `history(player, n)`, `stats(player)`, `test(player, damageId[, entityId])`, `check(player, condition)` and `registrations()`. Registrations made through `WhatHitMe` outside the register event (for example in a listener) stay until the server scripts reload.
 
 ## KubeJS 5 and older
 
@@ -65,7 +71,7 @@ KubeJS 5 (1.18.2) and KubeJS 3 (1.16.5, 1.17.1 Fabric) use `onEvent`, old KubeJS
 // kubejs/server_scripts/whathitme.js (1.12.2: kubejs/whathitme.js)
 onEvent('whathitme.register', event => {      // old KubeJS: events.listen('whathitme.register', function (event) { ... })
   event.condition('veteran', 'Has the veteran tag', player => WhatHitMe.check(player, 'tag:veteran'))
-  event.addRule({ match: '*@minecraft:wither', unless: ['script:veteran'], name: '???' })
+  event.addRule({ match: '*@minecraft:wither', unless: ['script:veteran'], then: { name: '???' } })
 })
 
 onEvent('whathitme.damage_recorded', event => {

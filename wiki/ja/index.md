@@ -26,21 +26,24 @@ features:
   - title: クライアントだけでも、サーバーだけでも
     details: サーバーだけ、クライアントだけ、両方。どの組み合わせでも動き、各プレイヤーにはそのクライアントで使える一番よいモードが選ばれます。
     link: /ja/guide/multiplayer
-  - title: Modpack のための機能
-    details: ダメージの種類・攻撃者・武器・ディメンションごとの名前とヒント、ID の非表示、設定のロック、死亡時のコマンド実行。
-    link: /ja/modpack/
-  - title: テンプレートと死亡メッセージ
-    details: "1.3.0+：すべての表示をテンプレートで書き換え。ゲーム内エディターでプレビューしながら編集でき、バニラの死亡メッセージも置き換えられます。"
-    link: /ja/modpack/templates
-  - title: 進行度ルール
-    details: "1.3.0+：ボスのクエストを終えるまでは「???」と表示し、ヒントも出さない。進捗・スコアボード・Game Stages・FTB Quests・Better Questing・Heracles に対応。"
+  - title: Modpack のためのルール
+    details: "1 種類のエントリだけ：マッチキー、任意の条件、満たすとき / 満たさないときの動作（名前・ヒント・死亡メッセージ・コマンド・非表示・隠す）。項目ごとに上から最初のルールが勝ちます。"
     link: /ja/modpack/rules
-  - title: スクリプトとクエスト mod
-    details: "1.3.0+：KubeJS・CraftTweaker・MineTweaker のスクリプトで条件・変数・イベントを追加。FTB Quests・Better Questing・Heracles・Game Stages の進行度を直接読み取ります。どれも任意です。"
-    link: /ja/guide/integrations
+  - title: 進行度で解放
+    details: ボスのクエストを終えるまで ??? と表示したり、防具の詳細やコマンドをクエスト・ステージ・進捗・スコア・スクリプトで解放したりできます。
+    link: /ja/modpack/settings
+  - title: 設定とロックを 1 か所に
+    details: すべての設定について、パックの値とロックを同じ行に。グループ分けされ、コマンドと個人機能のロック、オフにできるテンプレート変数もあります。
+    link: /ja/modpack/settings
   - title: ゲーム内パックエディター
-    details: "1.3.0+：名前・ヒント・ルール・死亡メッセージ・テンプレート・トリガー・サーバー設定をゲーム内で編集。サーバーが保存し、バックアップと元に戻す機能付き。"
+    details: 1 列 / 2 列のルールとライブプレビュー、ダメージ ID・mob・アイテム・ディメンションを絞り込める選択、テンプレートタブと設定タブ。サーバーが保存し、バックアップと元に戻す機能付き。
     link: /ja/modpack/pack-editor
+  - title: テンプレートと死亡メッセージ
+    details: すべての表示をテンプレートで書き換え、ライブプレビューで編集でき、ルールごとにバニラの死亡メッセージも置き換えられます。
+    link: /ja/modpack/templates
+  - title: スクリプトとクエスト mod
+    details: KubeJS・CraftTweaker・MineTweaker でルール・設定・条件・変数を追加。FTB Quests・Better Questing・Heracles・Game Stages の進行度を直接読み取ります。どれも任意です。
+    link: /ja/guide/integrations
   - title: 軽くて安全
     details: 記録するのはプレイヤーだけ。サーバーの tick 処理なし、通信は死亡時と要求時だけ。他 mod の壊れたデータでもクラッシュしないよう、すべての処理を保護しています。
     link: /ja/guide/
@@ -63,7 +66,7 @@ features:
 **ダウンロード：** [Modrinth](https://modrinth.com/mod/what-hit-me) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/what-hit-me) · [GitHub Releases](https://github.com/junjun1z/what-hit-me/releases)
 
 ::: tip バージョンについて
-この Wiki は **What Hit Me? 1.3.0** の内容です。<Badge type="tip" text="1.3.0+" /> の付いた項目は 1.3.0 で追加されたもので、1.2.0 にはありません。
+この Wiki は **What Hit Me? 2.0** の内容です。クライアントとサーバーは同じメジャーバージョン（2.x どうし）でだけ一緒に動きます。mod を入れていないプレイヤーは参加できます。[クライアント・サーバーの組み合わせ](/ja/guide/multiplayer#version-rule)を参照してください。
 :::
 
 </div>

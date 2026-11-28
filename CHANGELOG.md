@@ -2,6 +2,45 @@
 
 The release workflow publishes the section whose heading matches the pushed tag (for example `## [1.0.0]` for tag `1.0.0`) as the release notes.
 
+## [2.0.0]
+
+A release for modpack makers: one kind of pack entry (rules with "conditions met" / "not met"), settings and locks in one screen, unlock conditions for settings and commands, pickers for every damage id, mob, item and dimension, and a new settings screen on every version. Same versions as before: **Forge 1.7.10 - 26.3, Fabric 1.14 - 26.3, NeoForge 1.20.1 - 26.3** (63 files, each started and tested in game, also on dedicated servers with and without the mod on the client).
+
+Documentation with examples for everything below: the [wiki](https://what-hit-me-wiki.vercel.app/) (English and Japanese).
+
+### Breaking changes
+
+- **New pack format.** Everything is a rule: `match`, optional `if` / `any` / `unless`, and the actions `name`, `hint`, `deathMessage`, `triggers`, `ignore`, `hide` in `then` (conditions met) and `else` (not met). `renameMap`, `hintMap`, `deathMessages`, `deathTriggers`, `defaultIgnoredDamageIds`, `lockedFeatures` and 1.3-style rules are **not read** any more. The server log, a chat notice for operators and a red banner in `/whm pack` name the files; the banner can convert them to the 2.0 format or delete the old entries (with a backup).
+- **Priority is the list order only.** For every field the first rule from the top that sets it wins; fields can come from different rules. There is no "most specific key wins" any more, and only one set of triggers runs per death. An empty field falls through to the next rule (`"hint": ""` no longer removes the tip; use `"hide": ["tip"]`).
+- **Only the same major version plays together.** A 1.x client is disconnected by a 2.0 server with an update message, and a 2.0 client leaves a 1.x server with a message. Clients without the mod still join (unless `requireClientMod` is on). Network protocol 4.
+- **Script API 2.** `addRename`, `addHint` and `addDeathMessage` are gone; use `addRule` with `then` / `else`. New: `setSetting`, `setSettingRule`, `addLock`, `disableVariable`. KubeJS, CraftTweaker and MineTweaker 3 bindings updated.
+- `renameMap`, `hintMap` and `ignoredDamageIds` exist only in `whathitme-client.cfg` (your own entries). `/whm rename`, `/whm sethint` and `/whm ignore` are personal and need no op; the server command has no rename / sethint.
+- `/whm dump` and `hint_template.cfg` are removed (the pack editor's pickers list every id).
+
+### Added
+
+- **Settings tab** in `/whm pack`: one row per setting with its pack value and a lock on the same row (locked = forced, unlocked = the default for players), grouped into Display, Tracking, Layout, Templates, Commands and Personal, each group with a lock-all toggle. Pack files: `"settings"`, `"locks"`, `"disabledVariables"`.
+- **Command locks** for `history`, `last`, `snapshot`, `effects`, `stats`, `search`, `togglechat`, `ignore`, `rename`, `sethint`, `template` (nobody can use them, operators neither), **personal locks** for own names, tips, ignore list and templates, **template output locks**, and **template variables** that can be switched off (they render empty everywhere, also in rules).
+- **Unlock conditions** for display switches and command locks: a value / lock when the conditions are met and one when not, decided per player by the server (quests, Game Stages, advancements, scores, tags, `script:`), with an optional chat message when they become met. Players see "unlocks with progress" / "unlocked by progress" in their settings screen.
+- **Templates tab** in `/whm pack`: the five outputs with their source, Edit (template editor with live preview), Reset and lock.
+- **Rule editor**: match key, conditions, actions in one column (no conditions) or two columns "Conditions met" / "Conditions not met", memo, "Rule on", and a preview "For this hit it becomes:" that names the rule each field comes from (as a player, assuming conditions).
+- **Pickers** for damage ids, mobs, items (every item of every mod) and dimensions (every level the server has, also ones nobody visited), each with search, an "All mods" filter and kind filters (damage: fire, magic, explosion, projectile, bypasses armor; mobs: boss, hostile, neutral, passive; items: weapon, armor, tool, food, block).
+- Text fields wrap and grow so long tips, death messages and template lines are fully visible (pack editor, `/whm templates`, settings screen); the list name of a rule follows the match key while you type.
+- **New settings screen** (`/whm config`, Mods list / Mod Menu / NeoForge config buttons) on every version with the look of the pack editor: groups, search, values saved at once, ↺ back to the modpack default, locked rows greyed out with "locked by the modpack", command and personal-feature status.
+- **Personal mode** of the pack editor: one entry per match key with your own name, tip and ignore.
+- `/whm help` and Tab completion hide operator commands from other players and locked commands from everyone.
+- `/whm test` and the preview show which rule each field comes from, "Ignored by a rule", and a line when rules match but none sets anything (conditions not met).
+- Pack file checks: unknown keys ("did you mean `hint`?"), wrong types, invalid setting values, conditions on settings that cannot take them, rules without `match`, `else` without conditions, non-number `order`, switched-off variables in use; reported by `/whm reload`, the server log and the pack editor.
+- `"enabled": false` and `"memo"` on single rules.
+- New commented samples `pack/rules/`, `pack/settings/`, `pack/templates/`, `pack/custom/`.
+- Translations of every new text in all 10 languages.
+
+### Fixed
+
+- A rule without `match` matched every damage (one typo could rename or hide everything); it is now skipped with a warning.
+- Misspelled rule keys (`"tip"`, `"command"`) were ignored without a word; they are reported with the key that was probably meant.
+- `/help` on Forge 1.7.10 - 1.12.2 showed an outdated `/whm` usage line.
+
 ## [1.3.0]
 
 A release for modpack makers: rewrite every text the mod shows, replace death messages, keep bosses secret until the player has progressed, drive everything from quests and scripts, and edit the whole pack setup in game. Same versions as 1.2.0: **Forge 1.7.10 - 26.3, Fabric 1.14 - 26.3, NeoForge 1.20.1 - 26.3** (63 files, each started and tested in game, also on dedicated servers with and without the mod on the client). Nothing changes until you use the new features: without templates, rules or death messages every output looks exactly like 1.2.0, and existing config and pack files keep working.

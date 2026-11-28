@@ -24,10 +24,11 @@ What Hit Me? はプレイヤーが受けたダメージを記録し、死んだ�
 | 不具合報告に便利な `[Copy Recap]`（Markdown） | クライアント | [チャットの要約と通知](/ja/player/chat#copy-recap) |
 | ダメージ履歴・統計・効果・検索 | コマンド | [履歴・統計・検索](/ja/player/tools) |
 | すべてのバージョン・ローダーで使える設定画面 | クライアント | [設定画面](/ja/player/settings) |
-| pack フォルダー：名前・ヒント・非表示 ID・設定ロック・死亡トリガー | サーバー / pack | [Modpack 制作者向け](/ja/modpack/) |
-| すべての表示のテンプレートとゲーム内エディター <Badge type="tip" text="1.3.0+" /> | pack / プレイヤー | [テンプレート](/ja/modpack/templates) |
-| カスタム死亡メッセージ <Badge type="tip" text="1.3.0+" /> | サーバー / pack | [カスタム死亡メッセージ](/ja/modpack/death-messages) |
-| 進行度ルール（クエスト・進捗・スコア） <Badge type="tip" text="1.3.0+" /> | サーバー / pack | [進行度ルール](/ja/modpack/rules) |
+| 自分用の名前・ヒント・非表示 | プレイヤー | [設定画面](/ja/player/settings#your-own-names-tips-and-hidden-damage) |
+| ルール：名前・ヒント・死亡メッセージ・コマンド・非表示・隠す、進行度の条件付き | サーバー / pack | [ルール](/ja/modpack/rules) |
+| Modpack の設定とロック、進行度での解放 | サーバー / pack | [設定とロック](/ja/modpack/settings) |
+| すべての表示のテンプレートとゲーム内エディター | pack / プレイヤー | [テンプレート](/ja/modpack/templates) |
+| ゲーム内パックエディター | サーバー / pack | [パックエディター](/ja/modpack/pack-editor) |
 
 ## 邪魔をしない設計
 

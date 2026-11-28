@@ -1,4 +1,4 @@
-# KubeJS <Badge type="tip" text="1.3.0+" />
+# KubeJS
 
 What Hit Me? は、Forge 1.12.2 の KubeJS 1.1 から NeoForge 26.1.2 の KubeJS 8 まで、すべての KubeJS の世代に対応しています。server_scripts でグローバル `WhatHitMe` と What Hit Me? のイベントが使えます。スクリプトでできることは[スクリプト連携](/ja/modpack/scripts)、すべてのメソッドは [API リファレンス](/ja/modpack/script-api)にあります。
 
@@ -25,10 +25,16 @@ WhatHitMeEvents.register(event => {
   // テンプレート変数: {script:deaths_here}
   event.variable('deaths_here', 'このディメンションでの死亡回数', (player, damage) =>
     '' + player.persistentData.getInt('deaths_' + damage.dimension))
-  // 実行時の設定（パックのファイルの後に合成されます）
-  event.addRename('mob:minecraft:warden', '&4ウォーデン')
-  event.addHint('minecraft:lava', '耐火のポーションを持ち歩こう。')
-  event.addRule({ match: '*@minecraft:wither', unless: ['script:veteran'], name: '???', hide: ['attacker', 'mod'] })
+  // 実行時のルール（パックのファイルのルールの後）
+  event.addRule({ match: 'mob:minecraft:warden', then: { name: '&4ウォーデン' } })
+  event.addRule({ match: 'minecraft:lava', then: { hint: '耐火のポーションを持ち歩こう。' } })
+  event.addRule({ match: '*@minecraft:wither', if: ['script:veteran'],
+    then: { name: '&5枯れた王' }, 'else': { name: '???', hide: ['attacker', 'mod'] } })
+  // 設定、ロック、解除条件、変数
+  event.setSetting('showTimestamp', 'false', true)
+  event.setSettingRule('showMitigationDetails', '{"if": ["script:veteran"], "value": true, "else": {"value": false, "locked": true}}')
+  event.addLock('commands', 'snapshot')
+  event.disableVariable('attacker_distance')
 })
 
 WhatHitMeEvents.damageRecorded(event => {
@@ -55,7 +61,7 @@ WhatHitMeEvents.alert(event => {
 })
 ```
 
-server_scripts のグローバル `WhatHitMe` には、register イベントと同じ登録メソッドに加えて、読み取り用の `lastDeath(player)`、`history(player, n)`、`stats(player)`、`test(player, damageId[, entityId])`、`check(player, condition)`、`registrations()` があります。register イベントの外（リスナーの中など）で `WhatHitMe` から登録したものは、server_scripts が読み直されるまで残ります。
+server_scripts のグローバル `WhatHitMe` には、register イベントと同じ登録メソッド（`condition`、`variable`、`addRule`、`addTemplate`、`setSetting`、`setSettingRule`、`addLock`、`disableVariable`）に加えて、読み取り用の `lastDeath(player)`、`history(player, n)`、`stats(player)`、`test(player, damageId[, entityId])`、`check(player, condition)`、`registrations()` があります。register イベントの外（リスナーの中など）で `WhatHitMe` から登録したものは、server_scripts が読み直されるまで残ります。
 
 ## KubeJS 5 以前
 
@@ -65,7 +71,7 @@ KubeJS 5（1.18.2）と KubeJS 3（1.16.5、1.17.1 Fabric）は `onEvent`、古�
 // kubejs/server_scripts/whathitme.js（1.12.2 は kubejs/whathitme.js）
 onEvent('whathitme.register', event => {      // 古い KubeJS: events.listen('whathitme.register', function (event) { ... })
   event.condition('veteran', 'veteran タグを持つ', player => WhatHitMe.check(player, 'tag:veteran'))
-  event.addRule({ match: '*@minecraft:wither', unless: ['script:veteran'], name: '???' })
+  event.addRule({ match: '*@minecraft:wither', unless: ['script:veteran'], then: { name: '???' } })
 })
 
 onEvent('whathitme.damage_recorded', event => {

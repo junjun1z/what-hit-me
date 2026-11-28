@@ -1,4 +1,4 @@
-# MineTweaker 3 / CraftTweaker 3.x <Badge type="tip" text="1.3.0+" />
+# MineTweaker 3 / CraftTweaker 3.x
 
 Forge 1.7.10 〜 1.11.2 の MineTweaker 3 と CraftTweaker 3.x（[GTNH 版](https://github.com/GTNewHorizons/CraftTweaker)も）のスクリプトは、`mods.whathitme.WhatHitMe` と 2 つの補助オブジェクト `Api`・`Player` を使います。スクリプトでできることは[スクリプト連携](/ja/modpack/scripts)、すべてのメソッドは [API リファレンス](/ja/modpack/script-api)にあります。
 
@@ -29,7 +29,9 @@ WhatHitMe.onRegister(function(api as Api) {
     api.condition("veteran", "veteran スコアを持つ", function(player as Player) as bool {
         return player.check("score:veteran>=1");
     });
-    api.addRule('{"match": "minecraft:lava", "unless": ["script:veteran"], "name": "???"}');
+    api.addRule('{"match": "minecraft:lava", "unless": ["script:veteran"], "then": {"hint": "水バケツを持ち歩こう。"}}');
+    api.setSettingRule("command.stats", '{"if": ["script:veteran"], "else": {"locked": true}}');
+    api.addLock("commands", "snapshot");
 });
 
 WhatHitMe.onDeath(function(event as DeathEvent) {
@@ -37,7 +39,7 @@ WhatHitMe.onDeath(function(event as DeathEvent) {
 });
 
 WhatHitMe.onRespawn(function(event as RespawnEvent) {
-    event.api.addHint("my:last", event.player.lastDeath.killingBlow.damageType);
+    event.api.addRule('{"match": "my:last", "then": {"hint": "' ~ event.player.lastDeath.killingBlow.damageType ~ '"}}');
 });
 ```
 
@@ -46,7 +48,7 @@ WhatHitMe.onRespawn(function(event as RespawnEvent) {
 ## 一部のみの対応 {#partial-support}
 
 ::: warning MineTweaker 3.0.10B（1.7.10）と CraftTweaker 3.0.9（1.9.4）
-この 2 つの ZenScript コンパイラーは戻り値のない関数をコンパイルできないため、`onRegister` とイベント（`onDamageRecorded`、`onDeath`、`onRespawn`、`onAlert`）は使えません。一番外側での登録、条件、変数、`addRule` / `addRename` などと読み取りメソッドは使えます。1.7.10 ですべての機能を使うには CraftTweaker 3.1.0 か GTNH 版を使ってください。
+この 2 つの ZenScript コンパイラーは戻り値のない関数をコンパイルできないため、`onRegister` とイベント（`onDamageRecorded`、`onDeath`、`onRespawn`、`onAlert`）は使えません。一番外側での登録、条件、変数、`addRule`、`setSetting`、`setSettingRule`、`addLock`、`disableVariable`と読み取りメソッドは使えます。1.7.10 ですべての機能を使うには CraftTweaker 3.1.0 か GTNH 版を使ってください。
 :::
 
 ## 再読み込み

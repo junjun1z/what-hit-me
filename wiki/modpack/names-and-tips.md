@@ -1,33 +1,37 @@
-# Names, tips & ignored ids
+# Names, tips, ignore & hide
 
-## Custom names: `renameMap`
+These are four of the [rule](/modpack/rules) actions. They go into `then` (and `else` when the rule has conditions).
 
-Replaces the name shown for a hit (panel, hover, chat, copy text).
+## Names: `name`
+
+Replaces the name shown for a hit (panel, hover, chat, copy text, death message variable `{name}`).
 
 ```json
 {
-  "renameMap": {
-    "minecraft:outOfWorld": "&5The Abyss",
-    "mob:minecraft:zombie @item:minecraft:iron_sword": "Armed Zombie",
-    "*@twilightforest:lich": "&dThe Lich",
-    "draconicevolution:chaos": "lang:mypack.damage.chaos"
-  }
+  "rules": [
+    { "match": "minecraft:outOfWorld", "then": { "name": "&5The Abyss" } },
+    { "match": "mob:minecraft:zombie @item:minecraft:iron_sword", "then": { "name": "Armed Zombie" } },
+    { "match": "*@twilightforest:lich", "then": { "name": "&dThe Lich" } },
+    { "match": "draconicevolution:chaos", "then": { "name": "lang:mypack.damage.chaos" } }
+  ]
 }
 ```
 
-## Custom tips: `hintMap`
+## Tips: `hint`
 
 Replaces the automatic counter-measure tip.
 
 ```json
 {
-  "hintMap": {
-    "mob:minecraft:creeper": "Creepers hiss before exploding - sprint away!",
-    "minecraft:lava @dim:minecraft:the_nether": "Carry Fire Resistance potions in the Nether.",
-    "mob:lycanitesmobs:*": "lang:mypack.hint.lycanites"
-  }
+  "rules": [
+    { "match": "mob:minecraft:creeper", "then": { "hint": "Creepers hiss before exploding - sprint away!" } },
+    { "match": "minecraft:lava @dim:minecraft:the_nether", "then": { "hint": "Carry Fire Resistance potions in the Nether." } },
+    { "match": "mob:lycanitesmobs:*", "then": { "hint": "lang:mypack.hint.lycanites" } }
+  ]
 }
 ```
+
+Without a rule tip the automatic tip is shown (`enableAutoHints`). To show **no** tip, hide it: `"hide": ["tip"]`.
 
 ## Values
 
@@ -35,18 +39,18 @@ Replaces the automatic counter-measure tip.
 |---|---|
 | `Plain text` | The text |
 | `&5The Abyss` | Colored text. `&0`-`&f` colors, `&l` bold, `&n` underline, `&r` reset. The section sign works too. |
+| `Unknown {damage_name}` | [Template variables](/modpack/templates#variables) are filled in |
 | `lang:mypack.hint.lava` | The translation of that key in the player's language (from a resource pack) |
-| `mypack.hint.lava` | Also translated, when the value is a known translation key |
-| `""` (empty) | Removes an entry of an earlier pack file |
+| `""` (empty) | Not set: the next rule decides |
 
-Keys are [match keys](/modpack/match-keys): damage ids, `@entity`, `@item:`, `@dim:` and wildcards.
+Long texts wrap in the pack editor's fields, so you see the whole tip while you write it.
 
 ### Translating names and tips
 
-1. Use `lang:` values in your pack file:
+1. Use `lang:` values in your rules:
 
    ```json
-   { "hintMap": { "minecraft:lava": "lang:mypack.hint.lava" } }
+   { "match": "minecraft:lava", "then": { "hint": "lang:mypack.hint.lava" } }
    ```
 
 2. Add the keys to a resource pack, for example `assets/mypack/lang/en_us.json` and `ja_jp.json`:
@@ -65,54 +69,60 @@ The translation happens on each player's client, so every player sees their own 
 The server cannot read your resource pack, so players without the mod (English chat from the server) may see the raw key. If many players join without the mod, use plain text or [requireClientMod](/modpack/require-client-mod).
 :::
 
-## Hiding damage
+## Ignore {#hiding-damage}
 
-`defaultIgnoredDamageIds` hides damage for everyone: it is not shown in the panel, history or summary.
+`"ignore": true` hides the damage for everyone: it is not shown in the panel, history or summary. The killing blow of a death is still shown.
 
 ```json
 {
-  "defaultIgnoredDamageIds": [
-    "minecraft:cactus",
-    "minecraft:sweetBerryBush",
-    "somemod:*_tick"
+  "rules": [
+    { "match": "minecraft:cactus", "then": { "ignore": true } },
+    { "match": "minecraft:sweet_berry_bush", "then": { "ignore": true } },
+    { "match": "somemod:*_tick", "then": { "ignore": true } }
   ]
 }
 ```
 
-- Players can hide more for themselves with `/whm ignore <id>` or the `[Mute]` button.
-- `ignoredDamageIds` in `whathitme-common.cfg` does the same as the pack key.
-- Use `minDamageThreshold` (default 0.05) to drop tiny hits from being recorded at all.
+- `"ignore": false` is an explicit "not ignored": it stops later rules (for example a general `"*"` rule) from ignoring this damage.
+- Players can hide more for themselves with `/whm ignore <key>`, the `[Mute]` button or [personal mode](/player/settings#your-own-names-tips-and-hidden-damage).
+- `minDamageThreshold` (default 0.05) drops tiny hits from being recorded at all.
 
-## Other ways to set names and tips
+## Hide {#hide}
 
-| Where | Scope | Composite keys |
-|---|---|---|
-| Pack JSON (`pack/*.json`) | Everyone | yes |
-| `whathitme-common.cfg` `renameMap` / `hintMap` | Everyone, wins over pack JSON | yes |
-| `/whm server rename` / `sethint` (op) | Writes `whathitme-common.cfg` | yes (one key per command) |
-| `whathitme-client.cfg`, `/whm rename` on a client | Only that player, wins over everything | yes |
-| [Progression rules](/modpack/rules) `name` / `hint` <Badge type="tip" text="1.3.0+" /> | Per player progress, wins over `renameMap` / `hintMap` | yes |
+`hide` lists parts that are shown as `???` and **removed on the server before packets are built**, also in `/whm search`, `/whm inspect` and the copy text.
 
-::: tip Start from a full list
-`/whm dump` writes `config/whathitme/hint_template.cfg` with every known damage id and every mob, each with an empty value. Paste the blocks into `whathitme-common.cfg` and fill in only what you need; empty values are ignored. See [Scanner, dump & /whm test](/modpack/scanner).
-:::
+| Field | Removes |
+|---|---|
+| `damage_id` | The damage id (sent as `whathitme:hidden`); no `[Copy ID]` / `[Mute]`, no ID line |
+| `attacker` | Attacker name, id, projectile, owner, distance and invisibility; melee ids (`mob:...`) are hidden too |
+| `mod` | The mod name |
+| `weapon` | Weapon, its id and enchantments |
+| `death_message` | The death message (replaced, see [hidden death messages](/modpack/death-messages#hidden-death-messages)) |
+| `tip` | The tip |
+| `properties` | Damage properties |
+| `environment` | Block / fluid / held items context |
+| `owner` | Owner of pets, turrets, projectiles |
+| `distance` | Distance to the attacker |
+| `position` | Dimension and coordinates (also in the copy text) |
+
+While a branch that hides something applies, the record is **enforced**: players' personal names, tips and templates do not apply to it, so they cannot bring the information back. `/whm test` shows "Enforced" then.
+
+## Personal entries
+
+Players can add their own names, tips and hidden damage on top of the pack's (personal mode of the pack editor, `/whm rename`, `/whm sethint`, `/whm ignore`). They are saved in the player's `whathitme-client.cfg` and win over rule names and tips, except for enforced records. Lock them in [Settings & locks](/modpack/settings#personal) if your pack should look the same for everyone.
 
 ## Large packs
 
-What Hit Me? 1.3 servers send every entry to 1.3 clients, however long the lists are. **What Hit Me? 1.2 clients** only get the first 1000 entries of each list (`renameMap` and `hintMap` of the config file, `renameMap` and `hintMap` of the pack folder, ignored ids, locked features); they may get fewer when the texts are very long (one packet holds about 1 MB). Later entries show the default name and no tip for them. Players without the mod and everything the server decides (rules, death messages, chat from the server) are not affected. `/whm reload` and the server log warn when a list has more than 1000 entries.
-
-::: tip Merge keys with wildcards
-One [wildcard key](/modpack/match-keys#wildcards) can replace hundreds of single ids, and the pack stays easier to maintain:
+There is no limit on the number of rules: rules are evaluated on the server and only the results are sent. A pack with 6000 rules was tested. One [wildcard key](/modpack/match-keys#wildcards) can still replace hundreds of single ids and keeps the pack easier to maintain:
 
 ```json
 {
-  "hintMap": {
-    "*@twilightforest:lich": "Hide behind pillars and hit the shield bolts back.",
-    "@twilightforest:*": "Twilight Forest mob: check the Twilight Forest guide.",
-    "*acid*": "Acid: wear full armor or drink Fire Resistance."
-  }
+  "rules": [
+    { "match": "*@twilightforest:lich", "then": { "hint": "Hide behind pillars and hit the shield bolts back." } },
+    { "match": "@twilightforest:*", "then": { "hint": "Twilight Forest mob: check the Twilight Forest guide." } },
+    { "match": "*acid*", "then": { "hint": "Acid: wear full armor or drink Fire Resistance." } }
+  ]
 }
 ```
 
-The most specific key still wins, so you can keep a few special entries next to the general ones.
-:::
+Keep the special rules above the general ones: the first rule that sets a field wins.

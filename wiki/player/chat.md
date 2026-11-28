@@ -70,7 +70,7 @@ Some moments are saved as a **snapshot** even when you did not die, and an alert
 | `showActionButtons` | Shows the clickable `[Copy ID]`, `[Mute]` and `[Copy Recap]` buttons at all |
 
 ::: tip Privacy on servers
-If you do not want players to post coordinates, set `includeCoordsInCopy=false` in `whathitme-common.cfg` and add it to [`lockedFeatures`](/modpack/locked-features).
+If you do not want players to post coordinates, set `includeCoordsInCopy` to off and lock it in the [Settings tab of the pack editor](/modpack/settings).
 :::
 
-Since 1.3.0 the summary, the alerts and the copied text can be rewritten with [templates](/modpack/templates) <Badge type="tip" text="1.3.0+" />.
+The summary, the alerts and the copied text can be rewritten with [templates](/modpack/templates).

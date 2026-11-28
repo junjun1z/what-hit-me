@@ -1,4 +1,4 @@
-# テンプレートエディター <Badge type="tip" text="1.3.0+" />
+# テンプレートエディター
 
 [テンプレート](/ja/modpack/templates)を**プレビューを見ながら**書けるゲーム内の画面です。対応しているすべてのバージョンとローダーで動き、クライアントに mod が必要です。
 
@@ -29,37 +29,30 @@
 | ボタン | 動作 | 使えるとき |
 |---|---|---|
 | **Save** | 個人用テンプレート（`whathitme-client-templates.json`）に保存 | 出力がロックされていないとき |
-| **Save to pack** | `config/whathitme/pack/templates/<output>.json` に書き込む（死亡メッセージは `pack/templates/deathmessages.json`） | チート有効のシングルプレイ |
+| **Save to pack** | `config/whathitme/pack/templates/<output>.json` に書き込む | チート有効のシングルプレイ |
 | **Reset** | この出力の個人用テンプレートを削除 | 出力がロックされていないとき |
 | **Sample death** / **Latest death** | プレビューのデータを切り替え | 常に |
 | **Close** | エディターを閉じる | 常に |
 
-[パックエディター](/ja/modpack/pack-editor)のテンプレート項目の **Edit in the template editor...** から開いたときのボタンは **Done**（行をパックエディターの項目に戻し、その項目を保存）、**Sample death** / **Latest death**、**Cancel** です。
+[パックエディターのテンプレートタブ](/ja/modpack/pack-editor#templates-tab)（**編集...**）から開くと、その出力のパック既定を編集します。ボタンは **Done**（パック既定を保存）、**Sample death** / **Latest death**、**Cancel** です。
 
 入力欄の下の行には、表示中のテンプレートの出どころが出ます：*Your personal template*（個人用）、*Modpack template*（pack）、*Built-in output (editing starts from an example)*（組み込み。例から編集を始めます）。
 
 ## ロックされた出力
 
-pack が出力をロックしている場合（`lockedFeatures` に `templates` または `templates.<出力名>`）、エディターは pack のテンプレートを**読み取り専用**で表示し、*Locked by the modpack (read-only)* と出ます。Save と Reset は使えません。
+pack が[出力をロック](/ja/modpack/settings#templates)している場合、エディターは pack のテンプレートを**読み取り専用**で表示し、*Locked by the modpack (read-only)* と出ます。Save と Reset は使えません。
 
 ![テンプレートエディターでロックされた出力](/images/ja/template-editor-locked.webp)
 
 このスクリーンショットでは書式の例も見られます：代わりの文字（`{mob_name|不明}`、`{attacker_owner|なし}`）、小数の桁数（`{damage:2}`）、`mob_` の別名（`{mob_name}`）。
 
-## Death msgs タブ {#death-messages-tab}
+## 長い行とオフにした変数 {#long-lines}
 
-チート有効のシングルプレイでは、**Death msgs** タブで pack の[カスタム死亡メッセージ](/ja/modpack/death-messages)を編集できます。1 行に 1 項目です。
+どの行も、文章に合わせて高くなる折り返しの欄なので、長い行も読めます。上下キーは、まず折り返した行の中を移動し、次の行に移ります。pack が[オフにした](/ja/modpack/settings#templates)変数は変数の一覧で灰色になり、それを使う行には「Modパックによりオフ (空になります)」と出ます。
 
-```
-mekanism:acid = {player} dissolved in acid
-*@twilightforest:lich = {player} was outsmarted by the Lich
-```
+## プレビューとルール {#rules-in-the-preview}
 
-プレビューには、その項目が**プレビューの死亡に当てはまるか**が表示されます。死亡メッセージは pack の設定なので、このタブには **Save to pack** だけがあり、個人用の Save はありません。
-
-## プレビューと進行度ルール
-
-最新の死亡が[進行度ルール](/ja/modpack/rules)で変わっている場合、プレビューに `progression rule: enforce, attacker, ...` のように表示されます。ルール自体はファイルで編集します（エディターにルールのタブはありません）。確認には [`/whm test --as / --assume`](/ja/modpack/scanner#whm-test) を使ってください。
+最新の死亡が[ルール](/ja/modpack/rules)で変わっている場合、プレビューにそう表示されます（例：`進行ルール: enforce, attacker, ...`）。ルールは[パックエディター](/ja/modpack/pack-editor)で編集し、そのプレビューか [`/whm test --as / --assume`](/ja/modpack/scanner#whm-test) で確認します。
 
 ::: tip modpack 制作者のおすすめの流れ
 チート有効のシングルプレイのテストワールドでテンプレートを作り、**Save to pack** で保存して、`config/whathitme/pack/templates/` を pack にコピーします。

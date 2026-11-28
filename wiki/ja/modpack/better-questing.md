@@ -1,4 +1,4 @@
-# Better Questing <Badge type="tip" text="1.3.0+" />
+# Better Questing
 
 `bq:<id>` は、プレイヤーがその Better Questing のクエストを達成しているときに真になります。Forge 1.7.10 〜 1.12.2 の 1.x 〜 3.x、**GTNH 版**（1.7.10）、**Better Questing Unofficial**（1.12.2）、**Better Questing 4**（1.20.1）のすべての世代に対応しています。クエスト条件全体のしくみは[クエスト mod](/ja/modpack/quest-mods)を見てください。
 
@@ -44,7 +44,7 @@
 ```json
 {
   "rules": [
-    { "match": "*@twilightforest:lich", "unless": ["bq:128"], "name": "???", "hint": "", "hide": ["attacker", "mod"] }
+    { "match": "*@twilightforest:lich", "unless": ["bq:128"], "then": { "name": "???", "hide": ["attacker", "mod", "tip"] } }
   ]
 }
 ```
@@ -57,7 +57,7 @@ GTNH 版で、溶岩で死んだときにクエストを案内するヒント。
     {
       "match": "minecraft:lava",
       "unless": ["bq:9d2c11e0-6b3f-4a58-b2c4-0e7f1a6d8c35"],
-      "hint": "クエスト「耐火」をやろう。報酬は耐火のポーション 1 スタック。"
+      "then": { "hint": "クエスト「耐火」をやろう。報酬は耐火のポーション 1 スタック。" }
     }
   ]
 }

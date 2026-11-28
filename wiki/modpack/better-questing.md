@@ -1,4 +1,4 @@
-# Better Questing <Badge type="tip" text="1.3.0+" />
+# Better Questing
 
 `bq:<id>` is true when the player has completed the Better Questing quest. It covers every Better Questing generation: 1.x - 3.x for Forge 1.7.10 - 1.12.2, the **GTNH fork** (1.7.10), **Better Questing Unofficial** (1.12.2) and **Better Questing 4** (1.20.1). See [Quest mods](/modpack/quest-mods) for how quest conditions work in general.
 
@@ -44,7 +44,7 @@ A boss stays `???` until the player finished quest 128:
 ```json
 {
   "rules": [
-    { "match": "*@twilightforest:lich", "unless": ["bq:128"], "name": "???", "hint": "", "hide": ["attacker", "mod"] }
+    { "match": "*@twilightforest:lich", "unless": ["bq:128"], "then": { "name": "???", "hide": ["attacker", "mod", "tip"] } }
   ]
 }
 ```
@@ -57,7 +57,7 @@ GTNH fork, a tip for lava deaths that points to a quest, shown until the player 
     {
       "match": "minecraft:lava",
       "unless": ["bq:9d2c11e0-6b3f-4a58-b2c4-0e7f1a6d8c35"],
-      "hint": "Do the quest \"Fireproof\": its reward is a stack of Fire Resistance potions."
+      "then": { "hint": "Do the quest \"Fireproof\": its reward is a stack of Fire Resistance potions." }
     }
   ]
 }

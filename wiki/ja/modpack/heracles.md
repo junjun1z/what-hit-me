@@ -1,4 +1,4 @@
-# Heracles / Odyssey Quests <Badge type="tip" text="1.3.0+" />
+# Heracles / Odyssey Quests
 
 `heracles:<id>` は、プレイヤーがその Heracles のクエストを達成しているときに真になります。Heracles（Team Resourceful 製）は現在 **Odyssey Quests** という名前で公開されていますが、mod ID は `heracles` のままなので、同じ条件がどちらでも使えます。クエスト条件全体のしくみは[クエスト mod](/ja/modpack/quest-mods)を見てください。
 
@@ -38,21 +38,15 @@
 ```json
 {
   "rules": [
-    { "match": "*@twilightforest:lich", "unless": ["heracles:kill_the_lich"], "name": "???", "hint": "", "hide": ["attacker", "mod"] },
-    { "match": "*@twilightforest:lich", "hint": "攻略法はクエストブックのリッチのチャプターにある。" }
+    { "match": "*@twilightforest:lich", "if": ["heracles:kill_the_lich"],
+      "then": { "hint": "攻略法はクエストブックのリッチのチャプターにある。" },
+      "else": { "name": "???", "hide": ["attacker", "mod", "tip"],
+                "triggers": { "commands": ["give {player} minecraft:golden_apple 1"], "oncePerPlayer": true } } }
   ]
 }
 ```
 
-クエストを終えるまでは 1 つ目のルールが選ばれ、その後は 2 つ目がヒントを足します。死亡トリガーで、クエストの前に 1 回だけアイテムを渡すこともできます：
-
-```json
-{
-  "deathTriggers": [
-    { "match": "*@twilightforest:lich", "unless": ["heracles:kill_the_lich"], "command": "give {player} minecraft:golden_apple 1", "oncePerPlayer": true }
-  ]
-}
-```
+クエストを終えるまではリッチは `???` で、最初に倒されたときだけ金のリンゴを 1 個もらえます。終えた後は、ヒントがクエストブックを案内します。
 
 ## バージョンごとの注意
 

@@ -1,4 +1,4 @@
-# スクリプト API リファレンス <Badge type="tip" text="1.3.0+" />
+# スクリプト API リファレンス
 
 すべての連携（[KubeJS](/ja/modpack/kubejs)、[CraftTweaker](/ja/modpack/crafttweaker)、[MineTweaker 3](/ja/modpack/minetweaker)）にあるメソッドとオブジェクト、ほかの mod が呼べる Java API です。連携によって違う部分（MineTweaker 3 の `Api` / `Player` オブジェクトなど）は、それぞれのページに書いてあります。
 
@@ -8,12 +8,14 @@
 |---|---|
 | `condition(name, [description,] fn)` | ルール条件 `script:<name>`。`fn(player)` が true / false を返す |
 | `variable(name, [description,] fn)` | テンプレート変数 `{script:<name>}`。`fn(player, damage)` が文字列を返す（`&` の色コード、`lang:` キー可） |
-| `addRename(key, name)` / `addHint(key, tip)` | `renameMap` / `hintMap` と同じ（[マッチキー](/ja/modpack/match-keys)） |
-| `addDeathMessage(key, message)` | [`deathMessages`](/ja/modpack/death-messages) と同じ |
+| `addRule(rule)` | `match`、条件、`then` / `else` を持つ[ルール](/ja/modpack/rules)（KubeJS はオブジェクト、ZenScript は JSON の文字列） |
 | `addTemplate(output, lines)` | `hover`、`line`、`summary`、`alert`、`copy` の[テンプレート](/ja/modpack/templates) |
-| `addRule(rule)` | [`rules`](/ja/modpack/rules) の 1 項目（KubeJS はオブジェクト、ZenScript は JSON の文字列） |
+| `setSetting(key, value, locked)` | 設定のパックの値とロック（[設定とロック](/ja/modpack/settings)）。値が空ならロックだけ |
+| `setSettingRule(key, json)` | [解除条件](/ja/modpack/settings#unlock-conditions)付きの設定：表示スイッチか `command.<名前>` と、そのオブジェクト |
+| `addLock(group, name)` | コマンド（`commands`）、個人機能（`personal`：`renames`、`hints`、`ignore`、`templates`）、テンプレート出力（`templates`）をロック |
+| `disableVariable(name)` | テンプレート変数をオフにする（どこでも空になる） |
 
-名前に使えるのは英数字と `_` `.` `-` で、大文字と小文字は区別しません。同じ名前で登録し直すと置き換わります。実行時の設定はパックのファイルの**後に**合成される追加の設定元で、パックのファイル自体は変更されません。`/whm reload` では `script:<mod>` として表示されます。
+名前に使えるのは英数字と `_` `.` `-` で、大文字と小文字は区別しません。同じ名前で登録し直すと置き換わります。実行時の設定はパックのファイルの後の追加の設定元です。そのルールはファイルのルールの後に来て、設定とテンプレートは同じキーのファイルの項目を置き換え、ロックとオフにした変数は足し合わされます。パックのファイル自体は変更されません。`/whm reload` とパックエディターでは `script:<mod>`（読み取り専用）として表示されます。
 
 ## イベント
 
@@ -24,7 +26,7 @@
 | `respawn` | `player`、`death` | - |
 | `alert` | `player`、`kind`（`totem`、`heavy`、`prevented`）、`damage`、`snapshot` | - |
 
-`hide` にはルールの `hide` リストと同じ項目名を使います。一致するルールがあれば、名前とヒントはルールが優先されます。ルールとスクリプトの非表示項目は合わせて適用されます。まとめの行とバッジには `&` の色コード、`lang:` キー、`{player}` などのテンプレート変数を使えます。
+`hide` にはルールの `hide` リストと同じ項目名を使います。名前やヒントを設定するルールがあれば、ルールが優先されます。ルールとスクリプトの非表示項目は合わせて適用されます。まとめの行とバッジには `&` の色コード、`lang:` キー、`{player}` などのテンプレート変数を使えます。
 
 ## Damage
 
@@ -42,10 +44,10 @@ KubeJS のみ: `directName`、`modName`、`ownerName`、`rawAmount`、`absorbed`
 | `lastDeath(player)` | 最後の死亡のまとめ（なければ空） |
 | `history(player, n)` | 最新の `n` 件の記録（古い順） |
 | `stats(player)` | `deaths`、`damageTaken`、`causes`（KubeJS） |
-| `test(player, damageId[, entityId])` | そのプレイヤーで `/whm test` が表示する内容: `name`、`hint`、`rule`、`hidden`、`deathMessage`、`commands` |
+| `test(player, damageId[, entityId])` | そのプレイヤーで `/whm test` が表示する内容: `name`、`hint`、`rule`（最初に一致したルール）、`fieldRules`（項目 -> 「match (file #n)」）、`hidden`、`ignored`、`deathMessage`、`commands` |
 | `check(player, condition)` | 任意のルール条件。例: `check(player, 'advancement:minecraft:story/mine_diamond')` |
 | `registrations()`（KubeJS） | スクリプトが登録したもの: `kind`、`owner`、`name`、`value`、`fromHook`、`failed` |
-| `apiVersion`（KubeJS） | What Hit Me? の API のバージョン。現在は `1` で、メソッドが増えると上がります |
+| `apiVersion`（KubeJS） | What Hit Me? の API のバージョン。What Hit Me? 2.0 では `2` |
 
 ## mod 開発者向けの Java API {#java-api}
 
@@ -58,11 +60,13 @@ WhatHitMeApi.listen("mymod", DeathEvent.class, e -> e.addSummaryLine("&7My Mod �
 
 | メソッド | 内容 |
 |---|---|
-| `API_VERSION` | 1.3.0 では `1` |
+| `API_VERSION` | `2`（What Hit Me? 2.0） |
 | `registerCondition(owner, name, description, condition)` / `registerVariable(owner, name, description, variable)` | `script:<name>` の条件（`WhmPlayer -> boolean`）/ `{script:<name>}` の変数（`(WhmPlayer, WhmDamage) -> 文字列`） |
 | `listen(owner, イベントのクラス, listener)` / `listen(owner, "death", listener)` | `DamageRecordedEvent`、`DeathEvent`、`RespawnEvent`、`AlertEvent`（名前は `damageRecorded`、`death`、`respawn`、`alert`） |
 | `onRegister(owner, hook)` | 作り直すたび（サーバーの起動、`/whm reload`、スクリプト mod の再読み込み。サーバーが動いていればすぐ）にフックを実行します。フックが登録したものは作り直しの前に消えます。フックは owner ごとに 1 つで、新しいものが古いものを置き換えます |
-| `addRename`、`addHint`、`addDeathMessage`、`addTemplate`、`addRule(owner, ...)` | 実行時のパック設定（出どころ `script:<owner>`）。パックのファイルの後に合成されます |
+| `addRule(owner, map または json)`、`addTemplate(owner, output, lines)` | 実行時のルールとテンプレート（出どころ `script:<owner>`）。パックのファイルの後 |
+| `setSetting(owner, key, value, locked)`、`setSettingRule(owner, key, map または json)` | 設定のパックの値・ロック・解除条件 |
+| `lock(owner, group, name)`（`LOCK_COMMANDS` / `LOCK_PERSONAL` / `LOCK_TEMPLATES`）、`disableVariable(owner, name)` | ロックとオフにした変数 |
 | `lastDeath(player)`、`history(player, n)`、`stats(player)`、`test(player, damageId, entityId[, assume])`、`player(player)` | 読み取り。`player(...)` は `getUuid()`、`getName()`、`getNativePlayer()`、`check(condition)` を持つ `WhmPlayer` を返します |
 | `registrations()` | 登録されたすべてのもの（owner と失敗の有無付き） |
 | `clear(owner)` / `removeHooks(owner)` | その owner のものをすべて消す / 登録フックだけ消す |

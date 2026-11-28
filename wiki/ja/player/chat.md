@@ -72,7 +72,7 @@
 | `showActionButtons` | `[Copy ID]`・`[Mute]`・`[Copy Recap]` ボタン自体を表示するか |
 
 ::: tip サーバーでのプライバシー
-プレイヤーに座標を貼られたくない場合は、`whathitme-common.cfg` で `includeCoordsInCopy=false` にし、[`lockedFeatures`](/ja/modpack/locked-features) にも追加します。
+プレイヤーに座標を貼られたくない場合は、[パックエディターの設定タブ](/ja/modpack/settings)で `includeCoordsInCopy` をオフにしてロックします。
 :::
 
-1.3.0 からは、要約・通知・コピーする文章を[テンプレート](/ja/modpack/templates)で書き換えられます <Badge type="tip" text="1.3.0+" />。
+要約・通知・コピーする文章は[テンプレート](/ja/modpack/templates)で書き換えられます。

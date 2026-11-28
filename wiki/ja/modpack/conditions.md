@@ -1,6 +1,6 @@
-# 条件 <Badge type="tip" text="1.3.0+" />
+# 条件
 
-条件は[進行度ルール](/ja/modpack/rules)（`if`、`any`、`unless`）と[死亡トリガー](/ja/modpack/death-triggers)で使います。1 つの条件は `接頭辞:引数` の形で、先頭に `!` を付けると否定になります。
+条件は[ルール](/ja/modpack/rules)（`if`、`any`、`unless`）と[設定の解除条件](/ja/modpack/settings#unlock-conditions)で使います。1 つの条件は `接頭辞:引数` の形で、先頭に `!` を付けると否定になります。
 
 ```json
 "if":     ["advancement:minecraft:story/enter_the_nether", "score:deaths>=3"],

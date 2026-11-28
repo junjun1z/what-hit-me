@@ -1,6 +1,6 @@
-# Conditions <Badge type="tip" text="1.3.0+" />
+# Conditions
 
-Conditions are used by [progression rules](/modpack/rules) (`if`, `any`, `unless`) and by [death triggers](/modpack/death-triggers). Each condition is `prefix:argument`. A `!` in front negates it.
+Conditions are used by [rules](/modpack/rules) (`if`, `any`, `unless`) and by the [unlock conditions of settings](/modpack/settings#unlock-conditions). Each condition is `prefix:argument`. A `!` in front negates it.
 
 ```json
 "if":     ["advancement:minecraft:story/enter_the_nether", "score:deaths>=3"],

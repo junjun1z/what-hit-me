@@ -1,143 +1,176 @@
 # レシピ集
 
-そのままコピーして使える pack ファイルです。それぞれ `config/whathitme/pack/`（ファイル名は `.json` で終わればなんでも可）に置き、`/whm reload` して `/whm test` で確認してください。
+そのまま使える pack ファイルです。それぞれ `config/whathitme/pack/` に入れ（ファイル名は `.json` で終われば自由）、`/whm reload` を実行して、`/whm test` か[パックエディター](/ja/modpack/pack-editor)のプレビューで確認してください。
 
-::: tip ダメージ ID はバージョンで違います
-例ではよく使うバニラの ID を使っています。名前が Minecraft のバージョンで違うものがあります（1.19.4 より前は `minecraft:outOfWorld`、以降は `minecraft:out_of_world`）。`/whm search` や `/whm dump` で確認してください。
+::: tip ダメージ ID はバージョンで違う
+例ではよく使うバニラの ID を使っています。Minecraft のバージョンによって名前が違うものがあります（1.19.4 より前は `minecraft:outOfWorld`、以降は `minecraft:out_of_world`）。`/whm search` かパックエディターのダメージ ID の選択で確認してください。
 :::
 
-## 名前とヒント
+## 名前とヒント {#names-and-tips}
 
-### バニラのダメージにわかりやすい名前を付ける
+### バニラのダメージにわかりやすい名前を付ける {#friendly-names}
 
 ```json
 {
-  "renameMap": {
-    "minecraft:outOfWorld": "&5奈落",
-    "minecraft:inWall": "窒息",
-    "minecraft:cramming": "エンティティの詰め込みすぎ",
-    "minecraft:flyIntoWall": "運動エネルギー"
-  }
+  "rules": [
+    { "match": "minecraft:outOfWorld", "then": { "name": "&5奈落" } },
+    { "match": "minecraft:inWall", "then": { "name": "窒息" } },
+    { "match": "minecraft:cramming", "then": { "name": "エンティティの詰め込みすぎ" } },
+    { "match": "minecraft:flyIntoWall", "then": { "name": "運動エネルギー" } }
+  ]
 }
 ```
 
-### mod 全体に 1 つのヒント、ボスにはもっと詳しいヒント
+### mod 全体に 1 つのヒント、ボスにはもっと良いヒント {#mod-and-boss}
 
-最も具体的なキーが勝つので、ボスのヒントが mod 全体のヒントより優先されます。
+ヒントを設定する上から最初のルールが勝つので、特別なルールを先に置きます：
 
 ```json
 {
-  "hintMap": {
-    "@twilightforest:*": "Twilight Forest の mob は強い。地上より良い防具を用意しよう。",
-    "@twilightforest:lich": "まずリッチの盾を壊してから本体を攻撃しよう。",
-    "twilightforest:lich_bolt @twilightforest:lich": "リッチの弾は剣を振って跳ね返せる！"
-  }
+  "rules": [
+    { "match": "twilightforest:lich_bolt @twilightforest:lich", "then": { "hint": "リッチの弾は剣を振って跳ね返せる！" } },
+    { "match": "@twilightforest:lich", "then": { "hint": "まずリッチの盾を壊し、それから本体を攻撃しよう。" } },
+    { "match": "@twilightforest:*", "then": { "hint": "黄昏の森の mob は強い。オーバーワールドより良い防具を持っていこう。" } }
+  ]
 }
 ```
 
-### ディメンションごとのヒント
+### ディメンションごとのヒント {#tips-per-dimension}
 
 ```json
 {
-  "hintMap": {
-    "minecraft:lava @dim:minecraft:the_nether": "ネザーでは耐火のポーションを持ち歩こう。",
-    "minecraft:fall @dim:minecraft:the_end": "エンドには低速落下のポーションか水バケツを。",
-    "* @dim:mypack:deep_dark_dimension": "ここでは何もかもが理不尽。仲間を連れてこよう。"
-  }
+  "rules": [
+    { "match": "minecraft:lava @dim:minecraft:the_nether", "then": { "hint": "ネザーでは耐火のポーションを持ち歩こう。" } },
+    { "match": "minecraft:fall @dim:minecraft:the_end", "then": { "hint": "ジ・エンドには低速落下か水バケツを持っていこう。" } },
+    { "match": "* @dim:mypack:deep_dark_dimension", "then": { "hint": "ここに公平なものはない。仲間を連れてこよう。" } }
+  ]
 }
 ```
 
-### 武器を持った mob に別の名前を付ける
+### 武器を持った mob に別の名前 {#armed-mobs}
 
 ```json
 {
-  "renameMap": {
-    "mob:minecraft:zombie @item:minecraft:iron_sword": "武装ゾンビ",
-    "mob:minecraft:zombie @item:*diamond*": "&b重装備のゾンビ",
-    "minecraft:arrow @minecraft:skeleton": "スケルトンの狙撃"
-  }
+  "rules": [
+    { "match": "mob:minecraft:zombie @item:*diamond*", "then": { "name": "&b装備の整ったゾンビ" } },
+    { "match": "mob:minecraft:zombie @item:minecraft:iron_sword", "then": { "name": "武装ゾンビ" } },
+    { "match": "minecraft:arrow @minecraft:skeleton", "then": { "name": "スケルトンの狙撃" } }
+  ]
 }
 ```
 
-### 翻訳するヒント
+### 翻訳したヒント {#translated-tips}
 
 ```json
 {
-  "hintMap": {
-    "minecraft:lava": "lang:mypack.hint.lava",
-    "mob:minecraft:creeper": "lang:mypack.hint.creeper"
-  }
+  "rules": [
+    { "match": "minecraft:lava", "then": { "hint": "lang:mypack.hint.lava" } },
+    { "match": "mob:minecraft:creeper", "then": { "hint": "lang:mypack.hint.creeper" } }
+  ]
 }
 ```
 
 あとはリソースパックの `assets/mypack/lang/en_us.json`、`ja_jp.json` などに `"mypack.hint.lava": "..."` を書きます。
 
-## 邪魔な記録を隠す
+## 邪魔な記録を隠す {#hiding-noise}
 
 ```json
 {
-  "defaultIgnoredDamageIds": [
-    "minecraft:cactus",
-    "minecraft:sweetBerryBush",
-    "*radiation_tick*"
+  "rules": [
+    { "match": "minecraft:cactus", "then": { "ignore": true } },
+    { "match": "minecraft:sweetBerryBush", "then": { "ignore": true } },
+    { "match": "*radiation_tick*", "then": { "ignore": true } }
   ]
 }
 ```
 
-## 設定をロックする
+## 設定とロック {#settings-and-locks}
 
-ヒントと mod 名は常に表示し、座標は貼らせない：
+### ヒントと mod 名を常に表示し、座標は貼らせない {#always-show}
 
 ```json
 {
-  "lockedFeatures": ["showHints", "showSourceModName", "includeCoordsInCopy"]
+  "settings": {
+    "showHints": { "value": true, "locked": true },
+    "showSourceModName": { "value": true, "locked": true },
+    "includeCoordsInCopy": { "value": false, "locked": true }
+  }
 }
 ```
 
-さらに `whathitme-common.cfg` で `includeCoordsInCopy=false` にします（ロックだけでは pack 側の値が使われるので、そこで望む値にしておきます）。
-
-## 死亡トリガー
-
-### 初めてクリーパーに倒されたらパンをあげる
+### 全員に同じ見た目 {#same-look}
 
 ```json
 {
-  "deathTriggers": [
-    { "match": "mob:minecraft:creeper", "command": "give {player} minecraft:bread 4", "oncePerPlayer": true }
+  "locks": { "personal": ["renames", "hints", "templates"], "templates": ["summary", "copy"] }
+}
+```
+
+### 防具の詳細と /whm stats を進行度で解放 {#unlock-with-progress}
+
+```json
+{
+  "settings": {
+    "showMitigationDetails": {
+      "if": ["advancement:minecraft:story/obtain_armor"], "value": true,
+      "else": { "value": false, "locked": true },
+      "message": "&a防具の詳細が解放された：攻撃にカーソルを合わせると防具が防いだ分が見える。"
+    },
+    "command.stats": { "if": ["advancement:minecraft:story/mine_stone"], "else": { "locked": true }, "message": "&a/whm stats が使えるようになった" }
+  }
+}
+```
+
+### 距離と持ち主をどこにも出さない {#no-distance}
+
+```json
+{ "disabledVariables": ["attacker_distance", "attacker_owner"] }
+```
+
+## トリガー {#triggers}
+
+### 最初にクリーパーで死んだときのなぐさめのパン {#consolation-bread}
+
+```json
+{
+  "rules": [
+    { "match": "mob:minecraft:creeper", "then": { "triggers": { "commands": ["give {player} minecraft:bread 4"], "oncePerPlayer": true } } }
   ]
 }
 ```
 
-### 死因ごとの回数をスコアボードで数える
+### 原因ごとの死亡をスコアボードで数える {#count-deaths}
+
+1 回の死亡で実行されるトリガーは 1 組だけなので、特別なルールを先に置きます：
 
 ```json
 {
-  "deathTriggers": [
-    { "match": "minecraft:lava", "command": "scoreboard players add {player} deaths_lava 1" },
-    { "match": "mob:*", "command": "scoreboard players add {player} deaths_mob 1" }
+  "rules": [
+    { "match": "minecraft:lava", "then": { "triggers": { "commands": ["scoreboard players add {player} deaths_lava 1"] } } },
+    { "match": "mob:*", "then": { "triggers": { "commands": ["scoreboard players add {player} deaths_mob 1"] } } }
   ]
 }
 ```
 
-### 倒した相手の名前付きでサーバーにお知らせ
+### 倒した相手の名前付きでサーバーに告知 {#announcement}
 
 ```json
 {
-  "deathTriggers": [
-    { "match": "@twilightforest:*", "command": "say {player} fell to {attacker_name} ({damage} HP hit)", "cooldownSeconds": 30 }
+  "rules": [
+    { "match": "@twilightforest:*", "then": { "triggers": { "commands": ["say {player} は {attacker_name} に倒された（{damage} HP の一撃）"], "cooldownSeconds": 30 } } }
   ]
 }
 ```
 
-## テンプレート <Badge type="tip" text="1.3.0+" />
+## テンプレート {#templates}
 
-### 最小限のリスポーン要約
+### 短いリスポーン後の要約 {#minimal-summary}
 
 ```json
 {
   "templates": {
     "summary": [
-      "&c☠ {killing_blow} &7({damage} ❤ / {total_seconds} 秒で {total} ❤)",
+      "&c☠ {killing_blow} &7（{damage} ❤ / {total_seconds} 秒で {total} ❤）",
       "&a✎ {tip}",
       "&b{recap_link}"
     ]
@@ -145,7 +178,7 @@
 }
 ```
 
-### 最大体力の割合付きの短いパネル行
+### 最大体力の % 付きのコンパクトなパネルの行 {#compact-lines}
 
 ```json
 {
@@ -155,14 +188,14 @@
 }
 ```
 
-### 短い詳細表示
+### 短い詳細表示 {#short-hover}
 
 ```json
 {
   "templates": {
     "hover": [
       "&l{name}",
-      "&c{damage} ❤ &7（軽減前 {raw_damage} ❤、{mitigation}% 軽減）",
+      "&c{damage} ❤ &7（防具の前 {raw_damage} ❤、{mitigation}% 軽減）",
       "&f{attacker_name} &7{weapon}",
       "&9{damage_mod}",
       "&a{tip}"
@@ -171,67 +204,59 @@
 }
 ```
 
-### Discord に貼りやすいコピー文
+### Discord に貼りやすいコピー文 {#discord-copy}
 
 ````json
 {
   "templates": {
     "copy": [
-      "**{player} が死亡** {time} / {dimension}",
+      "**{player} が死亡** {time}、{dimension}",
       "> {death_message}",
       "```",
       "{timeline}",
       "```",
-      "直前 {total_seconds} 秒: {total} ハート（{total_hits} 回）",
+      "直近 {total_seconds} 秒：{total_hits} 回で {total} ハート",
       "{equipment}"
     ]
-  }
+  },
+  "locks": { "templates": ["copy"] }
 }
 ````
 
-### 要約にはプレイヤーのテンプレートを使わせない
+## 死亡メッセージ {#death-messages}
 
 ```json
 {
-  "lockedFeatures": ["templates.summary"]
+  "rules": [
+    { "match": "*@twilightforest:lich", "then": { "deathMessage": "{player}はリッチに出し抜かれた" } },
+    { "match": "minecraft:lava @dim:minecraft:the_nether", "then": { "deathMessage": "{player}はネザーの溶岩風呂に入った" } },
+    { "match": "mob:minecraft:zombie @item:*sword*", "then": { "deathMessage": "{player}は{weapon|刃物}を持った{attacker_name}に斬られた" } }
+  ]
 }
 ```
 
-## カスタム死亡メッセージ <Badge type="tip" text="1.3.0+" />
+Forge / NeoForge のサーバーでは、これが見えるのは mod を入れたプレイヤーだけです。[対応表](/ja/modpack/death-messages#support-matrix)を参照してください。
 
-```json
-{
-  "deathMessages": {
-    "*@twilightforest:lich": "{player}はリッチに出し抜かれた",
-    "minecraft:lava @dim:minecraft:the_nether": "{player}はネザーの溶岩風呂に入った",
-    "mob:minecraft:zombie @item:*sword*": "{player}は{weapon|刃物}を持った{attacker_name}に斬られた"
-  }
-}
-```
+## 進行度 {#progression-rules}
 
-Forge / NeoForge のサーバーでは、これが見えるのは mod 入りのプレイヤーだけです。[対応表](/ja/modpack/death-messages#support-matrix)を参照してください。
-
-## 進行度ルール <Badge type="tip" text="1.3.0+" /> {#progression-rules}
-
-### ボスのクエストを終えるまで ???（FTB Quests）
+### ボスのクエストを終えるまで ???（FTB Quests） {#boss-quest}
 
 ```json
 {
   "rules": [
     {
       "match": "*@twilightforest:lich",
-      "unless": ["ftbquests:1A2B3C4D5E6F7081"],
-      "name": "&k???",
-      "hint": "",
-      "hide": ["damage_id", "attacker", "mod", "weapon", "death_message"]
+      "if": ["ftbquests:1A2B3C4D5E6F7081"],
+      "then": { "name": "&dリッチ", "hint": "まず盾を壊そう。" },
+      "else": { "name": "&k???", "hide": ["damage_id", "attacker", "mod", "weapon", "death_message", "tip"] }
     }
   ]
 }
 ```
 
-`1A2B3C4D5E6F7081` はボスのクエストの ID に置き換えてください。Forge / NeoForge では [`requireClientMod=true`](/ja/modpack/require-client-mod) にもして、バニラの死亡メッセージで倒した相手がわからないようにしましょう。
+`1A2B3C4D5E6F7081` はボスのクエストの ID に置き換えてください。Forge / NeoForge では、バニラの死亡メッセージで攻撃者がわからないよう [`requireClientMod=true`](/ja/modpack/require-client-mod) も設定してください。
 
-### 解放されるまでディメンションを丸ごと隠す（Game Stages）
+### 解放されるまでディメンションごと隠す（Game Stages） {#hide-dimension}
 
 ```json
 {
@@ -239,63 +264,59 @@ Forge / NeoForge のサーバーでは、これが見えるのは mod 入りの�
     {
       "match": "* @dim:mypack:the_abyss",
       "unless": ["stage:abyss"],
-      "name": "闇の中の何か",
-      "hint": "まだこの場所に来る準備ができていない。",
-      "hide": ["attacker", "mod", "weapon", "environment", "position", "death_message"]
+      "then": {
+        "name": "暗闇の中の何か",
+        "hint": "まだこの場所に来る準備ができていない。",
+        "hide": ["attacker", "mod", "weapon", "environment", "position", "death_message"]
+      }
     }
   ]
 }
 ```
 
-### 何度か死んだらヒントを変える（スコア）
+### 何度か死ぬと良いヒントになる（スコア） {#better-tips}
 
-バニラの目的で死亡回数を数えて（`/scoreboard objectives add deaths deathCount`）、次のように書きます。
+バニラの目的で死亡回数を数え（`/scoreboard objectives add deaths deathCount`）、次のように書きます：
 
 ```json
 {
   "rules": [
-    { "match": "minecraft:lava", "if": ["score:deaths>=3"], "hint": "&eまだ溶岩で死んでる？水バケツと耐火のポーションを持とう！" }
+    { "match": "minecraft:lava", "if": ["score:deaths>=3"],
+      "then": { "hint": "&eまだ溶岩で死んでる？ 水バケツと耐火のポーションを持とう！" } }
   ]
 }
 ```
 
-### 進捗で正体を明かし、初回だけ特別なメッセージ
+`else` がないので、3 回目の死亡までは普段のヒントが出ます。
+
+### 進捗で正体を明かし、その前の最初の死亡ではメッセージ {#reveal-after-advancement}
 
 ```json
 {
   "rules": [
     {
       "match": "*@minecraft:warden",
-      "unless": ["advancement:minecraft:adventure/avoid_vibration"],
-      "name": "&8地の底のもの",
-      "hint": "スニークしよう。あれは何でも聞いている。",
-      "hide": ["attacker", "mod"],
-      "commands": ["tellraw {player} {\"text\":\"恐ろしいものに出会った。次はスニークしよう。\",\"color\":\"dark_gray\"}"],
-      "oncePerPlayer": true
+      "if": ["advancement:minecraft:adventure/avoid_vibration"],
+      "then": { "name": "&8ウォーデン", "hint": "しゃがもう。何でも聞こえている。" },
+      "else": {
+        "name": "&8地下のなにか",
+        "hide": ["attacker", "mod"],
+        "triggers": { "commands": ["tellraw {player} {\"text\":\"恐ろしいものに出会った。次はしゃがもう。\",\"color\":\"dark_gray\"}"], "oncePerPlayer": true }
+      }
     }
   ]
 }
 ```
 
-### 特別なルールを先に、一般的なルールを後に
-
-ルールは**最初に**当てはまったものが使われるので、特別なものから一般的なものの順に並べます。
+### 新しいプレイヤーだけのトリガー {#new-players-only}
 
 ```json
 {
   "rules": [
-    { "match": "twilightforest:lich_bolt @twilightforest:lich", "unless": ["tag:lich_known"], "name": "奇妙な弾", "hint": "剣を振ってみよう。" },
-    { "match": "*@twilightforest:lich", "unless": ["tag:lich_known"], "name": "???", "hint": "", "hide": ["attacker", "mod"] }
+    { "match": "*", "unless": ["tag:veteran"],
+      "then": { "triggers": { "commands": ["give {player} minecraft:cooked_beef 8"], "cooldownSeconds": 600 } } }
   ]
 }
 ```
 
-### 新しいプレイヤーだけの死亡トリガー
-
-```json
-{
-  "deathTriggers": [
-    { "match": "*", "command": "give {player} minecraft:cooked_beef 8", "unless": ["tag:veteran"], "cooldownSeconds": 600 }
-  ]
-}
-```
+リストの最後に置いてください。上にトリガーを持つルールがあると、そちらが代わりに実行されます。

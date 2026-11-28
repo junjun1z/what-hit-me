@@ -1,6 +1,6 @@
-# Quest mods <Badge type="tip" text="1.3.0+" />
+# Quest mods
 
-[Progression rules](/modpack/rules) and [death triggers](/modpack/death-triggers) can check quest progress: a boss shows up as `???` until the boss quest is done, a tip appears only after a chapter, a reward command runs only for players who have not finished a quest yet.
+[Rules](/modpack/rules) and the [unlock conditions of settings](/modpack/settings#unlock-conditions) can check quest progress: a boss shows up as `???` until the boss quest is done, a tip appears only after a chapter, a reward command runs only for players who have not finished a quest yet, `/whm stats` or armor details unlock with a chapter.
 
 ## How it works
 
@@ -21,7 +21,9 @@ Vanilla advancements, scoreboard tags and scores are on [Conditions](/modpack/co
 ```json
 {
   "rules": [
-    { "match": "*@twilightforest:lich", "unless": ["ftbquests:4F2A9C1D7B3E6A05"], "name": "???", "hint": "", "hide": ["attacker", "mod"] }
+    { "match": "*@twilightforest:lich", "if": ["ftbquests:4F2A9C1D7B3E6A05"],
+      "then": { "name": "&dThe Lich" },
+      "else": { "name": "???", "hide": ["attacker", "mod", "tip"] } }
   ]
 }
 ```
@@ -81,19 +83,18 @@ All prefixes work in the same lists, so a pack with two quest mods (for example 
       "match": "*@cataclysm:ignis",
       "if": ["stage:nether_unlocked"],
       "unless": ["ftbquests:2C7E0B91A4D35F18"],
-      "name": "???",
-      "hint": "Finish the quest \"Into the Fire\" first."
+      "then": { "name": "???", "hint": "Finish the quest \"Into the Fire\" first." }
     },
     {
       "match": "*@cataclysm:ignis",
       "any": ["ftbquests:2C7E0B91A4D35F18", "heracles:ignis_slain"],
-      "hint": "Bring Fire Resistance and Golden Apples."
+      "then": { "hint": "Bring Fire Resistance and Golden Apples." }
     }
   ]
 }
 ```
 
-- `if`: all must be true, `any`: at least one, `unless`: none. See [How rules are chosen](/modpack/rules#how-rules-are-chosen).
+- `if`: all must be true, `any`: at least one, `unless`: none. The first rule from the top that sets a field wins ([priority](/modpack/rules#priority)): before the quest rule 1 names it `???`, afterwards rule 2 adds its tip.
 - Each provider is independent. A condition of a mod that is not installed is **false**, so `!` in front of it is **true**. Keep that in mind when a pack is shipped in versions with and without a quest mod: in `unless`, a missing mod never blocks the rule.
 - A pack folder can serve several versions of a pack. Conditions of a mod that is not installed on that version only add a line to `/whm reload`.
 

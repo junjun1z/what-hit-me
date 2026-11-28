@@ -1,70 +1,72 @@
-# 死亡トリガー
+# トリガー
 
-`deathTriggers` は、死亡がキーに当てはまったときにサーバーのコマンドを実行します。残念賞のアイテム、お知らせ、スコアボードの集計、スクリプトの呼び出しなどに使えます。
+[ルール](/ja/modpack/rules)の動作 `triggers` は、死亡が一致したときにサーバーのコマンドを実行します。なぐさめのアイテム、告知、スコアボードのカウンター、スクリプトの呼び出しなどに使えます。
 
 ```json
 {
-  "deathTriggers": [
-    { "match": "minecraft:lava", "command": "say {player} fell into lava at {x} {y} {z}", "cooldownSeconds": 60 },
-    { "match": "mob:minecraft:creeper", "command": "give {player} minecraft:bread 4", "oncePerPlayer": true }
+  "rules": [
+    { "match": "minecraft:lava", "then": { "triggers": {
+        "commands": ["say {player} は {x} {y} {z} で溶岩に落ちた"], "cooldownSeconds": 60 } } },
+    { "match": "mob:minecraft:creeper", "then": { "triggers": {
+        "commands": ["give {player} minecraft:bread 4"], "oncePerPlayer": true } } }
   ]
 }
 ```
 
-## 項目
+## 項目 {#fields}
 
-| 項目 | 必須 | 初期値 | 意味 |
-|---|---|---|---|
-| `match` | ○ | | とどめの一撃の[マッチキー](/ja/modpack/match-keys) |
-| `command` | ○ | | サーバーのコマンド。先頭の `/` はあってもなくても構いません。 |
-| `oncePerPlayer` | | `false` | 各プレイヤーの最初の該当する死亡でだけ実行（`.cache/stats_<uuid>.json` に記録） |
-| `cooldownSeconds` | | `0` | 同じプレイヤーで次に実行できるまでの最短時間 |
-| `if` / `any` / `unless` <Badge type="tip" text="1.3.0+" /> | | | 死んだプレイヤーの進行度に対する[条件](/ja/modpack/conditions) |
-| `memo` <Badge type="tip" text="1.3.0+" /> | | | 自分用のメモ。プレイヤーには表示されません（[パックエディター](/ja/modpack/pack-editor)が書き込みます） |
+| 項目 | 既定 | 意味 |
+|---|---|---|
+| `commands` | | サーバーコマンドのリスト。先頭の `/` は省略可 |
+| `oncePerPlayer` | `false` | プレイヤーごとに最初の一致した死亡でだけ実行（`.cache/stats_<uuid>.json` に記録） |
+| `cooldownSeconds` | `0` | 同じプレイヤーで次に実行するまでの最短時間 |
+
+いつ実行するかは、ルールの `match` と[条件](/ja/modpack/conditions)（死んだプレイヤーの進行度）が決めます。条件があれば `then` と `else` で別のトリガーにできます。
 
 ## プレースホルダー {#placeholders}
 
 | プレースホルダー | 値 |
 |---|---|
 | `{player}` | 死んだプレイヤーの名前 |
-| `{x}` `{y}` `{z}` | 死亡地点のブロック座標（切り捨て） |
+| `{x}` `{y}` `{z}` | 死んだ場所のブロック座標（切り捨て） |
 | `{damage}` | とどめの一撃の体力ポイント（小数 1 桁） |
-| すべての[テンプレート変数](/ja/modpack/templates#variables) <Badge type="tip" text="1.3.0+" /> | たとえば `{attacker_name}`、`{damage_id}`、`{dimension}`、`{weapon}`。表示スイッチに関係なく英語で埋められます。不明な `{...}` はそのまま残ります。 |
+| すべての[テンプレート変数](/ja/modpack/templates#variables) | 例：`{attacker_name}`、`{damage_id}`、`{dimension}`、`{weapon}`。表示スイッチに関係なく英語で埋められる。知らない `{}` はそのまま残る |
 
-::: info コマンドの中の `{damage}`
-コマンドの中の `{damage}` は 1.2 と同じく、とどめの一撃の**体力ポイント**です。テンプレートの変数 `{damage}` はハート単位です。
+::: info コマンドの `{damage}`
+コマンドの `{damage}` は**体力ポイント**です。テンプレートの変数 `{damage}` はハート数です。
 :::
 
-## 実行のされ方
+## 実行のされ方 {#how-they-run}
 
-- サーバーだけで（シングルプレイの内蔵サーバーでも）、**コンソール権限**で実行されます。
-- 当てはまったトリガーは**すべて**、ファイルの順に実行されます（名前のような「最も具体的なものだけ」ではありません）。
-- 当てはまった[進行度ルール](/ja/modpack/rules)に `commands` があれば、トリガーの後に実行されます。
+- サーバーだけで（シングルプレイでは内蔵サーバーで）、**コンソールの権限**で実行します。
+- **1 回の死亡で実行されるトリガーは 1 組だけ**です。使われる側にトリガーを持つ、上から最初のルールです（[優先順位](/ja/modpack/rules#priority)）。複数のコマンドは 1 つのルールにまとめるか、特別なルールを先に置いてください。
+- `oncePerPlayer` とクールダウンはルールと側（then / else）ごとに数えます。
 
-## 死なずに確かめる
+## 死なずに確認する {#test-without-dying}
 
 ```
 /whm test minecraft:lava
 ```
 
-で、実行されるはずのトリガーをプレースホルダーを埋めた状態で表示します。実際には**実行しません**。
+実行されるトリガーを、プレースホルダーを埋め、どのルールから来たかを付けて表示します。**実行はしません**。パックエディターの[プレビュー](/ja/modpack/rules#preview)も同じものを表示します。
 
-## 例
+## 例 {#examples}
 
-溶岩での死亡回数をスコアボードで数える：
+溶岩での死亡をスコアボードで数える：
 
 ```json
-{ "match": "minecraft:lava", "command": "scoreboard players add {player} lava_deaths 1" }
+{ "match": "minecraft:lava", "then": { "triggers": { "commands": ["scoreboard players add {player} lava_deaths 1"] } } }
 ```
 
-新しいプレイヤーにだけ、一度だけガイドブックを案内する：
+新しいプレイヤーにだけ、ガイドブックのことを 1 回だけ知らせる：
 
 ```json
-{ "match": "*", "command": "tellraw {player} {\"text\":\"クエストブックに生き残るコツがあります！\"}", "oncePerPlayer": true, "unless": ["tag:veteran"] }
+{ "match": "*", "unless": ["tag:veteran"],
+  "then": { "triggers": { "commands": ["tellraw {player} {\"text\":\"クエストブックに生き残るヒントがあるよ！\"}"], "oncePerPlayer": true } } }
 ```
 
-ボスに倒されたことを、攻撃者の名前付きで知らせる：
+ボスに倒されたことを攻撃者の名前付きで告知する：
 
 ```json
-{ "match": "@twilightforest:*", "command": "say {player} was defeated by {attacker_name} in {dimension}", "cooldownSeconds": 30 }
+{ "match": "@twilightforest:*", "then": { "triggers": { "commands": ["say {player} は {dimension} で {attacker_name} に倒された"], "cooldownSeconds": 30 } } }
 ```

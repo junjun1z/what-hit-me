@@ -1,4 +1,4 @@
-# Game Stages <Badge type="tip" text="1.3.0+" />
+# Game Stages
 
 `stage:<name>` is true when the player has the Game Stages stage. Stages are often given by quest rewards (FTB Quests, Better Questing), by advancements or by scripts, so a stage is a handy switch for packs that gate content in steps. See [Quest mods](/modpack/quest-mods) for how quest conditions work in general.
 
@@ -47,8 +47,8 @@ Nether mobs are `???` until the player has the `nether` stage, and lava gets a b
 ```json
 {
   "rules": [
-    { "match": "*@minecraft:blaze", "unless": ["stage:nether"], "name": "???", "hint": "" },
-    { "match": "minecraft:lava", "unless": ["stage:iron_age"], "hint": "A water bucket puts out the fire. Craft one with three iron ingots." }
+    { "match": "*@minecraft:blaze", "unless": ["stage:nether"], "then": { "name": "???", "hide": ["tip"] } },
+    { "match": "minecraft:lava", "unless": ["stage:iron_age"], "then": { "hint": "A water bucket puts out the fire. Craft one with three iron ingots." } }
   ]
 }
 ```
@@ -58,7 +58,7 @@ Combined with a quest mod: the stage must be there **and** the FTB Quests chapte
 ```json
 {
   "rules": [
-    { "match": "*@cataclysm:ignis", "if": ["stage:nether"], "unless": ["ftbquests:2C7E0B91A4D35F18"], "name": "???" }
+    { "match": "*@cataclysm:ignis", "if": ["stage:nether"], "unless": ["ftbquests:2C7E0B91A4D35F18"], "then": { "name": "???" } }
   ]
 }
 ```

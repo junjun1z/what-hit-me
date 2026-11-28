@@ -1,6 +1,6 @@
 # Damage ids & badges
 
-Every hit gets a **damage id**. You need it for renames, tips, hidden ids, death triggers, death messages and rules. Find it in the hover text (`ID: ...`), with `[Copy ID]`, with [`/whm search`](/player/tools#search-whm-search) or with [`/whm dump`](/modpack/scanner#whm-dump).
+Every hit gets a **damage id**. You need it for [rules](/modpack/rules) and your own names, tips and hidden damage. Find it in the hover text (`ID: ...`), with `[Copy ID]`, with [`/whm search`](/player/tools#search-whm-search) or with the damage id picker of the [pack editor](/modpack/pack-editor#pickers).
 
 ## How ids are built
 
@@ -9,14 +9,14 @@ Every hit gets a **damage id**. You need it for renames, tips, hidden ids, death
 | Attack by an entity (melee) | `mob:<entity id>` | `mob:minecraft:zombie`, `mob:minecraft:player`, `mob:lycanitesmobs:ventoraptor` |
 | Everything else | `<modid>:<damage type>` | `minecraft:fall`, `minecraft:lava`, `minecraft:arrow`, `minecraft:outOfWorld`, `minecraft:explosion.player` |
 | Unknown mod | `unknown:<damage type>` | |
-| Hidden by a rule <Badge type="tip" text="1.3.0+" /> | `whathitme:hidden` | |
+| Hidden by a rule | `whathitme:hidden` | |
 
 The mod id of a damage type is found from the vanilla type list, the jar of the damage source class, a `modid.` prefix in the type name, or (once per new type) the mod class that dealt the damage.
 
 For projectiles the attacker is the shooter; the projectile is shown as "via Arrow". The attacker's entity id is kept separately, so a [match key](/modpack/match-keys) like `minecraft:arrow @minecraft:skeleton` can tell skeleton arrows from player arrows.
 
 ::: tip Damage type names differ between versions
-Older versions use names like `outOfWorld` and `inFire`; 1.19.4+ uses registry names like `out_of_world`. Check the ids with `/whm search` or `/whm dump` on the version of your pack, or use a wildcard (`minecraft:out*world`).
+Older versions use names like `outOfWorld` and `inFire`; 1.19.4+ uses registry names like `out_of_world`. Check the ids with `/whm search` or the pack editor's damage id picker on the version of your pack, or use a wildcard (`minecraft:out*world`).
 :::
 
 ## Properties
@@ -49,4 +49,4 @@ Older versions use names like `outOfWorld` and `inFire`; 1.19.4+ uses registry n
 
 ## Automatic tips
 
-Without a custom tip, the mod picks a tip from the damage type and its properties: fall, fire, lava, drowning, void, explosion, projectile, bypasses armor, absolute, magic, wither, invisible attacker, melee, player, reflected damage and more. Replace them per damage id with [`hintMap`](/modpack/names-and-tips), or turn them off with `enableAutoHints=false`.
+Without a custom tip, the mod picks a tip from the damage type and its properties: fall, fire, lava, drowning, void, explosion, projectile, bypasses armor, absolute, magic, wither, invisible attacker, melee, player, reflected damage and more. Replace them per damage with a [rule tip](/modpack/names-and-tips), or turn them off with `enableAutoHints=false`.

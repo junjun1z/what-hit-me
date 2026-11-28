@@ -92,4 +92,4 @@ Some mods kill a player directly (for example by setting the health to 0). The r
 - Just for you: `enableDeathScreenPanel=false` in `whathitme-client.cfg`, or the settings screen.
 - For everyone (pack / server): the same key in `whathitme-common.cfg`.
 
-Since 1.3.0 the panel line and the hover text can be rewritten with [templates](/modpack/templates) <Badge type="tip" text="1.3.0+" />.
+The panel line and the hover text can be rewritten with [templates](/modpack/templates).

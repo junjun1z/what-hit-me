@@ -8,27 +8,77 @@
 | Forge, NeoForge | Mods list > What Hit Me? > Config |
 | Fabric | Mod Menu > What Hit Me? > settings icon (only when [Mod Menu](https://modrinth.com/mod/modmenu) is installed; it is optional) |
 
-![Settings screen](/images/settings.webp)
+All of them open the same screen, on every Minecraft version from 1.7.10 to 26.3.
+
+![The settings screen: the Display group with values, a row locked by the modpack and a row unlocked by progress](/images/config.webp)
 
 ## What is in it
 
-Two groups, one per file:
-
-| Group | File | Who may change it |
+| Group | What | File |
 |---|---|---|
-| **Personal** | `whathitme-client.cfg` | You |
-| **Modpack / server** | `whathitme-common.cfg` | Operators, or single player with cheats |
+| **Display** | What the panel, hover text and chat show (damage, armor details, attacker, tips, buttons ...) | `whathitme-client.cfg` |
+| **Tracking** | Your own filters (minimum damage, heavy-hit threshold) | `whathitme-client.cfg` |
+| **Layout** | Death screen panel position, scale, opacity, lines | `whathitme-client.cfg` |
+| **Commands** | Which `/whm` commands you can use (read only) | set by the modpack |
+| **Personal** | Whether your own names, tips, hidden damage and templates are allowed (read only) | set by the modpack |
+| **World / server** | Recording and display switches of the world (single player) or of your own recording on servers without the mod | `whathitme-common.cfg` |
 
-Each group has categories: display switches, filters / names / tips, and the death screen panel layout (personal) or recording (modpack / server). Every key is explained in the [configuration reference](/reference/configuration).
+Click a group header to open it. Every key is explained in the [configuration reference](/reference/configuration); hover a row for its description, the built-in default and the modpack default.
 
-- Changes are saved and applied when you press **Done**. In single player the server side is updated at once.
-- Keys the modpack locked with [`lockedFeatures`](/modpack/locked-features) are drawn disabled.
-- The **Templates...** button opens the [template editor](/modpack/template-editor) <Badge type="tip" text="1.3.0+" />.
-- The **Pack editor...** button <Badge type="tip" text="1.3.0+" /> opens the [pack editor](/modpack/pack-editor). Without operator permission (or outside a world) it opens in **personal mode**: your own `renameMap`, `hintMap` and `ignoredDamageIds` as searchable lists with the match key builder and a preview, instead of one-line comma lists. The same is `/whm pack personal`.
+- **Values are saved at once.** Switches toggle on click, numbers are typed and confirmed with Enter, choices (panel anchor) open a small list.
+- **↺** goes back to the modpack default (or the built-in default when the modpack sets none). It appears when you changed a value.
+- The search field filters the rows of every group.
+- **Esc** or **Done** closes the screen.
+
+### Rows the modpack decides
+
+| Tag on the right | Meaning |
+|---|---|
+| `locked by the modpack` (grey) | The modpack fixed the value. You cannot change it here or with `/whm config`. |
+| `unlocks with progress` (aqua) | The value depends on your progress (quests, stages, advancements ...) and is not unlocked yet. |
+| `unlocked by progress` (aqua) | Your progress unlocked it. The value is still set by the modpack. |
+| `operators only` | World settings in single player without cheats. |
+| `available` / `locked by the modpack` (Commands, Personal) | Whether you can use that command or personal feature. |
+
+![The Commands and Personal groups: available, locked by the modpack, unlocks with progress](/images/config-commands.webp)
+
+Modpack makers set all of this in the [Settings tab of the pack editor](/modpack/settings).
+
+### World / server
+
+- **Single player** (operator, that is cheats on): the rows are editable; the change goes to the integrated server, which saves it and applies it at once.
+- **Dedicated server with the mod:** one note row "Set by the server". Operators change server settings in the [pack editor](/modpack/pack-editor) (Settings tab).
+- **Server without the mod:** the rows control your own client recording.
 
 ::: tip A display element needs both files
-An element is shown only when it is `true` in **both** files. If something does not appear although your personal switch is on, the pack or server has turned it off.
+An element is shown only when it is on in **both** files (`whathitme-client.cfg` and the world / server file). If something does not appear although your switch is on, the pack or server turned it off.
 :::
+
+## Buttons
+
+- **Templates...** opens the [template editor](/modpack/template-editor) for your personal templates.
+- **Pack editor...** opens the [pack editor](/modpack/pack-editor). Operators get the modpack's rules, templates and settings; everyone else gets **personal mode** (below).
+
+Outside a world (mods list at the main menu) both open inside the settings screen; in a world they open over it and Esc comes back.
+
+## Your own names, tips and hidden damage
+
+Personal mode of the pack editor (`/whm pack personal`, or **Pack editor...** without operator permission) lists your own entries, one per [match key](/modpack/match-keys):
+
+- **Name** - shown instead of the damage name,
+- **Tip** - shown instead of the tip,
+- **Ignore** - the damage is hidden for you (like `/whm ignore` or the `[Mute]` button).
+
+![Personal mode: own names, tips and hidden damage with the preview](/images/pack-editor-personal.webp)
+
+The entries apply only to you and are saved in `whathitme-client.cfg`. They win over the modpack's rules, except when the modpack locks that kind of entry (the field is greyed out with "(locked by the modpack)") or when a rule hides fields of that hit. The same can be done with commands:
+
+```
+/whm rename mob:minecraft:creeper &aCreeper (run!)
+/whm sethint minecraft:fall Look down before you jump.
+/whm ignore minecraft:sweet_berry_bush
+/whm rename mob:minecraft:creeper          (no text: removes the entry)
+```
 
 ## Changing settings with commands
 
@@ -39,7 +89,7 @@ An element is shown only when it is `true` in **both** files. If something does 
 /whm config showTimestamp toggle  flip it (true / false / on / off / toggle)
 ```
 
-Personal keys can be changed by everyone. Common (modpack / server) keys can be viewed by everyone and changed by operators. From a modded client, `/whm server config <key> <value>` changes the server's file. See [Commands](/reference/commands).
+Personal keys can be changed by everyone; locked keys and keys decided by progress are refused with a message. World / server keys can be viewed by everyone and changed by operators (from a modded client: `/whm server config <key> <value>`). See [Commands](/reference/commands).
 
 ## Key bindings
 

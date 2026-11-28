@@ -1,25 +1,24 @@
-# Custom death messages <Badge type="tip" text="1.3.0+" />
+# Death messages
 
-Replace the vanilla death message ("Steve was slain by Zombie") with your own text for chosen deaths. Pack makers only; **off by default** — with no entries nothing changes.
+Replace the vanilla death message ("Steve was slain by Zombie") with your own text for chosen deaths: the `deathMessage` action of a [rule](/modpack/rules). Deaths without a rule that sets one keep the vanilla message.
 
 ## Writing them
 
-Add `deathMessages` to any pack file (there is a commented sample in `pack/deathmessages/_example.json`):
-
 ```json
 {
-  "deathMessages": {
-    "mekanism:acid": "{player} dissolved in acid",
-    "*@twilightforest:lich": "{player} was outsmarted by the Lich",
-    "minecraft:lava @dim:minecraft:the_nether": "&c{player} became part of the Nether"
-  }
+  "rules": [
+    { "match": "mekanism:acid", "then": { "deathMessage": "{player} dissolved in acid" } },
+    { "match": "*@twilightforest:lich", "if": ["advancement:twilightforest:progress_lich"],
+      "then": { "deathMessage": "{player} was outsmarted by the Lich" },
+      "else": { "deathMessage": "{player} met something in the dark" } },
+    { "match": "minecraft:lava @dim:minecraft:the_nether", "then": { "deathMessage": "&c{player} became part of the Nether" } }
+  ]
 }
 ```
 
-- **Keys** are [match keys](/modpack/match-keys), with the same "most specific wins" priority as `renameMap`.
+- The **first rule from the top** that sets `deathMessage` for this death wins ([priority](/modpack/rules#priority)); with conditions, met and not met can have different messages.
 - **Values** are one-line [templates](/modpack/templates): every template variable, `{var|fallback}`, `&` colors and `lang:` keys.
 - `lang:` keys: on Forge / NeoForge each modded client translates the key (its language and resource packs). On Fabric 1.19.4+ the server sends the key as a translation, so every client with the key (a resource pack, a mod) sees its own text, also without What Hit Me?; clients without the key get the English text the server knows, or the key itself when the server does not know it either. Older Fabric versions send the server's English text. In translations use `%1$s` (player), `%2$s` (attacker) and `%3$s` (damage name) like vanilla death messages: `{variables}` are filled only where What Hit Me? renders the text itself.
-- Deaths without a matching key keep the vanilla message. There is no automatic generation for other deaths.
 
 Useful variables: `{player}`, `{name}`, `{attacker_name}`, `{weapon}`, `{damage_name}`, `{dimension}`, `{death_message}` (the vanilla text).
 
@@ -44,9 +43,9 @@ If it matters that **nobody** sees the vanilla message (for example because a ru
 
 The death recap (`/whm last`, the panel) quotes the message the player actually saw.
 
-## Hidden death messages from rules
+## Hidden death messages {#hidden-death-messages}
 
-When a [progression rule](/modpack/rules) hides `death_message` and no `deathMessages` entry matches, a neutral built-in message is used:
+When a rule hides `death_message` and no rule sets a `deathMessage`, a neutral built-in message is used:
 
 | Killer | Message |
 |---|---|
@@ -55,13 +54,13 @@ When a [progression rule](/modpack/rules) hides `death_message` and no `deathMes
 
 These are translated for players with the mod (10 languages). On Fabric they are sent as translations with an English fallback on 1.19.4+, and in English on older Fabric versions. Players without the mod see English.
 
-A matching `deathMessages` entry always wins over the built-in hidden message.
+A `deathMessage` set by a rule always wins over the built-in hidden message.
 
 ## Testing
 
 ```
 /whm test mekanism:acid
-/whm test minecraft:generic twilightforest:lich
+/whm test minecraft:generic twilightforest:lich --as Steve
 ```
 
-`/whm test` shows the death message that would be used. In single player with cheats you can also edit and preview them in the [template editor](/modpack/template-editor#death-messages-tab).
+`/whm test` and the [preview](/modpack/rules#preview) of the pack editor show the death message that would be used and the rule it comes from.

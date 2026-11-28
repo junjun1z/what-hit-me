@@ -4,7 +4,7 @@
 
 ダウンロード：**[Modrinth](https://modrinth.com/mod/what-hit-me)**、**[CurseForge](https://www.curseforge.com/minecraft/mc-mods/what-hit-me)**、または [GitHub Releases](https://github.com/junjun1z/what-hit-me/releases)。どこも同じファイルです。
 
-自分の **Minecraft のバージョン**と**ローダー**に合ったファイルをダウンロードします。ファイル名に両方が入っています（例：`whathitme-forge-1.20.1-1.3.0.jar`、`whathitme-fabric-1.21.1-1.3.0.jar`）。
+自分の **Minecraft のバージョン**と**ローダー**に合ったファイルをダウンロードします。ファイル名に両方が入っています（例：`whathitme-forge-1.20.1-2.0.0.jar`、`whathitme-fabric-1.21.1-2.0.0.jar`）。
 
 | ローダー | ほかに必要なもの |
 |---|---|
@@ -58,13 +58,12 @@ Java のバージョンはいつもどおりゲーム側で決まります（1.1
 
 ```
 config/whathitme/
-  whathitme-common.cfg            pack とサーバーの設定
-  whathitme-client.cfg            個人設定とパネルの配置（クライアントのみ）
-  whathitme-client-templates.json 個人用テンプレート（1.3.0+、クライアントのみ）
-  hint_template.cfg               /whm dump が書き出す
-  pack/                           pack の定義（*.json、サブフォルダー可）
-  .cache/                         catalog_cache.json, stats_<uuid>.json, whathitme_dump.csv
-  .backup/                        パックエディターが変更する前のファイル（1.3.0+、サーバー側）
+  whathitme-common.cfg            ワールド / サーバーの設定
+  whathitme-client.cfg            個人の設定、パネルの配置、自分用の名前・ヒント・非表示（クライアントのみ）
+  whathitme-client-templates.json 個人用テンプレート（クライアントのみ）
+  pack/                           pack の定義：ルール・テンプレート・設定（*.json、サブフォルダーも可）
+  .cache/                         catalog_cache.json, stats_<uuid>.json, changed-settings.json
+  .backup/                        パックエディターの変更や 1.3 の変換の前のファイル（サーバー側）
 ```
 
 詳しくは[設定ファイル](/ja/reference/configuration)と [pack フォルダー](/ja/modpack/pack-folder)へ。

@@ -1,4 +1,4 @@
-# CraftTweaker <Badge type="tip" text="1.3.0+" />
+# CraftTweaker
 
 CraftTweaker のスクリプトは ZenScript のクラス `mods.whathitme.WhatHitMe` を使います。CraftTweaker 1.12.2 と、1.14.4 以降の新しい ZenScript の 2 つの書き方があります。1.7.10 〜 1.11.2 は [MineTweaker 3 / CraftTweaker 3.x](/ja/modpack/minetweaker) を見てください。スクリプトでできることは[スクリプト連携](/ja/modpack/scripts)、すべてのメソッドは [API リファレンス](/ja/modpack/script-api)にあります。
 
@@ -24,7 +24,9 @@ import mods.whathitme.DeathEvent;
 WhatHitMe.onRegister(() => {
     WhatHitMe.condition("veteran", "veteran タグがある", (player as Player) as bool => WhatHitMe.check(player, "tag:veteran"));
     WhatHitMe.variable("dim", "攻撃を受けたディメンション", (player as Player, damage as Damage) as string => damage.dimension);
-    WhatHitMe.addRule('{"match": "*@minecraft:wither", "unless": ["script:veteran"], "name": "???"}');
+    WhatHitMe.addRule('{"match": "*@minecraft:wither", "if": ["script:veteran"], "then": {"name": "&5枯れた王"}, "else": {"name": "???"}}');
+    WhatHitMe.setSettingRule("command.stats", '{"if": ["script:veteran"], "else": {"locked": true}}');
+    WhatHitMe.addLock("commands", "snapshot");
 });
 
 WhatHitMe.onDeath((event as DeathEvent) => {
@@ -50,8 +52,9 @@ WhatHitMe.onRegister(function() {
     WhatHitMe.variable("hp", "攻撃を受けた後の体力", function(player as IPlayer, damage as Damage) as string {
         return "" ~ damage.healthAfter;
     });
-    WhatHitMe.addRename("mob:minecraft:wither_skeleton", "&8ウィザースケルトン");
-    WhatHitMe.addRule('{"match": "*@minecraft:wither", "unless": ["script:veteran"], "name": "???"}');
+    WhatHitMe.addRule('{"match": "mob:minecraft:wither_skeleton", "then": {"name": "&8ウィザースケルトン"}}');
+    WhatHitMe.addRule('{"match": "*@minecraft:wither", "unless": ["script:veteran"], "then": {"name": "???"}}');
+    WhatHitMe.setSetting("showTimestamp", "false", true);
 });
 
 WhatHitMe.onDamageRecorded(function(event as DamageRecordedEvent) {
@@ -63,7 +66,7 @@ WhatHitMe.onDeath(function(event as DeathEvent) {
 });
 ```
 
-ルールは JSON の文字列で渡します。ほかのメソッド: `onRespawn`、`onAlert`、`addHint`、`addDeathMessage`、`addTemplate(output, lines as string[])`、`lastDeath`、`history`、`stats`、`test`、`check`。
+ルールと設定のルールは JSON の文字列で渡します。ほかのメソッド: `onRespawn`、`onAlert`、`addTemplate(output, lines as string[])`、`setSetting(key, value, locked)`、`setSettingRule(key, json)`、`addLock(group, name)`、`disableVariable(name)`、`lastDeath`、`history`、`stats`、`test`、`check`。`lock` は ZenScript の予約語なので、ロックのメソッドは `addLock` という名前です。
 
 ## 再読み込み
 

@@ -1,6 +1,6 @@
 # Match keys
 
-Every place that picks damage — `renameMap`, `hintMap`, `ignoredDamageIds`, `defaultIgnoredDamageIds`, `deathTriggers`, `deathMessages` and `rules` — uses the same **match key** syntax.
+Every place that picks damage - the `match` of a [rule](/modpack/rules) and the keys of players' own names, tips and hidden damage - uses the same **match key** syntax.
 
 ## The simplest key: a damage id
 
@@ -26,11 +26,11 @@ Add conditions to narrow the match. Write them in any order, separated by spaces
 
 ```json
 {
-  "renameMap": {
-    "mob:minecraft:zombie @item:minecraft:iron_sword": "Armed Zombie",
-    "minecraft:arrow @minecraft:skeleton": "Skeleton Sniper",
-    "minecraft:lava @dim:minecraft:the_nether": "Nether Lava"
-  }
+  "rules": [
+    { "match": "mob:minecraft:zombie @item:minecraft:iron_sword", "then": { "name": "Armed Zombie" } },
+    { "match": "minecraft:arrow @minecraft:skeleton", "then": { "name": "Skeleton Sniper" } },
+    { "match": "minecraft:lava @dim:minecraft:the_nether", "then": { "name": "Nether Lava" } }
+  ]
 }
 ```
 
@@ -58,37 +58,23 @@ Every condition may use `*` (any text) and `?` (one character). Matching is case
 | `mob:lycanitesmobs:*` | Melee attacks of every Lycanites Mobs creature |
 | `*acid*` | Every damage id containing "acid" (useful for ids a mod builds at run time) |
 | `minecraft:arrow @twilightforest:skeleton_druid` | Only that mob's arrows |
-| `*` | Everything (lowest priority catch-all) |
+| `*` | Everything (put it last: a catch-all) |
 
 ::: tip Large packs
-Wildcards keep long lists short. Instead of one key per attack of a boss or per damage id of a mod, write `*@twilightforest:lich` (every hit by the Lich), `@twilightforest:*` (every Twilight Forest attacker) or `*acid*` (every damage id containing "acid"). What Hit Me? 1.2 clients only get the first 1000 entries of each list from a 1.3 server; 1.3 clients get all of them. See [Large packs](/modpack/names-and-tips#large-packs).
+Wildcards keep long lists short. Instead of one key per attack of a boss or per damage id of a mod, write `*@twilightforest:lich` (every hit by the Lich), `@twilightforest:*` (every Twilight Forest attacker) or `*acid*` (every damage id containing "acid"). See [Large packs](/modpack/names-and-tips#large-packs).
 :::
 
 ## Which key wins?
 
-For `renameMap`, `hintMap` and `deathMessages`, when several keys match the same hit, the **most specific** one wins:
+There is no "most specific key wins". [Rules](/modpack/rules#priority) are checked **from the top**, and for each field the first rule that matches and sets it wins. Put special keys above general ones:
 
-1. The key with **more conditions** wins. A bare `*` does not count as a condition.
-2. On a tie, the key with **fewer wildcard conditions** wins.
-
-Example, all in one `hintMap`:
-
-| Key | Conditions | Wins for the Lich's bolt? |
+| Order | Key | Result for the Lich's bolt |
 |---|---|---|
-| `*` | 0 | only if nothing else matches |
-| `@twilightforest:lich` | 1 | |
-| `twilightforest:lich_bolt @twilightforest:lich` | 2 | **yes** |
+| 1 | `twilightforest:lich_bolt @twilightforest:lich` | **its tip wins** |
+| 2 | `@twilightforest:lich` | used for the Lich's other attacks |
+| 3 | `*` | used when nothing above sets a tip |
 
-So you can write a general tip for a mob and a special tip for one of its attacks, and `*` as a fallback for everything.
-
-::: warning Rules are different
-[Progression rules](/modpack/rules) do **not** use specificity. They are checked from top to bottom and the **first** matching rule wins. Put special rules before general ones.
-:::
-
-Other places:
-
-- `ignoredDamageIds` / `defaultIgnoredDamageIds`: hidden when **any** key matches.
-- `deathTriggers`: **every** matching trigger runs, in file order.
+Players' own entries (`/whm rename`, `/whm sethint`) pick the most specific of their own keys (more conditions, then fewer wildcards); `/whm ignore` hides a hit when **any** of the player's keys matches.
 
 ## Finding the right ids
 
@@ -96,5 +82,5 @@ Other places:
 |---|---|
 | Damage id of a hit | Hover text `ID: ...` or `[Copy ID]` |
 | Entity ids, damage ids of a mod | `/whm search @modid` |
-| Everything at once | `/whm dump` writes a CSV and a ready-to-paste template |
+| Browse everything | The pickers of the [pack editor](/modpack/pack-editor#pickers): damage ids, mobs, items, dimensions with filters |
 | Test a key | `/whm test <damage_id> [entity] [item] [dim]` |

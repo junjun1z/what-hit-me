@@ -1,4 +1,4 @@
-# CraftTweaker <Badge type="tip" text="1.3.0+" />
+# CraftTweaker
 
 CraftTweaker scripts use the ZenScript class `mods.whathitme.WhatHitMe`. There are two forms: CraftTweaker 1.12.2 and the new ZenScript of CraftTweaker for 1.14.4 and newer. For 1.7.10 - 1.11.2 see [MineTweaker 3 / CraftTweaker 3.x](/modpack/minetweaker). What scripts can do is on [Script integration](/modpack/scripts), every method on the [API reference](/modpack/script-api).
 
@@ -24,7 +24,9 @@ import mods.whathitme.DeathEvent;
 WhatHitMe.onRegister(() => {
     WhatHitMe.condition("veteran", "Has the veteran tag", (player as Player) as bool => WhatHitMe.check(player, "tag:veteran"));
     WhatHitMe.variable("dim", "Dimension of the hit", (player as Player, damage as Damage) as string => damage.dimension);
-    WhatHitMe.addRule('{"match": "*@minecraft:wither", "unless": ["script:veteran"], "name": "???"}');
+    WhatHitMe.addRule('{"match": "*@minecraft:wither", "if": ["script:veteran"], "then": {"name": "&5The Withered King"}, "else": {"name": "???"}}');
+    WhatHitMe.setSettingRule("command.stats", '{"if": ["script:veteran"], "else": {"locked": true}}');
+    WhatHitMe.addLock("commands", "snapshot");
 });
 
 WhatHitMe.onDeath((event as DeathEvent) => {
@@ -50,8 +52,9 @@ WhatHitMe.onRegister(function() {
     WhatHitMe.variable("hp", "Health after the hit", function(player as IPlayer, damage as Damage) as string {
         return "" ~ damage.healthAfter;
     });
-    WhatHitMe.addRename("mob:minecraft:wither_skeleton", "&8Wither Skeleton");
-    WhatHitMe.addRule('{"match": "*@minecraft:wither", "unless": ["script:veteran"], "name": "???"}');
+    WhatHitMe.addRule('{"match": "mob:minecraft:wither_skeleton", "then": {"name": "&8Wither Skeleton"}}');
+    WhatHitMe.addRule('{"match": "*@minecraft:wither", "unless": ["script:veteran"], "then": {"name": "???"}}');
+    WhatHitMe.setSetting("showTimestamp", "false", true);
 });
 
 WhatHitMe.onDamageRecorded(function(event as DamageRecordedEvent) {
@@ -63,7 +66,7 @@ WhatHitMe.onDeath(function(event as DeathEvent) {
 });
 ```
 
-Rules are given as JSON text. The other methods: `onRespawn`, `onAlert`, `addHint`, `addDeathMessage`, `addTemplate(output, lines as string[])`, `lastDeath`, `history`, `stats`, `test`, `check`.
+Rules and setting rules are given as JSON text. The other methods: `onRespawn`, `onAlert`, `addTemplate(output, lines as string[])`, `setSetting(key, value, locked)`, `setSettingRule(key, json)`, `addLock(group, name)`, `disableVariable(name)`, `lastDeath`, `history`, `stats`, `test`, `check`. The lock method is called `addLock` because `lock` is a ZenScript keyword.
 
 ## Reloading
 

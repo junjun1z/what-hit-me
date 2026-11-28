@@ -4,9 +4,9 @@ What Hit Me? works with every mod out of the box: damage from any mod is recorde
 
 Every combination marked here was started and tested in game. Download What Hit Me? from [Modrinth](https://modrinth.com/mod/what-hit-me) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/what-hit-me).
 
-## Quest and progression mods <Badge type="tip" text="1.3.0+" />
+## Quest and progression mods
 
-Used by [progression rules](/modpack/rules) and [death triggers](/modpack/death-triggers) as conditions. The server reads the progress, so it works in multiplayer and cannot be faked.
+Used as conditions by [rules](/modpack/rules) and by [unlock conditions of settings](/modpack/settings#unlock-conditions). The server reads the progress, so it works in multiplayer and cannot be faked.
 
 | Mod | Condition | Minecraft / loader | Mod versions tested |
 |---|---|---|---|
@@ -18,9 +18,9 @@ Used by [progression rules](/modpack/rules) and [death triggers](/modpack/death-
 
 The exact table per Minecraft version and loader, with the reasons for the gaps, is in the [quest mod matrix](/modpack/quest-mods#quest-mod-matrix). Each quest mod has its own page with the condition syntax, how to find ids and examples: [FTB Quests](/modpack/ftb-quests), [Better Questing](/modpack/better-questing), [Heracles / Odyssey Quests](/modpack/heracles), [Game Stages](/modpack/game-stages).
 
-## Script mods <Badge type="tip" text="1.3.0+" />
+## Script mods
 
-Scripts add `script:` conditions, `{script:}` template variables, event listeners (`damageRecorded`, `death`, `respawn`, `alert`), read access and runtime entries. See [Script integration](/modpack/scripts) and the pages for [KubeJS](/modpack/kubejs), [CraftTweaker](/modpack/crafttweaker), [MineTweaker 3](/modpack/minetweaker) and the [API reference](/modpack/script-api).
+Scripts add rules, templates, settings, locks and unlock conditions, `script:` conditions, `{script:}` template variables, event listeners (`damageRecorded`, `death`, `respawn`, `alert`) and read access. See [Script integration](/modpack/scripts) and the pages for [KubeJS](/modpack/kubejs), [CraftTweaker](/modpack/crafttweaker), [MineTweaker 3](/modpack/minetweaker) and the [API reference](/modpack/script-api).
 
 | Mod | Form | Minecraft / loader | Script mod versions |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Scripts add `script:` conditions, `{script:}` template variables, event listener
 No script mod exists for the other versions (1.21.3 - 1.21.11, 26.2, 26.3, KubeJS on Fabric / Forge 1.21+).
 
 ::: tip Works with scripts on every version
-Where no binding exists, scripts can still drive What Hit Me?: set a scoreboard tag or score from a script and check it in a rule with `tag:` / `score:`, or let a [death trigger](/modpack/death-triggers) run a command your script listens to.
+Where no binding exists, scripts can still drive What Hit Me?: set a scoreboard tag or score from a script and check it in a rule with `tag:` / `score:`, or let a rule's [triggers](/modpack/death-triggers) run a command your script listens to.
 :::
 
 ## Other mods
@@ -40,10 +40,10 @@ Where no binding exists, scripts can still drive What Hit Me?: set a scoreboard 
 |---|---|---|
 | **Fabric API** | Required on Fabric (on 1.21 / 1.21.1: 0.116 or newer) | every Fabric version |
 | **Mod Menu** | Opens the What Hit Me? settings screen from the mod list (optional) | every Fabric version |
-| **Health-overhaul mods** (First Aid style) | A death with total health left is marked `[Localized / Vital Hit]`; the max HP share uses the max health at the time of the hit. A big hit that First Aid spreads over the body parts is a heavy hit, not a prevented death (1.3.0). First Aid applies some hits more than once internally, so a merged line can show more damage than the attack did | every version (tested: First Aid 1.12.2, 1.20.1) |
+| **Health-overhaul mods** (First Aid style) | A death with total health left is marked `[Localized / Vital Hit]`; the max HP share uses the max health at the time of the hit. A big hit that First Aid spreads over the body parts is a heavy hit, not a prevented death. First Aid applies some hits more than once internally, so a merged line can show more damage than the attack did | every version (tested: First Aid 1.12.2, 1.20.1) |
 | **Mods that name their mobs** (levels, subspecies, for example Lycanites Mobs) | The name the mod builds is shown instead of the plain registry name | every version |
-| **Mods that cancel or undo a death** (revive, second-life mods) | A cancelled death or a death undone right after is saved as a snapshot with a "Lethal damage was prevented" alert. Knock-out mods that stop the damage before the death (Hardcore Revival) show a heavy hit alert instead. PlayerRevive keeps the player at 0 health while bleeding: What Hit Me? counts the knock-down as the death (recap, statistics, death triggers) and does not notice a later revive | every version (tested on Forge 1.20.1) |
-| **Chat mods** (Chat Heads, Chat Patches, Compact Chat) | Work together with custom / hidden death messages; Compact Chat merges two identical replaced lines into one with `(2)` | tested on 1.20.1 Forge, 1.21.1 Fabric / NeoForge |
+| **Mods that cancel or undo a death** (revive, second-life mods) | A cancelled death or a death undone right after is saved as a snapshot with a "Lethal damage was prevented" alert. Knock-out mods that stop the damage before the death (Hardcore Revival) show a heavy hit alert instead. PlayerRevive keeps the player at 0 health while bleeding: What Hit Me? counts the knock-down as the death (recap, statistics, triggers) and does not notice a later revive | every version (tested on Forge 1.20.1) |
+| **Chat mods** (Chat Heads, Chat Patches, Compact Chat) | Work together with death messages replaced or hidden by rules; Compact Chat merges two identical replaced lines into one with `(2)` | tested on 1.20.1 Forge, 1.21.1 Fabric / NeoForge |
 | **Grave mods** (Corpse) | No interaction; the recap is unchanged | tested on 1.12.2 / 1.20.1 Forge, 1.21.1 NeoForge |
 | **Any mod with damage** | Damage ids and attackers of every mod are recorded; the scanner lists them before anyone gets hurt | every version |
 

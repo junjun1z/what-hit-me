@@ -1,4 +1,4 @@
-# Game Stages <Badge type="tip" text="1.3.0+" />
+# Game Stages
 
 `stage:<名前>` は、プレイヤーがその Game Stages のステージを持っているときに真になります。ステージはクエストの報酬（FTB Quests、Better Questing）、進捗、スクリプトで与えることが多いので、段階的に要素を解放するパックでは便利なスイッチになります。クエスト条件全体のしくみは[クエスト mod](/ja/modpack/quest-mods)を見てください。
 
@@ -47,8 +47,8 @@
 ```json
 {
   "rules": [
-    { "match": "*@minecraft:blaze", "unless": ["stage:nether"], "name": "???", "hint": "" },
-    { "match": "minecraft:lava", "unless": ["stage:iron_age"], "hint": "水入りバケツで火を消せる。バケツは鉄インゴット 3 個で作れる。" }
+    { "match": "*@minecraft:blaze", "unless": ["stage:nether"], "then": { "name": "???", "hide": ["tip"] } },
+    { "match": "minecraft:lava", "unless": ["stage:iron_age"], "then": { "hint": "水入りバケツで火を消せる。バケツは鉄インゴット 3 個で作れる。" } }
   ]
 }
 ```
@@ -58,7 +58,7 @@
 ```json
 {
   "rules": [
-    { "match": "*@cataclysm:ignis", "if": ["stage:nether"], "unless": ["ftbquests:2C7E0B91A4D35F18"], "name": "???" }
+    { "match": "*@cataclysm:ignis", "if": ["stage:nether"], "unless": ["ftbquests:2C7E0B91A4D35F18"], "then": { "name": "???" } }
   ]
 }
 ```

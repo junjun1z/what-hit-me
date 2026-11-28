@@ -1,6 +1,6 @@
-# クエスト mod <Badge type="tip" text="1.3.0+" />
+# クエスト mod
 
-[進行度ルール](/ja/modpack/rules)と[死亡トリガー](/ja/modpack/death-triggers)は、クエストの進行度を確認できます。ボスのクエストを終えるまでボスを `???` と表示する、チャプターを終えた後だけヒントを出す、クエストをまだ終えていないプレイヤーにだけ報酬のコマンドを実行する、といった使い方ができます。
+[ルール](/ja/modpack/rules)と[設定の解除条件](/ja/modpack/settings#unlock-conditions)は、クエストの進行度を確認できます。ボスのクエストを終えるまでボスを `???` と表示する、チャプターを終えた後だけヒントを出す、クエストをまだ終えていないプレイヤーにだけ報酬のコマンドを実行する、チャプターで `/whm stats` や防具の詳細を解放する、といった使い方ができます。
 
 ## しくみ
 
@@ -21,7 +21,9 @@
 ```json
 {
   "rules": [
-    { "match": "*@twilightforest:lich", "unless": ["ftbquests:4F2A9C1D7B3E6A05"], "name": "???", "hint": "", "hide": ["attacker", "mod"] }
+    { "match": "*@twilightforest:lich", "if": ["ftbquests:4F2A9C1D7B3E6A05"],
+      "then": { "name": "&dリッチ" },
+      "else": { "name": "???", "hide": ["attacker", "mod", "tip"] } }
   ]
 }
 ```
@@ -81,19 +83,18 @@ What Hit Me? が対応するすべての Minecraft バージョンとローダ�
       "match": "*@cataclysm:ignis",
       "if": ["stage:nether_unlocked"],
       "unless": ["ftbquests:2C7E0B91A4D35F18"],
-      "name": "???",
-      "hint": "先にクエスト「炎の中へ」を終えよう。"
+      "then": { "name": "???", "hint": "先にクエスト「炎の中へ」を終えよう。" }
     },
     {
       "match": "*@cataclysm:ignis",
       "any": ["ftbquests:2C7E0B91A4D35F18", "heracles:ignis_slain"],
-      "hint": "耐火のポーションと金のリンゴを持っていこう。"
+      "then": { "hint": "耐火のポーションと金のリンゴを持っていこう。" }
     }
   ]
 }
 ```
 
-- `if` はすべて、`any` は少なくとも 1 つ、`unless` はどれも満たさないこと。[ルールの選ばれ方](/ja/modpack/rules#how-rules-are-chosen)を参照してください。
+- `if` はすべて、`any` は少なくとも 1 つ、`unless` はどれも満たさないこと。項目を設定する上から最初のルールが勝ちます（[優先順位](/ja/modpack/rules#priority)）。クエストの前はルール 1 が `???` と名付け、後はルール 2 がヒントを足します。
 - 各 mod の判定は独立しています。入っていない mod の条件は**偽**なので、先頭に `!` を付けると**真**になります。クエスト mod がある版とない版のパックを配るときは注意してください。`unless` に書いた条件は、mod がなければルールを止めません。
 - 1 つの pack フォルダーを複数のバージョンのパックで使えます。そのバージョンに入っていない mod の条件は、`/whm reload` に 1 行出るだけです。
 

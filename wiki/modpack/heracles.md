@@ -1,4 +1,4 @@
-# Heracles / Odyssey Quests <Badge type="tip" text="1.3.0+" />
+# Heracles / Odyssey Quests
 
 `heracles:<id>` is true when the player has completed the Heracles quest. Heracles (by Team Resourceful) is now published as **Odyssey Quests**; the mod id is still `heracles`, so the same condition works for both. See [Quest mods](/modpack/quest-mods) for how quest conditions work in general.
 
@@ -38,21 +38,15 @@ The quest id is the name of the quest file (without `.json`), not the title show
 ```json
 {
   "rules": [
-    { "match": "*@twilightforest:lich", "unless": ["heracles:kill_the_lich"], "name": "???", "hint": "", "hide": ["attacker", "mod"] },
-    { "match": "*@twilightforest:lich", "hint": "The quest book's Lich chapter has the strategy." }
+    { "match": "*@twilightforest:lich", "if": ["heracles:kill_the_lich"],
+      "then": { "hint": "The quest book's Lich chapter has the strategy." },
+      "else": { "name": "???", "hide": ["attacker", "mod", "tip"],
+                "triggers": { "commands": ["give {player} minecraft:golden_apple 1"], "oncePerPlayer": true } } }
   ]
 }
 ```
 
-The first rule wins until the quest is done; after that the second one adds a tip. A death trigger can give a hint item once, only before the quest:
-
-```json
-{
-  "deathTriggers": [
-    { "match": "*@twilightforest:lich", "unless": ["heracles:kill_the_lich"], "command": "give {player} minecraft:golden_apple 1", "oncePerPlayer": true }
-  ]
-}
-```
+Until the quest is done the Lich is `???` and the first death to it gives a golden apple once; afterwards the tip points to the quest book.
 
 ## Version notes
 

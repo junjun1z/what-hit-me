@@ -92,4 +92,4 @@ mod によっては、体力を直接 0 にするなどしてプレイヤーを�
 - 自分だけ：`whathitme-client.cfg` で `enableDeathScreenPanel=false`、または設定画面
 - 全員（pack / サーバー）：`whathitme-common.cfg` の同じキー
 
-1.3.0 からは、パネルの行と詳細表示を[テンプレート](/ja/modpack/templates)で書き換えられます <Badge type="tip" text="1.3.0+" />。
+パネルの行と詳細表示は[テンプレート](/ja/modpack/templates)で書き換えられます。

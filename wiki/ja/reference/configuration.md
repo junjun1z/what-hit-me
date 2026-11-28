@@ -4,16 +4,19 @@
 
 | ファイル | 対象 | 内容 |
 |---|---|---|
-| `whathitme-common.cfg` | Modpack 制作者、サーバー管理者 | 表示スイッチ、ヒントのスイッチ、フィルター、記録。mod 入りのサーバーは、ログイン時・読み直し後・設定変更後にこれを mod 入りの全クライアントへ送り、クライアント自身の common ファイルの代わりに使わせます。 |
-| `whathitme-client.cfg` | 各プレイヤー | 個人用の表示スイッチとフィルター、`showHints`、パネルの配置 |
-| `whathitme-client-templates.json` <Badge type="tip" text="1.3.0+" /> | 各プレイヤー | 個人用の[テンプレート](/ja/modpack/templates)。コメントアウトされた例と一緒に作られます。 |
-| `pack/` | Modpack 制作者 | [pack フォルダー](/ja/modpack/pack-folder)：名前、ヒント、非表示 ID、設定のロック、死亡トリガー、テンプレート、死亡メッセージ、ルール |
-| `hint_template.cfg` | Modpack 制作者 | [`/whm dump`](/ja/modpack/scanner#whm-dump) が書き出す、そのまま貼り付けられる `hintMap` / `renameMap` のブロック |
-| `.cache/` | mod | `catalog_cache.json`（調べたダメージの種類・モブ・効果）、`stats_<uuid>.json`（`/whm stats`、`oncePerPlayer`）、`whathitme_dump.csv`。自動で作り直されます。 |
-| `.backup/` <Badge type="tip" text="1.3.0+" /> | サーバー管理者 | [パックエディター](/ja/modpack/pack-editor)が変更する前のファイルのコピー。変更ごとに 1 フォルダー（`<日付>-<時刻>/`）で、新しい 60 個まで残します。手でコピーし直せば元に戻せます。 |
+| `whathitme-common.cfg` | サーバー管理者、シングルプレイ | ワールド / サーバーの設定：ワールドの表示スイッチ、ヒントのスイッチ、フィルター、記録。専用サーバーでは、サーバーが作って送るものを決めます。 |
+| `whathitme-client.cfg` | 各プレイヤー | 個人用の表示スイッチとフィルター、`showHints`、パネルの配置、自分用の名前・ヒント・非表示（`renameMap`、`hintMap`、`ignoredDamageIds`） |
+| `whathitme-client-templates.json` | 各プレイヤー | 個人用の[テンプレート](/ja/modpack/templates)。コメントアウトされた例と一緒に作られます。 |
+| `pack/` | Modpack 制作者 | [pack フォルダー](/ja/modpack/pack-folder)：ルール、テンプレート、設定とロック |
+| `.cache/` | mod | `catalog_cache.json`（調べたダメージの種類・モブ・効果）、`stats_<uuid>.json`（`/whm stats`、`oncePerPlayer`）、`changed-settings.json`（ゲーム内で変えた設定）。自動で作り直されます。 |
+| `.backup/` | サーバー管理者 | [パックエディター](/ja/modpack/pack-editor)が変更する前のファイルのコピー。変更ごとに 1 フォルダー（`<日付>-<時刻>/`、新しい 60 個まで）と、[1.3 の変換や削除](/ja/modpack/pack-folder#legacy-files)の前の `legacy-<時刻>/`。手でコピーし直せば元に戻せます。 |
+
+::: tip パックの値とロック
+下のどのキーにも、[pack フォルダーやパックエディターの設定タブ](/ja/modpack/settings)で**パックの値**（プレイヤーの既定値）と**ロック**を付けられます。パックの値は、プレイヤーが自分で値を選んでいない間（ゲーム内でもファイルの編集でも）使われます。ロックした値は常に使われます。
+:::
 
 ::: tip 2 つのファイルのルール
-表示項目は**両方**のファイルで `true` のときだけ表示されます。個人の名前とヒントは pack の設定の上に重ねて適用されます。優先順位：`.cfg` の項目 > pack の JSON > 組み込みの自動ヒント。
+表示項目は**両方**のファイルでオンのときだけ表示されます。
 :::
 
 ## 表示スイッチ
@@ -52,10 +55,8 @@
 | キー | ファイル | 初期値 | 意味 |
 |---|---|---|---|
 | `enableAutoHints` | common | `true` | ダメージの種類と属性から作る自動ヒント |
-| `enableCustomHints` | common | `true` | `hintMap`（設定ファイルと pack フォルダー）のカスタムヒント |
+| `enableCustomHints` | common | `true` | [ルール](/ja/modpack/rules)のヒントと個人のヒント |
 | `showHints` | client | `true` | ヒント（自動と pack のもの）をそもそも表示するか |
-
-1.0 / 1.1 の `showHintsAndTips` の後継です。古い `showHintsAndTips=false` があると 3 つともオフになり、古いキーは削除されます。
 
 ## フィルター
 
@@ -65,11 +66,11 @@
 |---|---|---|
 | `minDamageThreshold` | `0.05` | これ未満のダメージ（体力 + 衝撃吸収）は記録しない。範囲 0 - 1000 |
 | `heavyHitThreshold` | `0.8` | 1 回で最大体力のこの割合以上を受けたら大ダメージ（0.8 = 80 %）。範囲 0.05 - 100 |
-| `ignoredDamageIds` | 空 | 非表示にする[マッチキー](/ja/modpack/match-keys)（`*` ワイルドカード、複合キー） |
-| `renameMap` | 空 | `キー = 名前` または `キー = lang:翻訳キー` |
-| `hintMap` | 空 | `キー = ヒント` または `キー = lang:翻訳キー` |
+| `ignoredDamageIds` | 空 | client ファイル：自分の非表示。[マッチキー](/ja/modpack/match-keys)（`*` ワイルドカード、複合キー）。`/whm ignore` |
+| `renameMap` | 空 | client ファイル：自分用の名前。`キー = 名前` または `キー = lang:翻訳キー`。`/whm rename` |
+| `hintMap` | 空 | client ファイル：自分用のヒント。`キー = ヒント`。`/whm sethint` |
 
-`whathitme-client.cfg` のしきい値が効くのはクライアントだけのモードのときだけです。それ以外はサーバーがダメージを記録します。
+この 3 つのリストは `whathitme-client.cfg` にだけあります（全員向けの名前・ヒント・非表示は[ルール](/ja/modpack/rules)です）。`whathitme-client.cfg` のしきい値が効くのはクライアントだけのモードのときだけです。それ以外はサーバーがダメージを記録します。
 
 ファイル内のリストはこのように書きます。
 
@@ -91,7 +92,7 @@ S:renameMap <
 | `summarySeconds` | `10` | 1 - 300 | 「Last Xs Total」の時間 |
 | `recapSeconds` | `30` | 1 - 600 | 死亡のまとめに含める時間 |
 | `maxSnapshots` | `5` | 1 - 50 | プレイヤーごとのトーテム / 大ダメージのスナップショット数 |
-| `requireClientMod` <Badge type="tip" text="1.3.0+" /> | `false` | | サーバー：What Hit Me? を入れていないクライアントを拒否する（バージョンは問わない）。[requireClientMod](/ja/modpack/require-client-mod) を参照 |
+| `requireClientMod` | `false` | | サーバー：What Hit Me? 2.x を入れていないクライアントを拒否する。[requireClientMod](/ja/modpack/require-client-mod) を参照 |
 
 ## 配置
 
@@ -115,10 +116,10 @@ S:renameMap <
 |---|---|
 | `catalog_cache.json` | ダメージの種類・mob・効果・スキャンしたダメージ ID と、`modid:version` の一覧の SHA-256 |
 | `stats_<uuid>.json` | `/whm stats` のデータと、実行済みの `oncePerPlayer` トリガー |
-| `whathitme_dump.csv` | `/whm dump` が書き出す |
+| `changed-settings.json` | ゲーム内で設定したキー（設定画面、`/whm config`、パネルのドラッグ）。パックの値よりも自分の値が使われる |
 
 ::: warning
-`stats_<uuid>.json` を消すと、そのプレイヤーの統計がリセットされ、`oncePerPlayer` の死亡トリガーがもう一度動くようになります。カタログのキャッシュは自動で作り直されます。
+`stats_<uuid>.json` を消すと、そのプレイヤーの統計がリセットされ、`oncePerPlayer` のトリガーがもう一度動くようになります。カタログのキャッシュは自動で作り直されます。
 :::
 
 ## 設定の変え方

@@ -1,4 +1,4 @@
-# Template editor <Badge type="tip" text="1.3.0+" />
+# Template editor
 
 An in-game screen to write [templates](/modpack/templates) with a **live preview**. It works on every supported version and loader and needs the mod on the client.
 
@@ -29,37 +29,30 @@ Unknown variables are shown in red in the text field, so typos are easy to spot.
 | Button | What it does | Available |
 |---|---|---|
 | **Save** | Saves to your personal templates (`whathitme-client-templates.json`) | When the output is not locked |
-| **Save to pack** | Writes `config/whathitme/pack/templates/<output>.json` (death messages: `pack/templates/deathmessages.json`) | Single player with cheats |
+| **Save to pack** | Writes `config/whathitme/pack/templates/<output>.json` | Single player with cheats |
 | **Reset** | Removes your personal template of this output | When the output is not locked |
 | **Sample death** / **Latest death** | Switches the preview data | Always |
 | **Close** | Leaves the editor | Always |
 
-Opened from the [pack editor](/modpack/pack-editor) (**Edit in the template editor...** of a template entry), the buttons are **Done** (puts the lines back into the pack editor entry, which saves it), **Sample death** / **Latest death** and **Cancel**.
+Opened from the [Templates tab of the pack editor](/modpack/pack-editor#templates-tab) (**Edit...**), it edits the pack default of that output; the buttons are **Done** (saves the pack default), **Sample death** / **Latest death** and **Cancel**.
 
 The line under the text fields tells you where the shown template comes from: *Your personal template*, *Modpack template*, or *Built-in output (editing starts from an example)*.
 
 ## Locked outputs
 
-If the pack locks an output (`lockedFeatures`: `templates` or `templates.<output>`), the editor shows the pack's template **read-only** with the note *Locked by the modpack (read-only)*. Save and Reset are disabled.
+If the pack [locks an output](/modpack/settings#templates), the editor shows the pack's template **read-only** with the note *Locked by the modpack (read-only)*. Save and Reset are disabled.
 
 ![A locked output in the template editor](/images/template-editor-locked.webp)
 
 The screenshot also shows the syntax: fallbacks (`{mob_name|unknown}`, `{attacker_owner|nobody}`), decimals (`{damage:2}`) and the `mob_` alias (`{mob_name}`).
 
-## Death messages tab
+## Long lines and switched-off variables
 
-In single player with cheats, the **Death msgs** tab edits the pack's [custom death messages](/modpack/death-messages). One entry per line:
+Every line is a wrapping field that grows with its text, so long lines stay readable; Up / Down move inside a wrapped line first, then to the next line. Variables the pack [switched off](/modpack/settings#templates) are grey in the variable list, and a line that uses one shows "Switched off by the modpack (renders empty)".
 
-```
-mekanism:acid = {player} dissolved in acid
-*@twilightforest:lich = {player} was outsmarted by the Lich
-```
+## Rules in the preview
 
-The preview tells you whether an entry **matches the preview death**. Death messages are pack settings only, so this tab has **Save to pack** but no personal Save.
-
-## Progression rules in the preview
-
-When the latest death was changed by a [progression rule](/modpack/rules), the preview says so, for example `progression rule: enforce, attacker, ...`. Rules themselves are edited in the files (there is no editor tab for them); check them with [`/whm test --as / --assume`](/modpack/scanner#whm-test).
+When the latest death was changed by a [rule](/modpack/rules), the preview says so, for example `progression rule: enforce, attacker, ...`. Rules are edited in the [pack editor](/modpack/pack-editor); check them with its preview or [`/whm test --as / --assume`](/modpack/scanner#whm-test).
 
 ::: tip Workflow for pack makers
 Build the templates in a single player test world with cheats, use **Save to pack**, then copy `config/whathitme/pack/templates/` into your pack.

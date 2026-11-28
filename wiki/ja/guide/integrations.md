@@ -4,9 +4,9 @@ What Hit Me? は、どの mod ともそのまま一緒に動きます。どの m
 
 ここに載せた組み合わせは、すべてゲーム内で起動して試験しています。What Hit Me? のダウンロードは [Modrinth](https://modrinth.com/mod/what-hit-me) または [CurseForge](https://www.curseforge.com/minecraft/mc-mods/what-hit-me) から。
 
-## クエスト・進行度の mod <Badge type="tip" text="1.3.0+" />
+## クエスト・進行度の mod
 
-[進行度ルール](/ja/modpack/rules)と[死亡トリガー](/ja/modpack/death-triggers)の条件として使います。進行度はサーバーが読むので、マルチプレイでも使え、ごまかせません。
+[ルール](/ja/modpack/rules)と[設定の解除条件](/ja/modpack/settings#unlock-conditions)の条件として使います。進行度はサーバーが読むので、マルチプレイでも使え、ごまかせません。
 
 | mod | 条件 | Minecraft / ローダー | 試験した mod のバージョン |
 |---|---|---|---|
@@ -18,9 +18,9 @@ What Hit Me? は、どの mod ともそのまま一緒に動きます。どの m
 
 Minecraft のバージョン・ローダーごとの正確な表と、対応できない組み合わせの理由は[クエスト mod の対応表](/ja/modpack/quest-mods#quest-mod-matrix)にあります。条件の書き方、ID の調べ方、例は mod ごとのページにあります：[FTB Quests](/ja/modpack/ftb-quests)、[Better Questing](/ja/modpack/better-questing)、[Heracles / Odyssey Quests](/ja/modpack/heracles)、[Game Stages](/ja/modpack/game-stages)。
 
-## スクリプト mod <Badge type="tip" text="1.3.0+" />
+## スクリプト mod
 
-スクリプトで `script:` の条件、`{script:}` のテンプレート変数、イベント（`damageRecorded`、`death`、`respawn`、`alert`）、読み取り、実行時の設定を追加できます。[スクリプト連携](/ja/modpack/scripts)と、[KubeJS](/ja/modpack/kubejs)・[CraftTweaker](/ja/modpack/crafttweaker)・[MineTweaker 3](/ja/modpack/minetweaker)・[API リファレンス](/ja/modpack/script-api)の各ページを見てください。
+スクリプトでルール・テンプレート・設定・ロック・解除条件、`script:` の条件、`{script:}` のテンプレート変数、イベント（`damageRecorded`、`death`、`respawn`、`alert`）、読み取りを追加できます。[スクリプト連携](/ja/modpack/scripts)と、[KubeJS](/ja/modpack/kubejs)・[CraftTweaker](/ja/modpack/crafttweaker)・[MineTweaker 3](/ja/modpack/minetweaker)・[API リファレンス](/ja/modpack/script-api)の各ページを見てください。
 
 | mod | 書き方 | Minecraft / ローダー | スクリプト mod のバージョン |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Minecraft のバージョン・ローダーごとの正確な表と、対応で�
 ほかのバージョン（1.21.3 〜 1.21.11、26.2、26.3、Fabric / Forge 1.21 以降の KubeJS）にはスクリプト mod がありません。
 
 ::: tip どのバージョンでもスクリプトと組み合わせられます
-専用の連携がないバージョンでも、スクリプトでスコアボードのタグやスコアを設定し、ルールの `tag:` / `score:` で判定できます。[死亡トリガー](/ja/modpack/death-triggers)でスクリプト側のコマンドを実行することもできます。
+専用の連携がないバージョンでも、スクリプトでスコアボードのタグやスコアを設定し、ルールの `tag:` / `score:` で判定できます。ルールの[トリガー](/ja/modpack/death-triggers)でスクリプト側のコマンドを実行することもできます。
 :::
 
 ## その他の mod
@@ -40,7 +40,7 @@ Minecraft のバージョン・ローダーごとの正確な表と、対応で�
 |---|---|---|
 | **Fabric API** | Fabric では必須（1.21 / 1.21.1 では 0.116 以降） | Fabric の全バージョン |
 | **Mod Menu** | mod 一覧から What Hit Me? の設定画面を開ける（任意） | Fabric の全バージョン |
-| **体力系の mod**（First Aid のようなもの） | 合計体力が残ったままの死亡に `[部位 / 急所ダメージ]` を付けます。最大体力に対する割合は被弾した時点の最大体力で計算します。First Aid が部位に振り分けた大きな被弾は、死亡の回避ではなく大ダメージとして扱います（1.3.0）。First Aid は内部で同じ攻撃を複数回適用することがあるため、まとめた行のダメージが実際の攻撃より大きく出ることがあります | 全バージョン（確認済み：First Aid 1.12.2、1.20.1） |
+| **体力系の mod**（First Aid のようなもの） | 合計体力が残ったままの死亡に `[部位 / 急所ダメージ]` を付けます。最大体力に対する割合は被弾した時点の最大体力で計算します。First Aid が部位に振り分けた大きな被弾は、死亡の回避ではなく大ダメージとして扱います。First Aid は内部で同じ攻撃を複数回適用することがあるため、まとめた行のダメージが実際の攻撃より大きく出ることがあります | 全バージョン（確認済み：First Aid 1.12.2、1.20.1） |
 | **mob に名前を付ける mod**（レベルや亜種。Lycanites Mobs など） | 登録名ではなく、その mod が作った名前を表示します | 全バージョン |
 | **死亡を取り消す・巻き戻す mod**（蘇生系） | 取り消された死亡や、直後に巻き戻された死亡はスナップショットとして保存し、「致命的なダメージが防がれた」通知を出します。死亡の前にダメージを止める気絶系の mod（Hardcore Revival）では、代わりに大ダメージの通知になります。PlayerRevive は出血中のプレイヤーを体力 0 のままにするため、ダウンした時点を死亡として扱い（死亡の詳細・統計・デストリガー）、その後の蘇生は検出しません | 全バージョン（Forge 1.20.1 で確認） |
 | **チャット系の mod**（Chat Heads、Chat Patches、Compact Chat） | カスタム / 非表示の死亡メッセージと一緒に使えます。Compact Chat は置き換えた同じ行を 1 行にまとめて `(2)` と表示します | 1.20.1 Forge、1.21.1 Fabric / NeoForge で確認 |

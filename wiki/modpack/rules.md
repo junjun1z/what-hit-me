@@ -1,6 +1,6 @@
-# Progression rules <Badge type="tip" text="1.3.0+" />
+# Rules
 
-Progression rules change what a death shows **depending on the player's progress**. The classic example: a boss shows up as `???` with no tip and no details until the player has finished the boss quest.
+Everything a modpack changes about a death is a **rule**: a [match key](/modpack/match-keys), optional [conditions](/modpack/conditions) on the player's progress, and the actions - name, tip, death message, triggers, ignore, hide. With conditions a rule has two sets of actions: one for when they are **met** and one for when they are **not met**.
 
 The server decides. It evaluates the rules for each player whenever it builds an output and sends only the finished result, so hidden information never reaches the client. There is no tick work.
 
@@ -15,102 +15,89 @@ The server decides. It evaluates the rules for each player whenever it builds an
 {
   "rules": [
     {
-      "match": "*@twilightforest:lich",
-      "unless": ["advancement:twilightforest:progress_lich"],
-      "name": "&k???",
-      "hint": "",
-      "hide": ["damage_id", "attacker", "mod", "weapon", "death_message"]
+      "match": "*@minecraft:wither_skeleton",
+      "if": ["advancement:minecraft:nether/find_fortress"],
+      "then": {
+        "name": "&8Ashen Sentinel",
+        "hint": "Its blade inflicts Wither. Carry a bucket of milk."
+      },
+      "else": {
+        "name": "???",
+        "hide": ["attacker", "mod", "weapon", "tip"]
+      },
+      "memo": "Unknown until the fortress is found"
     }
   ]
 }
 ```
 
-Until the player has the advancement `twilightforest:progress_lich`:
-
-- the Lich's hits are named `???` (obfuscated),
-- there is no tip,
-- the damage id, attacker, mod, weapon and death message are removed before anything is sent.
-
-After the advancement, everything is shown normally, **including old entries** in `/whm`, because rules are evaluated every time an output is built.
+Until the player has found a fortress, the wither skeleton's hits are named `???` and the attacker, mod, weapon and tip are removed before anything is sent. Afterwards they show "Ashen Sentinel" with the tip, **including old entries** in `/whm`, because rules are evaluated every time an output is built.
 
 Check it: `/whm reload`, then
 
 ```
-/whm test minecraft:generic twilightforest:lich --as Steve
-/whm test minecraft:generic twilightforest:lich --as Steve --assume advancement:twilightforest:progress_lich
+/whm test mob:minecraft:wither_skeleton --as Steve
+/whm test mob:minecraft:wither_skeleton --as Steve --assume advancement:minecraft:nether/find_fortress
 ```
 
-## Fields
+In game, the same rule in the [pack editor](/modpack/pack-editor):
 
-| Field | Type | Default | Meaning |
-|---|---|---|---|
-| `match` | string | `*` | [Match key](/modpack/match-keys) of the record |
-| `if` | condition or list | | **All** of these must be true |
-| `any` | condition or list | | **At least one** must be true |
-| `unless` | condition or list | | **None** of these may be true |
-| `name` | string | | Replaces the name. Template variables, `&` colors, `lang:` keys. |
-| `hint` | string | | Replaces the tip. `""` = **no tip**. |
-| `hide` | string or list | | Fields to remove, see below |
-| `commands` | string or list | | Server commands run on a matching **death** (`command` works too) |
-| `enforce` | boolean | `true` if `hide` is set, else `false` | Personal renames, tips and templates do not apply |
-| `oncePerPlayer` | boolean | `false` | Run `commands` only once per player |
-| `cooldownSeconds` | number | `0` | Cooldown of `commands` per player |
-| `memo` | string | | Your note, never shown to players (the [pack editor](/modpack/pack-editor) writes it) |
+![The rule in the pack editor: match key, condition, "Conditions met" and "Conditions not met" columns](/images/pack-editor.webp)
 
-Conditions are explained on [Conditions](/modpack/conditions) (vanilla) and [Quest mods](/modpack/quest-mods).
+## Rule fields
 
-## How rules are chosen
+| Field | Type | Meaning |
+|---|---|---|
+| `match` | string, required | [Match key](/modpack/match-keys) of the record: damage id, `@entity`, `@item:`, `@dim:`, wildcards. `"*"` matches every damage. |
+| `if` | condition or list | **All** of these must be true |
+| `any` | condition or list | **At least one** must be true |
+| `unless` | condition or list | **None** of these may be true |
+| `then` | actions | Without conditions: always used. With conditions: used when they are met. |
+| `else` | actions | Only with conditions: used when they are not met |
+| `memo` | string | Your note, never shown to players |
+| `enabled` | boolean | `false` keeps the rule in the file but does not use it ("Rule on" in the editor) |
 
-1. Rules are read in [pack file order](/modpack/pack-folder#how-files-are-read), top to bottom inside a file.
-2. For each record, the **first** rule whose `match` fits **and** whose conditions are met wins. Later rules are not looked at.
-3. No rule matches: the record behaves as without rules (renameMap, hintMap, templates as usual).
+## Actions
 
-::: warning First match, not most specific
-Unlike `renameMap`, rules do not use specificity. Put special rules **before** general ones:
+| Action | Type | Meaning |
+|---|---|---|
+| `name` | string | The name shown for the hit. Template variables, `&` colors, `lang:` keys. ([Names, tips, ignore & hide](/modpack/names-and-tips)) |
+| `hint` | string | The tip. Same syntax. |
+| `deathMessage` | string | The death message of a death by this hit ([Death messages](/modpack/death-messages)) |
+| `triggers` | object | `{ "commands": [...], "oncePerPlayer": false, "cooldownSeconds": 0 }` - console commands on a matching death ([Triggers](/modpack/death-triggers)) |
+| `ignore` | boolean | `true`: hidden like `/whm ignore` (the killing blow is still shown). `false`: explicitly not ignored. |
+| `hide` | list | Parts shown as `???` and never sent ([hide](/modpack/names-and-tips#hide)) |
+
+**An empty or missing action is "not set"**: the next rule (or the built-in behaviour) decides that field. `"hint": ""` does not remove the tip; use `"hide": ["tip"]`.
+
+## Priority {#priority}
+
+The rules of all pack files form **one list**: files in [load order](/modpack/pack-folder#how-files-are-read), rules in the order inside each file (the pack editor's arrows move them). Rules added by scripts come after the files.
+
+**For every field separately, the first rule from the top wins** whose match key fits and whose active branch sets that field:
 
 ```json
 "rules": [
-  { "match": "twilightforest:lich_bolt @twilightforest:lich", "unless": ["advancement:twilightforest:progress_lich"], "name": "Strange Bolt" },
-  { "match": "*@twilightforest:lich", "unless": ["advancement:twilightforest:progress_lich"], "name": "???" }
+  { "match": "*@minecraft:wither", "then": { "name": "&5The Withered King" } },
+  { "match": "*@minecraft:*",      "then": { "hint": "Bosses hit hard: bring a shield." } },
+  { "match": "*",                  "then": { "deathMessage": "{player} was defeated by {name}" } }
 ]
 ```
-:::
 
-## `name` and `hint`
+A death by the Wither gets its name from rule 1, its tip from rule 2 and its death message from rule 3. Put special rules **above** general ones; there is no "most specific wins".
 
-- A matching rule's `name` / `hint` override `renameMap` / `hintMap` for that record.
-- Without `enforce`, a player's **personal** rename / tip still wins.
-- `"hint": ""` removes the tip completely (no automatic tip either).
-- Both accept template variables: `"name": "Unknown {damage_name}"`.
+- `hide` counts as one field: the first rule that hides something decides the whole list.
+- `triggers`: only the first rule with triggers runs for a death.
+- `ignore: false` is a value: it stops later rules from ignoring the damage.
+- A rule whose conditions are not met and that has no `else` sets nothing; later rules decide.
 
-## `hide`
+## The preview {#preview}
 
-| Field | Removes |
-|---|---|
-| `damage_id` | The damage id (sent as `whathitme:hidden`); no `[Copy ID]` / `[Mute]`, no ID line |
-| `attacker` | Attacker name, id, projectile, owner, distance and invisibility; melee ids (`mob:...`) are hidden too |
-| `mod` | The mod name |
-| `weapon` | Weapon, its id and enchantments |
-| `death_message` | The death message (replaced, see [hidden death messages](/modpack/death-messages#hidden-death-messages-from-rules)) |
-| `tip` (alias `hint`) | The tip |
-| `properties` | Damage properties |
-| `environment` | Block / fluid / held items context |
-| `owner` | Owner of pets, turrets, projectiles |
-| `distance` | Distance to the attacker |
-| `position` (aliases `coords`, `dimension`) | Dimension and coordinates (also in the copy text) |
+The pack editor shows, at the end of every rule, **"For this hit it becomes:"** - the same output as `/whm test` for that match key, with the rule each field comes from:
 
-Hidden fields are removed **on the server before packets are built**, also in `/whm search`, `/whm dump`, `/whm inspect` and the copy text. `/whm reload` warns about unknown hide names.
+![The preview: which rule sets the name and the tip, and the chat summary](/images/pack-editor-preview.webp)
 
-`hide` implies `"enforce": true`, so players cannot bring the information back with personal templates or renames. Write `"enforce": false` to allow that.
-
-## `commands`
-
-Run with console permission when a player **dies** and this rule is the matching one. Placeholders are the same as for [death triggers](/modpack/death-triggers#placeholders).
-
-```json
-{ "match": "*@twilightforest:lich", "unless": ["tag:lich_warned"],
-  "commands": ["tellraw {player} {\"text\":\"The Lich is weak to ...\"}", "tag {player} add lich_warned"] }
-```
+Pick the player whose progress to use (**As**) and type conditions to treat as met, then **Test**. The preview shows the saved rules: press **Done** first after a change.
 
 ## When rules are evaluated
 
@@ -118,28 +105,21 @@ Whenever the server builds an output for a player:
 
 - death recap, respawn summary, alerts,
 - `/whm history`, `last`, `snapshot`, `inspect` (with the **inspected** player's progress),
-- `/whm search` and `dump` entries,
+- `/whm search` entries,
 - template previews,
-- custom death messages.
+- death messages and triggers.
 
 Nothing is cached between outputs, so completing a quest reveals old entries at once.
 
+## Players and personal entries
+
+- A player's personal name, tip or hidden damage (`/whm rename`, `/whm sethint`, `/whm ignore`) wins over a rule's name / tip, **unless** the active branch hides something (then personal names, tips and templates do not apply to that record), or the modpack [locks personal entries](/modpack/settings#personal).
+- Players without the mod get the server's English chat with the rules applied. On **Forge / NeoForge** the vanilla death message cannot be changed for them, so a hidden killer may still appear there. Use [`requireClientMod`](/modpack/require-client-mod) if that matters. Fabric servers replace the death message for everyone.
+
 ::: info Requirements
-Rules need the mod on the **server** (or single player). Client-only installs never apply rules. 1.2 clients on a 1.3 server get the stripped records (hidden fields removed) but not the rule's name and tip.
+Rules need the mod on the **server** (or single player). In client-only mode the client's own pack gives names, tips and ignore; conditions count as not met and nothing is hidden.
 :::
-
-## Players without the mod
-
-The server applies rules to the English chat it sends them. But on **Forge / NeoForge** the vanilla death message cannot be changed for them, so a hidden killer may still appear there. Use [`requireClientMod`](/modpack/require-client-mod) if that matters. Fabric servers replace the death message for everyone.
-
-## Death triggers with conditions
-
-`deathTriggers` accept `if`, `any` and `unless` too (with the dead player's progress):
-
-```json
-{ "match": "minecraft:lava", "command": "give {player} minecraft:water_bucket", "unless": ["tag:veteran"], "oncePerPlayer": true }
-```
 
 ## More examples
 
-See the [Cookbook](/cookbook#progression-rules) for ready-to-copy rules: hide everything in a dimension until it is unlocked, tips that change after a few deaths, FTB Quests and Game Stages examples.
+See the [Cookbook](/cookbook) for ready-to-copy rules: hide everything in a dimension until it is unlocked, tips that change after a few deaths, FTB Quests and Game Stages examples, a reward on the first death to a boss.
