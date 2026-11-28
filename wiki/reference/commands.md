@@ -4,7 +4,7 @@ All commands start with `/whm` (alias `/whathitme`) and Tab-complete.
 
 **Op** means permission level 2 on a server, or single player with cheats enabled. Single player without cheats is **not** op.
 
-`/whm help` and Tab completion list only the commands you can use: operator commands are hidden from other players, and commands the modpack [locked](/modpack/settings#commands) are hidden from everyone.
+`/whm help` and Tab completion list only the commands you can use: operator commands are hidden from other players, commands the modpack set to [nobody](/modpack/settings#commands) are hidden from everyone, and `/whm server` is hidden in single player.
 
 ## Overview
 
@@ -17,55 +17,35 @@ All commands start with `/whm` (alias `/whathitme`) and Tab-complete.
 | `/whm stats` | Deaths per cause, total deaths, damage taken | Everyone |
 | `/whm search <text\|#tag\|@modid>` | Search damage types, mobs and effects | Everyone |
 | `/whm togglechat` | Respawn chat summary on / off | Everyone |
-| `/whm ignore <key>` | Hide / show a damage for you | Everyone (personal) |
-| `/whm rename <key> <name...>` | Your own name for a damage (empty removes it) | Everyone (modded client, personal) |
-| `/whm sethint <key> <tip...>` | Your own tip (empty removes it) | Everyone (modded client, personal) |
 | `/whm template` | Open the template editor | Everyone (modded client) |
 | `/whm template preview <output>` | Render a template with your latest death | Everyone |
 | `/whm template reset [output]` | Delete your personal templates | Everyone (modded client) |
 | `/whm config` | Open the settings screen (players without the mod get a list) | Everyone |
 | `/whm config <key> [value]` | Show or change a setting | Personal keys: everyone; world / server keys: viewing everyone, changing op |
 | `/whm pack` | Open the [pack editor](/modpack/pack-editor) | Op (modded client, server with the mod) |
-| `/whm pack personal` | Pack editor in personal mode (your own names, tips, hidden damage) | Everyone (modded client) |
 | `/whm inspect <player>` | Last death and history of an online player | Op |
 | `/whm test <damage_id> [entity] [item] [dim] [--as <player>] [--assume <condition>]...` | Which rules decide name, tip, death message and triggers; chat preview | Op |
 | `/whm reload` | Reload config files and pack folder, rescan the catalog | Op |
-| `/whm server <subcommand>` | From a modded client: run it on the server | Needs the mod on the server |
+| `/whm server <subcommand>` | From a modded client: run it on the server | Needs the mod on the server; not in single player |
 | `/whm help` | Command list | Everyone |
 
-`/whm copy <text>` and `/whm copyrecap` exist on modded clients; the `[Copy ID]` and `[Copy Recap]` buttons use them.
+`/whm copy <text>`, `/whm copyrecap` and `/whm mute <id>` are used by the `[Copy ID]`, `[Copy Recap]` and `[Mute]` buttons; they are not listed in help.
 
-### Commands the modpack can lock
+Your own names, tips and hidden damage are edited in [personal mode](/player/settings#your-own-names-tips-and-hidden-damage) (`/whm config`, **Pack editor...**), not with commands.
 
-`history`, `last`, `snapshot`, `effects`, `stats`, `search`, `togglechat`, `ignore`, `rename`, `sethint`, `template`. A locked command is refused for everyone, operators included ("/whm stats is turned off by the modpack."), and hidden from help and completion. A lock can also depend on the player's progress ([unlock conditions](/modpack/settings#unlock-conditions)). `/whm pack`, `/whm config`, `/whm reload`, `/whm test`, `/whm inspect` and `/whm help` cannot be locked.
+### Who may use a command
+
+The modpack decides per command: **everyone**, **operators only** or **nobody** (operators neither) - see [Settings & locks](/modpack/settings#commands).
+
+| Commands | Default | Choices |
+|---|---|---|
+| `history`, `last`, `snapshot`, `effects`, `stats`, `search`, `togglechat`, `template`, `config` | everyone | everyone / operators / nobody |
+| `inspect`, `test` | operators | operators / nobody |
+| `pack`, `reload` | operators | always operators |
+
+A command set to nobody answers "/whm stats is turned off by the modpack."; an operators-only command answers "You need operator permission (level 2) for this." Both are hidden from help and completion for whoever cannot use them. The setting can also depend on the player's progress ([unlock conditions](/modpack/settings#unlock-conditions)).
 
 ## Details and examples
-
-### `/whm ignore <key>`
-
-Toggles a damage for you. Run it again to show it again.
-
-```
-/whm ignore minecraft:cactus
-/whm ignore mob:minecraft:*
-```
-
-- Modded client: your personal `ignoredDamageIds` in `whathitme-client.cfg`.
-- On the server (players without the mod): your personal list stored on the server. The console has no list.
-- The `[Mute]` button does the same.
-- Refused when the modpack locks the personal ignore list.
-
-Hiding damage for **everyone** is a [rule](/modpack/rules) with `"ignore": true`.
-
-### `/whm rename` and `/whm sethint`
-
-```
-/whm rename minecraft:outOfWorld &5The Abyss
-/whm sethint mob:minecraft:creeper Creepers hiss before exploding - sprint away!
-/whm rename minecraft:outOfWorld
-```
-
-The last line (no text) removes the entry. Keys are [match keys](/modpack/match-keys); `&` color codes and `lang:<translation.key>` work. These edit **your personal** `whathitme-client.cfg` (no op needed) and are refused when the modpack locks personal names / tips. The server command has no rename / sethint: names and tips for everyone are [rules](/modpack/rules).
 
 ### `/whm config <key> [value]`
 
@@ -130,7 +110,7 @@ See [Templates](/modpack/templates) and [Template editor](/modpack/template-edit
 
 ### `/whm server <subcommand>`
 
-From a modded client, runs the server version of a command (`history`, `last`, `stats`, `ignore`, `config`, `search`, `inspect`, `test`, `reload`, `help`):
+From a modded client on a server, runs the server version of a command (`history`, `last`, `stats`, `config`, `search`, `inspect`, `test`, `reload`, `help`). Not available in single player:
 
 ```
 /whm server config requireClientMod true

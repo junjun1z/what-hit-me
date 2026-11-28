@@ -861,6 +861,18 @@ public final class PackEditor implements CoreScreen {
         sendSettings(Collections.singletonList(change("kind", "lock", "group", group, "name", name, "on", on)));
     }
 
+    /** Who may use a command: all, op, none (null = the default) */
+    public void setCommandAccess(String name, String access) {
+        Map<String, Object> c = change("kind", "command", "name", name);
+        c.put("value", access);
+        sendSettings(Collections.singletonList(c));
+    }
+
+    /** Label of a command access value */
+    static String accessLabel(String access) {
+        return tr("whathitme.pack.access." + access);
+    }
+
     public void setVariableOff(String name, boolean off) {
         sendSettings(Collections.singletonList(change("kind", "variable", "name", name, "off", off)));
     }
@@ -2143,8 +2155,6 @@ public final class PackEditor implements CoreScreen {
             switch (kind) {
                 case "setting":
                     return name;
-                case "command":
-                    return "command." + name;
                 case "personal":
                     return "personal." + name;
                 case "output":
@@ -2160,6 +2170,7 @@ public final class PackEditor implements CoreScreen {
         switch (g) {
             case "commands":
                 for (String c : PackSettings.COMMANDS) out.add(new SRow("command", g, c));
+                for (String c : PackSettings.FIXED_OP) out.add(new SRow("fixed", g, c));
                 break;
             case "personal":
                 for (String c : PackSettings.PERSONAL) out.add(new SRow("personal", g, c));
@@ -2176,6 +2187,7 @@ public final class PackEditor implements CoreScreen {
     private String rowLabel(SRow r) {
         switch (r.kind) {
             case "command":
+            case "fixed":
                 return "/whm " + r.name;
             case "personal":
             case "output":
@@ -2195,6 +2207,8 @@ public final class PackEditor implements CoreScreen {
             }
             case "command":
                 return ConfigEditor.commandDesc(r.name, tr("whathitme.pack.set.command.tip", r.name));
+            case "fixed":
+                return ConfigEditor.commandDesc(r.name, tr("whathitme.pack.access.fixed.tip"));
             case "personal":
                 return tr("whathitme.pack.set.personal." + r.name) + "\n" + Fmt.GRAY + tr("whathitme.pack.set.personal.tip");
             case "output":
@@ -2258,6 +2272,7 @@ public final class PackEditor implements CoreScreen {
 
     /** Locks (or unlocks when everything is locked) every row of a group */
     public void lockGroup(String g) {
+        if ("commands".equals(g)) return; // commands have an access choice per row
         List<SRow> rows = groupRows(g);
         boolean all = true;
         for (SRow r : rows) if (!locked(r)) all = false;
@@ -2323,12 +2338,25 @@ public final class PackEditor implements CoreScreen {
             case "group": {
                 ui.fill(x0 + 1, ry, x1 - 3, ry + SROW - 1, over ? 0x50FFFFFF : 0x30FFFFFF);
                 List<SRow> rows = groupRows(r.group);
+                boolean cmds = "commands".equals(r.group);
                 int n = 0;
-                for (SRow x : rows) if (locked(x)) n++;
+                int total = 0;
+                for (SRow x : rows) {
+                    if (cmds) {
+                        if (!"command".equals(x.kind)) continue;
+                        total++;
+                        if (model.packSettings.commandSet(x.name) || model.packSettings.condition("command." + x.name) != null) n++;
+                    } else {
+                        total++;
+                        if (locked(x)) n++;
+                    }
+                }
                 boolean open = expanded.contains(r.group) || !search.text.trim().isEmpty();
-                String label = Fmt.GOLD + (open ? "▾ " : "▸ ") + tr("whathitme.pack.set.group." + r.group) + Fmt.DARK_GRAY + "  " + tr("whathitme.pack.set.lockedcount", n, rows.size());
+                String count = tr(cmds ? "whathitme.pack.set.changedcount" : "whathitme.pack.set.lockedcount", n, total);
+                String label = Fmt.GOLD + (open ? "▾ " : "▸ ") + tr("whathitme.pack.set.group." + r.group) + Fmt.DARK_GRAY + "  " + count;
                 ui.text(label, x0 + 4, ry + 3, lockX - x0 - 10, 0xFFFFFF);
                 ui.onClick("sgroup:" + r.group, x0 + 1, ry, lockX - 2, ry + SROW, () -> toggleGroup(r.group));
+                if (cmds) return;
                 boolean all = n == rows.size();
                 ui.checkbox("slockall:" + r.group, "", lockX, ry + 2, 12, all, true, () -> lockGroup(r.group));
                 if (ui.hover(lockX, ry, lockX + 12, ry + SROW)) tooltip(tr(all ? "whathitme.pack.set.unlockall" : "whathitme.pack.set.lockall"));
@@ -2376,6 +2404,26 @@ public final class PackEditor implements CoreScreen {
             vx = renderValue(r.name, x0, ry, valueRight);
             PackSettings.Value v = model.packSettings.value(r.name);
             if (v == null || v.value == null) color = Fmt.GRAY.toString();
+        } else if ("command".equals(r.kind)) {
+            String a = model.packSettings.access(r.name);
+            String l = accessLabel(a) + " ▾";
+            int bw = Math.min(ui.buttonWidth(l), Math.max(40, (valueRight - x0) / 2));
+            vx = valueRight - bw;
+            List<String> levels = PackSettings.levels(r.name);
+            List<String> labels = new ArrayList<>();
+            for (String lv : levels) labels.add(accessLabel(lv));
+            ui.button("saccess:" + r.name, (model.packSettings.commandSet(r.name) ? "" : Fmt.GRAY.toString()) + l, vx, ry, bw, true,
+                () -> dialog = new ChoiceDialog("/whm " + r.name, labels, null, i -> setCommandAccess(r.name, levels.get(i))));
+            if (ui.hover(vx, ry, vx + bw, ry + Ui.BH)) tooltip(tr("whathitme.pack.access.tip", accessLabel(PackSettings.defaultAccess(r.name))));
+            if (PackSettings.NONE.equals(a)) color = Fmt.YELLOW.toString();
+            else if (PackSettings.OP.equals(a) && !PackSettings.ADMIN.contains(r.name)) color = Fmt.YELLOW.toString();
+        } else if ("fixed".equals(r.kind)) {
+            String l = tr("whathitme.pack.access.fixed");
+            int fw = Math.min(ui.width(l), Math.max(40, (valueRight - x0) / 2));
+            vx = valueRight - fw;
+            ui.text(Fmt.DARK_GRAY + l, vx, ry + 3, fw, 0xFFFFFF);
+            if (ui.hover(vx, ry, vx + fw, ry + SROW)) tooltip(tr("whathitme.pack.access.fixed.tip"));
+            color = Fmt.GRAY.toString();
         } else if ("var".equals(r.kind)) {
             boolean off = model.packSettings.variableOff(r.name);
             String l = tr(off ? "whathitme.pack.off" : "whathitme.pack.on");
@@ -3207,9 +3255,10 @@ public final class PackEditor implements CoreScreen {
         final boolean command;
         final List<TextField> conds = new ArrayList<>();
         final List<String> lists = new ArrayList<>();
-        /** Value when met / not met: 0 not set, 1 on, 2 off (display switches) */
+        /** Value when met / not met: 0 not set, 1 on, 2 off (display switches); commands: index in the access levels */
         int value;
         int elseValue;
+        final List<String> levels;
         boolean locked;
         boolean elseLocked;
         final TextField message = new TextField("");
@@ -3219,6 +3268,7 @@ public final class PackEditor implements CoreScreen {
             super(tr("whathitme.pack.set.cond.title", key));
             this.key = key;
             this.command = key.startsWith("command.");
+            levels = command ? PackSettings.levels(key.substring(8)) : java.util.Collections.<String>emptyList();
             PackSettings.Cond c = model.packSettings.condition(key);
             existed = c != null;
             message.placeholder = tr("whathitme.pack.set.cond.message.placeholder");
@@ -3226,14 +3276,15 @@ public final class PackEditor implements CoreScreen {
                 for (io.github.junjun1z.whathitme.core.rules.Condition x : c.conds.all) add("if", x.raw);
                 for (io.github.junjun1z.whathitme.core.rules.Condition x : c.conds.any) add("any", x.raw);
                 for (io.github.junjun1z.whathitme.core.rules.Condition x : c.conds.unless) add("unless", x.raw);
-                value = tri(c.value);
-                elseValue = tri(c.elseValue);
+                value = command ? levelIndex(c.value, 0) : tri(c.value);
+                elseValue = command ? levelIndex(c.elseValue, levels.size() - 1) : tri(c.elseValue);
                 locked = c.locked;
                 elseLocked = c.elseLocked;
                 message.text = c.message == null ? "" : c.message;
             } else if (command) {
-                // typical use: the command is locked until the condition is met
-                elseLocked = true;
+                // typical use: nobody may use the command until the condition is met
+                value = 0;
+                elseValue = levels.size() - 1;
             } else {
                 value = 1;
                 locked = true;
@@ -3244,6 +3295,11 @@ public final class PackEditor implements CoreScreen {
 
         private int tri(String v) {
             return v == null ? 0 : Boolean.parseBoolean(v) ? 1 : 2;
+        }
+
+        private int levelIndex(String v, int def) {
+            int i = v == null ? -1 : levels.indexOf(v);
+            return i < 0 ? def : i;
         }
 
         void add(String list, String text) {
@@ -3274,11 +3330,13 @@ public final class PackEditor implements CoreScreen {
                 for (int i = 0; i < conds.size(); i++) if (lists.get(i).equals(l) && !conds.get(i).text.trim().isEmpty()) v.add(conds.get(i).text.trim());
                 if (!v.isEmpty()) o.put(l, v);
             }
-            if (!command && value != 0) o.put("value", value == 1);
-            if (locked) o.put("locked", true);
+            if (command) o.put("value", levels.get(value));
+            else if (value != 0) o.put("value", value == 1);
+            if (!command && locked) o.put("locked", true);
             Map<String, Object> els = new LinkedHashMap<>();
-            if (!command && elseValue != 0) els.put("value", elseValue == 1);
-            if (elseLocked) els.put("locked", true);
+            if (command) els.put("value", levels.get(elseValue));
+            else if (elseValue != 0) els.put("value", elseValue == 1);
+            if (!command && elseLocked) els.put("locked", true);
             if (!els.isEmpty()) o.put("else", els);
             if (!message.text.trim().isEmpty()) o.put("message", message.text.trim());
             return o;
@@ -3288,14 +3346,17 @@ public final class PackEditor implements CoreScreen {
             int lw = Math.min(ui.width(label) + 4, (x1 - x0) / 3);
             ui.text(label, x0, y + 3, lw, 0xFFFFFF);
             int x = x0 + lw;
-            if (!command) {
-                String vl = tr("whathitme.pack.set.cond.value." + (v == 1 ? "on" : v == 2 ? "off" : "unset")) + " ▾";
-                int bw = Math.min(ui.buttonWidth(vl), (x1 - x) / 2);
-                ui.button(id + ".value", vl, x, y, bw, true, () -> setV.accept((v + 1) % 3));
-                x += bw + 4;
+            if (command) {
+                String vl = accessLabel(levels.get(v)) + " ▾";
+                int bw = Math.min(ui.buttonWidth(vl), x1 - x);
+                ui.button(id + ".value", vl, x, y, bw, true, () -> setV.accept((v + 1) % levels.size()));
+                return y + Ui.BH + 2;
             }
-            String ll = tr(command ? "whathitme.pack.set.cond.cmdlocked" : "whathitme.pack.set.lock");
-            ui.checkbox(id + ".locked", ll, x, y + 2, Math.max(12, x1 - x), lk, true, toggleLock);
+            String vl = tr("whathitme.pack.set.cond.value." + (v == 1 ? "on" : v == 2 ? "off" : "unset")) + " ▾";
+            int bw = Math.min(ui.buttonWidth(vl), (x1 - x) / 2);
+            ui.button(id + ".value", vl, x, y, bw, true, () -> setV.accept((v + 1) % 3));
+            x += bw + 4;
+            ui.checkbox(id + ".locked", tr("whathitme.pack.set.lock"), x, y + 2, Math.max(12, x1 - x), lk, true, toggleLock);
             return y + Ui.BH + 2;
         }
 

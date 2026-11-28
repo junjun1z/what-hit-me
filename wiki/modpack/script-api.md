@@ -12,7 +12,7 @@ The methods and objects every binding offers ([KubeJS](/modpack/kubejs), [CraftT
 | `addTemplate(output, lines)` | a [template](/modpack/templates) of `hover`, `line`, `summary`, `alert` or `copy` |
 | `setSetting(key, value, locked)` | a pack value and lock of a setting ([Settings & locks](/modpack/settings)); an empty value only locks |
 | `setSettingRule(key, json)` | a setting with [unlock conditions](/modpack/settings#unlock-conditions): a display switch or `command.<name>` and its object |
-| `addLock(group, name)` | lock a command (`commands`), a personal feature (`personal`: `renames`, `hints`, `ignore`, `templates`) or a template output (`templates`) |
+| `addLock(group, name)` | turn a command off for everyone (`commands`, same as `command.<name>`: `none`; for operators only use `setSetting("command.<name>", "op", false)`), lock a personal feature (`personal`: `renames`, `hints`, `ignore`, `templates`) or a template output (`templates`) |
 | `disableVariable(name)` | switch a template variable off (renders empty everywhere) |
 
 Names use letters, digits, `_`, `.` and `-` and are not case-sensitive. Registering a name again replaces it. Runtime entries are an extra pack source after the pack files: their rules come after the files' rules, their settings and templates replace the files' entries of the same key, locks and switched-off variables add up. The pack files themselves are never changed. In `/whm reload` and the pack editor they appear as `script:<mod>` (read-only).

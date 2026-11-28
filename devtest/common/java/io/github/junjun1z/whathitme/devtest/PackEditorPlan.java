@@ -353,7 +353,7 @@ final class PackEditorPlan {
         // ---- spec 8: unlock conditions (display switch + command lock), decided per player by the server
         op("showMitigationDetails with an unlock condition", () -> e().setSettingCondition("showMitigationDetails", mapOf("if", Arrays.asList(vet), "value", true,
             "locked", true, "else", mapOf("value", false, "locked", true), "message", "&aWHMT-UNLOCK armor details")));
-        op("stats locked until the condition", () -> e().setSettingCondition("command.stats", mapOf("if", Arrays.asList(vet), "else", mapOf("locked", true))));
+        op("stats locked until the condition", () -> e().setSettingCondition("command.stats", mapOf("if", Arrays.asList(vet), "value", "all", "else", mapOf("value", "none"))));
         t.check("conditions in the pack file", () -> read("settings/pack-settings.json").contains("WHMT-UNLOCK") && read("settings/pack-settings.json").contains("command.stats")
             && WhmConfig.pack.settings.condition("command.stats") != null, (Supplier<?>) () -> read("settings/pack-settings.json"));
         t.waitFor("not met: the client gets the switch off and locked", () -> ClientCore.locked("showMitigationDetails")
@@ -403,8 +403,9 @@ final class PackEditorPlan {
         t.check("typed value stored", () -> WhmConfig.pack.settings.value("maxSnapshots") != null && "7".equals(WhmConfig.pack.settings.value("maxSnapshots").value),
             (Supplier<?>) () -> read("settings/pack-settings.json"));
         shot("settings_tracking");
-        op("stats command locked", () -> e().setLock("commands", "stats", true));
-        t.check("command lock in the pack", () -> WhmConfig.pack.settings.commandLocked("stats"), null);
+        op("stats command: nobody", () -> e().setCommandAccess("stats", "none"));
+        t.check("command access in the pack", () -> WhmConfig.pack.settings.commandLocked("stats")
+            && read("settings/pack-settings.json").contains("\"command.stats\": \"none\""), (Supplier<?>) () -> read("settings/pack-settings.json"));
         t.sleep(10);
         t.act(p::closeScreen);
         t.sleep(5);
@@ -412,15 +413,18 @@ final class PackEditorPlan {
         t.act(() -> p.command("/whm pack"));
         t.waitFor("editor open again", () -> p.packEditorOpen() && e() != null && e().loaded(), 60);
         tab("settings");
-        op("commands group: lock all", () -> e().lockGroup("commands"));
-        t.check("every command locked", () -> WhmConfig.pack.settings.lockedCommands().size() == 11, (Supplier<?>) () -> WhmConfig.pack.settings.lockedCommands());
+        op("search command: operators only", () -> e().setCommandAccess("search", "op"));
+        t.check("search op only", () -> "op".equals(WhmConfig.pack.settings.access("search")), (Supplier<?>) () -> read("settings/pack-settings.json"));
+        t.check("pack and reload stay operator only", () -> "op".equals(WhmConfig.pack.settings.access("pack")) && "op".equals(WhmConfig.pack.settings.access("reload")), null);
         t.act(() -> {
             if (e().groupOpen("tracking")) e().toggleGroup("tracking");
             if (!e().groupOpen("commands")) e().toggleGroup("commands");
         });
         shot("settings_commands");
-        op("commands group: unlock all", () -> e().lockGroup("commands"));
-        t.check("no command locked", () -> WhmConfig.pack.settings.lockedCommands().isEmpty(), (Supplier<?>) () -> WhmConfig.pack.settings.lockedCommands());
+        op("stats back to the default", () -> e().setCommandAccess("stats", null));
+        op("search back to everyone", () -> e().setCommandAccess("search", "all"));
+        t.check("no command access set", () -> WhmConfig.pack.settings.commandAccess().isEmpty() && !read("settings/pack-settings.json").contains("command."),
+            (Supplier<?>) () -> read("settings/pack-settings.json"));
         op("variable attacker_distance off", () -> e().setVariableOff("attacker_distance", true));
         t.check("variable off in the pack", () -> WhmConfig.pack.settings.variableOff("attacker_distance"), null);
         t.waitFor("client knows the variable is off", () -> WhmConfig.variableOff("attacker_distance"), 60);

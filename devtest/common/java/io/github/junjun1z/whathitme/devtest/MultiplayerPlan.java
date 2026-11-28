@@ -238,25 +238,24 @@ final class MultiplayerPlan {
         t.cmd("/whm test minecraft:lava", "Chat preview", 60);
         t.act(() -> p.say("/deop " + p.playerName()));
         t.sleep(40);
-        // 2.0: /whm rename is personal (no operator needed)
-        t.cmd("/whm rename minecraft:fall WHMT-PERSONAL-MP", "is now shown as", 40);
-        t.cmd("/whm rename minecraft:fall", "removed", 40);
+        // 2.0.0: personal names only in personal mode; operator tools hidden from players
+        t.cmd("/whm rename minecraft:fall WHMT-PERSONAL-MP", "Unknown subcommand", 40);
         t.cmd("/whm server reload", "operator permission", 60);
         t.cmd("/whm test minecraft:lava", "operator permission", 40);
         t.cmd("/whm stats", "Death Statistics", 60);
         t.cmd("/whm config showTimestamp", "showTimestamp = ", 40);
         t.cmd("/whm config historySize 20", "operator permission", 40);
         t.cmd("/whm search fall", "Search: fall", 60);
-        // help and completion of a non-operator: operator commands hidden, /whm pack (personal mode) stays
+        // help and completion of a non-operator: operator commands and /whm pack hidden
         if (ClientCore.port.knowsOpLevel()) {
             t.waitFor("client knows it is no operator", () -> !ClientCore.port.hasOpPermission(), 100);
-            t.check("non-op: completion hides inspect / test / reload, keeps pack", () -> {
+            t.check("non-op: completion hides inspect / test / reload / pack", () -> {
                 java.util.List<String> c = ClientCore.complete(new String[] {""});
-                return !c.contains("inspect") && !c.contains("test") && !c.contains("reload") && c.contains("pack") && c.contains("history");
+                return !c.contains("inspect") && !c.contains("test") && !c.contains("reload") && !c.contains("pack") && c.contains("history") && c.contains("server");
             }, (Supplier<?>) () -> ClientCore.complete(new String[] {""}));
             t.clearChat();
             t.cmd("/whm help", "What Hit Me? commands", 40);
-            t.check("non-op: help hides /whm reload and /whm inspect", () -> !t.chatHas("/whm reload") && !t.chatHas("/whm inspect") && t.chatHas("/whm history"),
+            t.check("non-op: help hides /whm reload, inspect and pack", () -> !t.chatHas("/whm reload") && !t.chatHas("/whm inspect") && !t.chatHas("/whm pack") && t.chatHas("/whm history"),
                 (Supplier<?>) t::chatText);
         }
     }

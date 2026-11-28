@@ -169,7 +169,11 @@ public final class ConfigEditor implements CoreScreen {
         List<Row> out = new ArrayList<>();
         switch (g) {
             case "commands":
-                for (String c : PackSettings.COMMANDS) out.add(new Row("command", g, c, null));
+                for (String c : PackSettings.COMMANDS) {
+                    // operator-only commands are not shown to other players
+                    if (PackSettings.OP.equals(WhmConfig.settings().access(c)) && !ClientCore.op()) continue;
+                    out.add(new Row("command", g, c, null));
+                }
                 break;
             case "personal":
                 for (String c : PackSettings.PERSONAL) out.add(new Row("personal", g, c, null));
@@ -697,6 +701,9 @@ public final class ConfigEditor implements CoreScreen {
         } else if ("setting".equals(r.kind) && !edit) {
             tag = Fmt.DARK_GRAY + tr("whathitme.config.tag.oponly");
             tagTip = tr("whathitme.config.tag.oponly.tip");
+        } else if ("command".equals(r.kind) && PackSettings.OP.equals(WhmConfig.settings().access(r.key))) {
+            tag = Fmt.DARK_GRAY + tr("whathitme.config.tag.oponly");
+            tagTip = tr("whathitme.config.tag.oponly.cmd.tip");
         } else if (!"setting".equals(r.kind)) {
             tag = Fmt.GREEN + tr("whathitme.config.tag.available");
         }

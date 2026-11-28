@@ -65,7 +65,7 @@ In game, the same rule in the [pack editor](/modpack/pack-editor):
 | `hint` | string | The tip. Same syntax. |
 | `deathMessage` | string | The death message of a death by this hit ([Death messages](/modpack/death-messages)) |
 | `triggers` | object | `{ "commands": [...], "oncePerPlayer": false, "cooldownSeconds": 0 }` - console commands on a matching death ([Triggers](/modpack/death-triggers)) |
-| `ignore` | boolean | `true`: hidden like `/whm ignore` (the killing blow is still shown). `false`: explicitly not ignored. |
+| `ignore` | boolean | `true`: hidden like the `[Mute]` button (the killing blow is still shown). `false`: explicitly not ignored. |
 | `hide` | list | Parts shown as `???` and never sent ([hide](/modpack/names-and-tips#hide)) |
 
 **An empty or missing action is "not set"**: the next rule (or the built-in behaviour) decides that field. `"hint": ""` does not remove the tip; use `"hide": ["tip"]`.
@@ -113,7 +113,7 @@ Nothing is cached between outputs, so completing a quest reveals old entries at 
 
 ## Players and personal entries
 
-- A player's personal name, tip or hidden damage (`/whm rename`, `/whm sethint`, `/whm ignore`) wins over a rule's name / tip, **unless** the active branch hides something (then personal names, tips and templates do not apply to that record), or the modpack [locks personal entries](/modpack/settings#personal).
+- A player's personal name, tip or hidden damage (personal mode, `[Mute]`) wins over a rule's name / tip, **unless** the active branch hides something (then personal names, tips and templates do not apply to that record), or the modpack [locks personal entries](/modpack/settings#personal).
 - Players without the mod get the server's English chat with the rules applied. On **Forge / NeoForge** the vanilla death message cannot be changed for them, so a hidden killer may still appear there. Use [`requireClientMod`](/modpack/require-client-mod) if that matters. Fabric servers replace the death message for everyone.
 
 ::: info Requirements

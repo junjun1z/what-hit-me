@@ -46,7 +46,7 @@ WhatHitMeEvents.register(event => {
   event.condition('veteran', 'Has the veteran tag', player => WhatHitMe.check(player, 'tag:veteran'))
   event.addRule({ match: '*@minecraft:wither', if: ['script:veteran'],
     then: { name: '&5The Withered King' }, 'else': { name: '???', hide: ['attacker', 'mod'] } })
-  event.setSettingRule('command.stats', '{"if": ["script:veteran"], "else": {"locked": true}}')
+  event.setSettingRule('command.stats', '{"if": ["script:veteran"], "value": "all", "else": {"value": "none"}}')
 })
 
 WhatHitMeEvents.death(event => {

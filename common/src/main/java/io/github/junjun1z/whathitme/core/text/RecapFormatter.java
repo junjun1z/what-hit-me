@@ -388,7 +388,7 @@ public final class RecapFormatter {
 
     public Txt muteButton(String id) {
         Txt b = m.tr(Fmt.RED, "whathitme.button.mute");
-        b.click(Txt.Click.RUN_COMMAND, "/whm ignore " + id).hover(m.tr("whathitme.button.mute.hover", id));
+        b.click(Txt.Click.RUN_COMMAND, "/whm mute " + id).hover(m.tr("whathitme.button.mute.hover", id));
         return b;
     }
 

@@ -25,7 +25,7 @@
 |---|---|
 | とどめの一撃 | マウスを乗せると[詳細](/ja/player/death-screen#hover-details)が出ます。 |
 | `[Copy ID]` | ダメージ ID をクリップボードにコピー（mod なしのプレイヤーはチャット欄に入ります）。不具合報告や [pack ファイル](/ja/modpack/names-and-tips)の作成に便利です。 |
-| `[Mute]` | このダメージ ID を以後表示しない（`/whm ignore <id>` と同じ）。`/whm` でもう一度押すと元に戻ります。 |
+| `[Mute]` | このダメージ ID を以後自分には表示しない（個人モードの非表示リストに入る）。`/whm` でもう一度押すと元に戻ります。 |
 | `[Click here for full death recap]` | `/whm last` を実行し、すべての被ダメージを含むまとめを表示します。 |
 | `⌂ Surroundings` | 攻撃者のいないダメージで、ブロック / 液体と手に持っていたアイテム |
 

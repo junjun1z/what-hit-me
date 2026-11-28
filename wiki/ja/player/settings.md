@@ -63,22 +63,15 @@ Modpack 制作者は、これらすべてを[パックエディターの設定�
 
 ## 自分の名前・ヒント・非表示 {#your-own-names-tips-and-hidden-damage}
 
-パックエディターの個人モード（`/whm pack personal`、または OP でないときの **パックエディター...**）は、自分のエントリを[マッチキー](/ja/modpack/match-keys)ごとに 1 つずつ並べます：
+パックエディターの個人モード（OP でないときに `/whm config` の **パックエディター...**）は、自分のエントリを[マッチキー](/ja/modpack/match-keys)ごとに 1 つずつ並べます：
 
 - **名前** - ダメージ名の代わりに表示
 - **ヒント** - ヒントの代わりに表示
-- **非表示** - そのダメージを自分には表示しない（`/whm ignore` や `[Mute]` ボタンと同じ）
+- **非表示** - そのダメージを自分には表示しない（`[Mute]` ボタンと同じ）
 
 ![個人モード：自分の名前・ヒント・非表示とプレビュー](/images/ja/pack-editor-personal.webp)
 
-エントリは自分にだけ使われ、`whathitme-client.cfg` に保存されます。Modpack のルールより優先されますが、Modpack がその種類のエントリをロックしているとき（欄が灰色で「（Modパックがロック中）」）と、ルールがその攻撃の項目を隠しているときは除きます。コマンドでも同じことができます：
-
-```
-/whm rename mob:minecraft:creeper &aクリーパー（逃げろ！）
-/whm sethint minecraft:fall 跳ぶ前に下を見よう。
-/whm ignore minecraft:sweet_berry_bush
-/whm rename mob:minecraft:creeper          （文字なし：エントリを削除）
-```
+エントリは自分にだけ使われ、`whathitme-client.cfg` に保存されます。Modpack のルールより優先されますが、Modpack がその種類のエントリをロックしているとき（欄が灰色で「（Modパックがロック中）」）と、ルールがその攻撃の項目を隠しているときは除きます。
 
 ## コマンドで設定を変える {#changing-settings-with-commands}
 

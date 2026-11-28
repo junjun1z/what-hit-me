@@ -68,7 +68,7 @@ config/whathitme/pack/
   ],
   "templates": { "copy": ["**死亡のまとめ**（{time}）", "{timeline}"] },
   "settings": { "showTimestamp": { "value": false, "locked": true } },
-  "locks": { "commands": ["snapshot"], "templates": ["copy"] },
+  "locks": { "templates": ["copy"] },
   "disabledVariables": ["attacker_distance"]
 }
 ```

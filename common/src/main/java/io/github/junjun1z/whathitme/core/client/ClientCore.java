@@ -122,9 +122,14 @@ public final class ClientCore {
         return WhmConfig.isLocked(key);
     }
 
-    /** A player command the pack locked (nobody may use it) */
-    public static boolean commandLocked(String sub) {
-        return WhmConfig.settings().commandLocked(sub);
+    /** May this player use the subcommand (pack access: everyone / operators / nobody)? */
+    public static boolean canUse(String sub) {
+        return WhmConfig.settings().canUse(sub, op());
+    }
+
+    /** Single player (the integrated server): no "/whm server" */
+    static boolean singleplayer() {
+        return Safe.get("single player", () -> port != null && port.isSingleplayer(), false);
     }
 
     /** A personal feature the pack locked: renames, hints, ignore, templates */
@@ -499,11 +504,11 @@ public final class ClientCore {
         Msg m = Msg.LOCAL;
         RecapFormatter f = formatter();
         String sub = args.length == 0 ? "history" : args[0].toLowerCase(Locale.ROOT);
-        String rest = args.length > 2 ? Completion.join(args, 2) : "";
         long now = System.currentTimeMillis();
         WhmConfig.Client cfg = WhmConfig.client;
         boolean server = serverHasMod;
-        if (commandLocked(sub)) throw CommandText.err(m, "whathitme.command.locked", sub);
+        // pack asks the server first where the client does not know its op level
+        if (!sub.equals("pack") && !canUse(sub)) throw CommandText.denied(m, sub, WhmConfig.settings());
         switch (sub) {
             case "history": {
                 if (server) request(Packets.Request.HISTORY, "");
@@ -545,22 +550,12 @@ public final class ClientCore {
                 print(m.tr(Fmt.YELLOW, on ? "whathitme.togglechat.on" : "whathitme.togglechat.off"));
                 break;
             }
-            case "ignore": {
+            case "mute": {
+                // [Mute] chat button: personal ignore list (edited in personal mode otherwise)
                 if (personalLocked("ignore")) throw CommandText.err(m, "whathitme.personal.locked");
-                if (args.length < 2) throw CommandText.usage(m, "/whm ignore <damage_id>");
+                if (args.length < 2) break;
                 boolean ign = cfg.toggleIgnore(args[1]);
                 print(m.tr(Fmt.YELLOW, ign ? "whathitme.ignore.added" : "whathitme.ignore.removed", args[1]));
-                break;
-            }
-            case "rename":
-            case "sethint": {
-                // personal names / tips (pack-wide ones are rules: /whm pack)
-                boolean rn = sub.equals("rename");
-                if (personalLocked(rn ? "renames" : "hints")) throw CommandText.err(m, "whathitme.personal.locked");
-                if (args.length < 2) throw CommandText.usage(m, "/whm " + sub + " <damage_id> <text...>");
-                cfg.putMapEntry(rn ? "renameMap" : "hintMap", args[1], rest);
-                if (rest.isEmpty()) print(m.tr(Fmt.YELLOW, rn ? "whathitme.rename.cleared" : "whathitme.sethint.cleared", args[1]));
-                else print(m.tr(Fmt.YELLOW, rn ? "whathitme.rename.set" : "whathitme.sethint.set", args[1], rest.replace('&', '§')));
                 break;
             }
             case "config":
@@ -590,6 +585,7 @@ public final class ClientCore {
                 break;
             }
             case "inspect": {
+                requireOp(m);
                 if (args.length < 2) throw CommandText.usage(m, "/whm inspect <player>");
                 if (!server) throw CommandText.err(m, "whathitme.error.needserver");
                 request(Packets.Request.INSPECT, args[1]);
@@ -627,7 +623,7 @@ public final class ClientCore {
                 break;
             }
             case "server": {
-                if (!server) throw CommandText.err(m, "whathitme.error.needserver");
+                if (!server || singleplayer()) throw CommandText.err(m, "whathitme.error.needserver");
                 port.sendServerCommand("whm " + (args.length > 1 ? Completion.join(args, 1) : "help"));
                 break;
             }
@@ -638,11 +634,11 @@ public final class ClientCore {
                 pack(m, args);
                 break;
             case "help":
-                CommandText.help(CHAT, m, true, op(), WhmConfig.settings());
+                CommandText.help(CHAT, m, true, op(), WhmConfig.settings(), singleplayer());
                 break;
             default:
                 print(m.tr(Fmt.RED, "whathitme.error.unknown", sub));
-                CommandText.help(CHAT, m, true, op(), WhmConfig.settings());
+                CommandText.help(CHAT, m, true, op(), WhmConfig.settings(), singleplayer());
         }
     }
 
@@ -658,19 +654,16 @@ public final class ClientCore {
         return serverHasMod && i != null && i.protocol >= 3;
     }
 
-    /** /whm pack [personal]: the pack editor (operators, server with the mod) or the personal lists editor */
+    /** /whm pack: the pack editor (operators only; players edit their own lists in /whm config) */
     private static void pack(Msg m, String[] args) {
-        boolean personal = args.length > 1 && args[1].equalsIgnoreCase("personal");
-        if (!personal) {
-            if (!serverHasMod) throw CommandText.err(m, "whathitme.pack.needserver");
-            if (!serverPackEditor()) throw CommandText.err(m, "whathitme.pack.needserver");
-            if (!op()) throw CommandText.err(m, "whathitme.pack.noperm");
-            if (!Safe.get("op level", port::knowsOpLevel, true)) {
-                askPack(m);
-                return;
-            }
+        if (!serverHasMod) throw CommandText.err(m, "whathitme.pack.needserver");
+        if (!serverPackEditor()) throw CommandText.err(m, "whathitme.pack.needserver");
+        if (!op()) throw CommandText.err(m, "whathitme.pack.noperm");
+        if (!Safe.get("op level", port::knowsOpLevel, true)) {
+            askPack(m);
+            return;
         }
-        if (!Safe.get("pack editor", () -> port.openPackEditor(personal), false)) throw CommandText.err(m, "whathitme.pack.unavailable");
+        if (!Safe.get("pack editor", () -> port.openPackEditor(false), false)) throw CommandText.err(m, "whathitme.pack.unavailable");
     }
 
     /** The client does not know its op level: ask the server first, open the editor only when it answers with the state */
@@ -733,23 +726,15 @@ public final class ClientCore {
     }
 
     private static List<String> completeImpl(String[] args) {
-        List<String> subs = CommandText.visible(CommandText.CLIENT_SUBS, op(), WhmConfig.settings());
-        subs.remove("copy");
-        subs.remove("copyrecap");
+        List<String> subs = CommandText.visible(CommandText.CLIENT_SUBS, op(), WhmConfig.settings(), singleplayer());
         if (args.length <= 1) return Completion.matching(args, subs);
         String sub = args[0].toLowerCase(Locale.ROOT);
-        if (!subs.contains(sub) && !sub.equals("copy")) return Collections.emptyList();
+        if (!subs.contains(sub)) return Collections.emptyList();
         if (args.length == 2) {
             switch (sub) {
-                case "ignore":
-                case "rename":
-                case "sethint":
-                case "test":
-                case "copy": {
+                case "test": {
                     List<String> ids = new ArrayList<>(CATALOG.ids());
-                    ids.addAll(WhmConfig.client.ignoredDamageIds);
-                    ids.addAll(WhmConfig.client.renameMap.keySet());
-                    if (sub.equals("test")) for (Entry e : CatalogCache.view(port.registries()).damageTypeEntries()) ids.add(e.id);
+                    for (Entry e : CatalogCache.view(port.registries()).damageTypeEntries()) ids.add(e.id);
                     return Completion.matching(args, ids);
                 }
                 case "config": {
@@ -763,11 +748,9 @@ public final class ClientCore {
                 case "snapshot":
                     return Completion.matching(args, "1", "2", "3", "4", "5");
                 case "server":
-                    return Completion.matching(args, CommandText.visible(CommandText.SERVER_FORWARD, op(), WhmConfig.settings()));
+                    return Completion.matching(args, CommandText.visible(CommandText.SERVER_FORWARD, op(), WhmConfig.settings(), false));
                 case "template":
                     return Completion.matching(args, "preview", "reset");
-                case "pack":
-                    return Completion.matching(args, "personal");
                 default:
                     break;
             }

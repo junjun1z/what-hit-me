@@ -19,16 +19,23 @@ import io.github.junjun1z.whathitme.core.text.Template;
  * enforced on the server and sent to clients as JSON. Immutable once built.
  *
  * <pre>
- * "settings": { "showDamageAmount": { "value": false, "locked": true }, "historySize": { "value": 100 } },
- * "locks": { "commands": ["stats"], "personal": ["renames", "hints", "ignore", "templates"], "templates": ["hover"] },
+ * "settings": { "showDamageAmount": { "value": false, "locked": true }, "historySize": { "value": 100 }, "command.stats": "op" },
+ * "locks": { "personal": ["renames", "hints", "ignore", "templates"], "templates": ["hover"] },
  * "disabledVariables": ["attacker_distance"]
  * </pre>
  */
 public final class PackSettings {
 
-    /** Player commands a pack can lock (/whm pack and /whm reload cannot be locked) */
+    /** Commands whose access a pack sets: everyone ("all"), operators ("op") or nobody ("none") */
     public static final List<String> COMMANDS = Collections.unmodifiableList(Arrays.asList("history", "last", "snapshot", "effects", "stats", "search",
-        "togglechat", "ignore", "rename", "sethint", "template"));
+        "togglechat", "template", "config", "inspect", "test"));
+    /** Commands that are always operator only (a pack cannot hide them from operators: nobody could fix the pack) */
+    public static final List<String> FIXED_OP = Collections.unmodifiableList(Arrays.asList("pack", "reload"));
+    /** Operator tools: "op" or "none" only */
+    public static final List<String> ADMIN = Collections.unmodifiableList(Arrays.asList("inspect", "test"));
+    public static final String ALL = "all";
+    public static final String OP = "op";
+    public static final String NONE = "none";
     /** Personal features a pack can lock */
     public static final List<String> PERSONAL = Collections.unmodifiableList(Arrays.asList("renames", "hints", "ignore", "templates"));
 
@@ -70,11 +77,12 @@ public final class PackSettings {
 
     /** Setting key (as declared) -> value */
     private final Map<String, Value> values = new LinkedHashMap<>();
-    private final Set<String> commands = new LinkedHashSet<>();
+    /** Command -&gt; access set by the pack (commands not listed use {@link #defaultAccess}) */
+    private final Map<String, String> commands = new LinkedHashMap<>();
     private final Set<String> personal = new LinkedHashSet<>();
     private final Set<String> templates = new LinkedHashSet<>();
     private final Set<String> variables = new LinkedHashSet<>();
-    /** Conditional display settings (key as declared) and command locks (command name) */
+    /** Conditional display settings (key as declared) and command access (command name; value / elseValue = access) */
     private final Map<String, Cond> condSettings = new LinkedHashMap<>();
     private final Map<String, Cond> condCommands = new LinkedHashMap<>();
     /** Resolved settings of one player: conditional rows (setting key / "command.name") -> conditions met */
@@ -116,7 +124,7 @@ public final class PackSettings {
     public PackSettings resolve(java.util.function.Predicate<io.github.junjun1z.whathitme.core.rules.Conds> met) {
         PackSettings r = new PackSettings();
         r.values.putAll(values);
-        r.commands.addAll(commands);
+        r.commands.putAll(commands);
         r.personal.addAll(personal);
         r.templates.addAll(templates);
         r.variables.addAll(variables);
@@ -132,8 +140,9 @@ public final class PackSettings {
         for (Map.Entry<String, Cond> e : condCommands.entrySet()) {
             Cond c = e.getValue();
             boolean m = met.test(c.conds);
-            if (m ? c.locked : c.elseLocked) r.commands.add(e.getKey());
-            else r.commands.remove(e.getKey());
+            String a = m ? c.value : c.elseValue;
+            if (a == null) r.commands.remove(e.getKey());
+            else r.commands.put(e.getKey(), a);
             r.progress.put("command." + e.getKey(), m);
         }
         return r;
@@ -168,8 +177,48 @@ public final class PackSettings {
         return v != null && v.locked;
     }
 
+    /** Access of a command when the pack sets nothing: operator tools "op", the rest "all" */
+    public static String defaultAccess(String cmd) {
+        String c = cmd == null ? "" : cmd.toLowerCase(Locale.ROOT);
+        return FIXED_OP.contains(c) || ADMIN.contains(c) ? OP : ALL;
+    }
+
+    /** The access values a command can have */
+    public static List<String> levels(String cmd) {
+        return ADMIN.contains(cmd) ? Arrays.asList(OP, NONE) : Arrays.asList(ALL, OP, NONE);
+    }
+
+    /** A valid access for this command (case ignored), null = not valid */
+    public static String level(String cmd, String v) {
+        if (v == null) return null;
+        String l = v.trim().toLowerCase(Locale.ROOT);
+        return levels(cmd).contains(l) ? l : null;
+    }
+
+    /** Access of a command: "all", "op" or "none" (commands outside {@link #COMMANDS} and {@link #FIXED_OP}: "all") */
+    public String access(String cmd) {
+        if (cmd == null) return ALL;
+        String c = cmd.toLowerCase(Locale.ROOT);
+        if (FIXED_OP.contains(c)) return OP;
+        if (!COMMANDS.contains(c)) return ALL;
+        String a = commands.get(c);
+        return a != null ? a : defaultAccess(c);
+    }
+
+    /** May a sender (operator or not) use this command? */
+    public boolean canUse(String cmd, boolean op) {
+        String a = access(cmd);
+        return ALL.equals(a) || OP.equals(a) && op;
+    }
+
+    /** The command is set to nobody */
     public boolean commandLocked(String cmd) {
-        return cmd != null && commands.contains(cmd.toLowerCase(Locale.ROOT));
+        return NONE.equals(access(cmd));
+    }
+
+    /** The pack sets the access of this command (not the default) */
+    public boolean commandSet(String cmd) {
+        return cmd != null && commands.containsKey(cmd.toLowerCase(Locale.ROOT));
     }
 
     public boolean personalLocked(String what) {
@@ -185,8 +234,9 @@ public final class PackSettings {
         return name != null && !variables.isEmpty() && variables.contains(Template.canonical(name));
     }
 
-    public Set<String> lockedCommands() {
-        return Collections.unmodifiableSet(commands);
+    /** Commands with an access set by the pack -&gt; access */
+    public Map<String, String> commandAccess() {
+        return Collections.unmodifiableMap(commands);
     }
 
     public Set<String> lockedPersonal() {
@@ -279,7 +329,12 @@ public final class PackSettings {
             Object lv = root.get("locks");
             if (lv != null && !(lv instanceof Map)) warnings.add(file + ": locks is ignored: expected an object { ... }");
             Map<String, Object> locks = Json.obj(lv);
-            names(locks.get("commands"), COMMANDS, s.commands, file + ": locks.commands", warnings);
+            // "locks": {"commands": [...]}: shortcut for "command.name": "none"
+            Set<String> none = new LinkedHashSet<>();
+            names(locks.get("commands"), COMMANDS, none, file + ": locks.commands", warnings);
+            for (String c : none) {
+                if (!s.condCommands.containsKey(c)) s.commands.put(c, NONE);
+            }
             names(locks.get("personal"), PERSONAL, s.personal, file + ": locks.personal", warnings);
             names(locks.get("templates"), Arrays.asList(Template.OUTPUTS), s.templates, file + ": locks.templates", warnings);
             for (Object o : Json.list(root.get("disabledVariables"))) {
@@ -292,28 +347,57 @@ public final class PackSettings {
             return this;
         }
 
-        /** "command.&lt;name&gt;": a command lock, with conditions when it has them */
+        /**
+         * "command.&lt;name&gt;": "all" | "op" | "none", or { "value": ..., "if": [...], "else": { "value": ... }, "message": ... }
+         * ("locked": true / true = "none")
+         */
         private void commandRow(String cmd, Object v, String file, List<String> warnings) {
+            String where = file + ": settings \"command." + cmd + "\"";
+            if (FIXED_OP.contains(cmd)) {
+                warnings.add(where + ": /whm " + cmd + " is always operator only (ignored)");
+                return;
+            }
             if (!COMMANDS.contains(cmd)) {
                 warnings.add(file + ": settings: unknown command \"" + cmd + "\" (known: " + String.join(", ", COMMANDS) + ")");
                 return;
             }
             Map<String, Object> o = v instanceof Map ? Json.obj(v) : new LinkedHashMap<String, Object>();
-            if (v != null && !(v instanceof Map) && !(v instanceof Boolean)) {
-                warnings.add(file + ": settings \"command." + cmd + "\": expected true (locked) or { \"locked\": true, \"if\": [...] }");
-                if ("true".equalsIgnoreCase(String.valueOf(v).trim())) v = Boolean.TRUE;
-            }
-            boolean locked = v instanceof Boolean ? (Boolean) v : Json.bool(o.get("locked"), false);
             io.github.junjun1z.whathitme.core.rules.Conds c = io.github.junjun1z.whathitme.core.rules.Conds.read(o);
+            String met = access(cmd, v instanceof Map ? o : v, where, warnings);
             s.condCommands.remove(cmd);
             if (c.isEmpty()) {
-                if (locked) s.commands.add(cmd);
+                if (met == null) s.commands.remove(cmd);
+                else s.commands.put(cmd, met);
                 return;
             }
-            Cond cd = new Cond(c, null, locked, null, Json.bool(Json.obj(o.get("else")).get("locked"), false), message(o));
+            Object els = o.get("else");
+            String notMet = els == null ? null : access(cmd, els instanceof Map ? Json.obj(els) : els, where + " else", warnings);
+            Cond cd = new Cond(c, met, false, notMet, false, message(o));
             s.condCommands.put(cmd, cd);
-            if (cd.elseLocked) s.commands.add(cmd);
-            else s.commands.remove(cmd);
+            if (notMet == null) s.commands.remove(cmd);
+            else s.commands.put(cmd, notMet);
+        }
+
+        /** The access of a command row or its "else" (null = not set) */
+        private static String access(String cmd, Object v, String where, List<String> warnings) {
+            Object raw = v;
+            if (v instanceof Map) {
+                Map<String, Object> m = Json.obj(v);
+                raw = m.containsKey("value") ? m.get("value") : Json.bool(m.get("locked"), false) ? NONE : null;
+            }
+            if (raw == null) return null;
+            if (raw instanceof Boolean) return (Boolean) raw ? NONE : null;
+            String t = String.valueOf(raw).trim();
+            if (t.equalsIgnoreCase("true")) return NONE;
+            String l = level(cmd, t);
+            if (l == null) {
+                if (ALL.equalsIgnoreCase(t) && ADMIN.contains(cmd)) {
+                    warnings.add(where + ": /whm " + cmd + " is an operator tool: \"op\" or \"none\" (used \"op\")");
+                    return OP;
+                }
+                warnings.add(where + ": expected \"all\", \"op\" or \"none\", not \"" + t + "\" (ignored)");
+            }
+            return l;
         }
 
         /** Warns about a value the setting does not accept (it would be ignored) */
@@ -376,12 +460,10 @@ public final class PackSettings {
             m.put(e.getKey(), o);
         }
         for (Map.Entry<String, Cond> e : condSettings.entrySet()) m.put(e.getKey(), condJson(e.getValue(), true));
-        for (Map.Entry<String, Cond> e : condCommands.entrySet()) m.put("command." + e.getKey(), condJson(e.getValue(), false));
+        for (Map.Entry<String, String> e : commands.entrySet()) if (!condCommands.containsKey(e.getKey())) m.put("command." + e.getKey(), e.getValue());
+        for (Map.Entry<String, Cond> e : condCommands.entrySet()) m.put("command." + e.getKey(), condJson(e.getValue(), true));
         if (!m.isEmpty()) root.put("settings", m);
         Map<String, Object> locks = new LinkedHashMap<>();
-        List<Object> cmds = new ArrayList<>();
-        for (String c : commands) if (!condCommands.containsKey(c)) cmds.add(c);
-        if (!cmds.isEmpty()) locks.put("commands", cmds);
         if (!personal.isEmpty()) locks.put("personal", new ArrayList<Object>(personal));
         if (!templates.isEmpty()) locks.put("templates", new ArrayList<Object>(templates));
         if (!locks.isEmpty()) root.put("locks", locks);

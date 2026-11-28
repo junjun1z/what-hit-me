@@ -25,8 +25,8 @@ WhatHitMe.onRegister(() => {
     WhatHitMe.condition("veteran", "Has the veteran tag", (player as Player) as bool => WhatHitMe.check(player, "tag:veteran"));
     WhatHitMe.variable("dim", "Dimension of the hit", (player as Player, damage as Damage) as string => damage.dimension);
     WhatHitMe.addRule('{"match": "*@minecraft:wither", "if": ["script:veteran"], "then": {"name": "&5The Withered King"}, "else": {"name": "???"}}');
-    WhatHitMe.setSettingRule("command.stats", '{"if": ["script:veteran"], "else": {"locked": true}}');
-    WhatHitMe.addLock("commands", "snapshot");
+    WhatHitMe.setSettingRule("command.stats", '{"if": ["script:veteran"], "value": "all", "else": {"value": "none"}}');
+    WhatHitMe.setSetting("command.snapshot", "op", false);
 });
 
 WhatHitMe.onDeath((event as DeathEvent) => {

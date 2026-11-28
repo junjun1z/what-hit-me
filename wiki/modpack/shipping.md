@@ -20,7 +20,7 @@ config/whathitme/
 |---|---|---|
 | `pack/` | **Yes** | Your rules, pack templates, setting values, locks, switched-off variables and unlock conditions |
 | `whathitme-common.cfg` | Only if you changed world settings there | Settings in the pack (Settings tab) do the same job and can be locked; prefer them |
-| `whathitme-client.cfg` | **No** | The player's own file: display switches, panel layout and their own names, tips and hidden damage (`/whm rename`, `/whm sethint`, `/whm ignore`) |
+| `whathitme-client.cfg` | **No** | The player's own file: display switches, panel layout and their own names, tips and hidden damage (personal mode, `[Mute]`) |
 | `whathitme-client-templates.json` | **No** | The player's own templates |
 | `.cache/` | **No** | Catalog cache (rebuilt on start) and `changed-settings.json`, the list of settings *you* changed in `/whm config`. Shipped, it would mark those settings as the player's own choice, and your unlocked pack defaults would not apply to them |
 | `.backup/` | No | Copies the pack editor makes before converting or deleting files |

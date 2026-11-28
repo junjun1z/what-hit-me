@@ -116,7 +116,7 @@ Then in a resource pack: `assets/mypack/lang/en_us.json`, `ja_jp.json`, ... with
       "else": { "value": false, "locked": true },
       "message": "&aArmor details unlocked: hover a hit to see what your armor blocked."
     },
-    "command.stats": { "if": ["advancement:minecraft:story/mine_stone"], "else": { "locked": true }, "message": "&a/whm stats unlocked" }
+    "command.stats": { "if": ["advancement:minecraft:story/mine_stone"], "value": "all", "else": { "value": "none" }, "message": "&a/whm stats unlocked" }
   }
 }
 ```

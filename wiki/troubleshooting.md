@@ -32,7 +32,7 @@ The modpack [locked](/modpack/settings) the setting, or it depends on your progr
 `/whm togglechat`, or `enableRespawnChatSummary=false`. Pack makers can set any element for everyone and lock it in the [Settings tab](/modpack/settings).
 
 **A damage type does not show up at all.**
-It may be ignored (`/whm ignore <key>` toggles your own list back; a rule with `"ignore": true` hides it for everyone; `/whm test` says "Ignored by a rule"), or the damage was below `minDamageThreshold` (default 0.05).
+It may be ignored (your own list: remove it in personal mode or press `[Mute]` again in `/whm`; a rule with `"ignore": true` hides it for everyone; `/whm test` says "Ignored by a rule"), or the damage was below `minDamageThreshold` (default 0.05).
 
 **Why does it say "Unknown" or `unknown:` for some damage?**
 Some mods create damage without a type the game can trace back to them. Give it a name with a [rule](/modpack/names-and-tips).
@@ -94,7 +94,7 @@ The quest mod is missing, or its version has an API the provider does not know (
 ## Pack editor and scripts
 
 **`/whm pack` says "Only operators ..." or "needs What Hit Me? on the server".**
-The pack editor edits the server's files, so it needs the mod on the server and operator permission (or single player with cheats). Without them, `/whm pack personal` edits your own names, tips and hidden damage.
+The pack editor edits the server's files, so it needs the mod on the server and operator permission (or single player with cheats). Without them, **Pack editor...** in `/whm config` edits your own names, tips and hidden damage.
 
 **The comments in my pack file are gone.**
 Saving a rule in the [pack editor](/modpack/pack-editor) (or converting a 1.3 file) rewrites that file, and hand-written comments in it are lost. Use the memo fields instead. The previous version of the file is in `config/whathitme/.backup/`.

@@ -84,7 +84,8 @@ public final class WhatHitMeApi {
 
     /**
      * A setting with unlock conditions (2.0): a display switch key or "command.&lt;name&gt;" and its object, e.g.
-     * {"if": ["stage:armor"], "value": true, "locked": true, "else": {"value": false, "locked": true}, "message": "..."}.
+     * {"if": ["stage:armor"], "value": true, "locked": true, "else": {"value": false, "locked": true}, "message": "..."}
+     * or for a command {"if": ["stage:stats"], "value": "all", "else": {"value": "none"}} ("all", "op", "none").
      * The server decides it per player. Replaces the pack files' entry of that key.
      */
     public static void setSettingRule(String owner, String key, Map<String, Object> rule) {
@@ -105,9 +106,10 @@ public final class WhatHitMeApi {
     }
 
     /**
-     * Locks a player command ({@link #LOCK_COMMANDS}: history, last, snapshot, effects, stats, search, togglechat, ignore,
-     * rename, sethint, template), a personal feature ({@link #LOCK_PERSONAL}: renames, hints, ignore, templates) or a
-     * template output ({@link #LOCK_TEMPLATES}: hover, line, summary, alert, copy)
+     * Turns a command off for everyone ({@link #LOCK_COMMANDS}: history, last, snapshot, effects, stats, search, togglechat,
+     * template, config, inspect, test; same as setSetting("command.&lt;name&gt;", "none", false)), locks a personal feature
+     * ({@link #LOCK_PERSONAL}: renames, hints, ignore, templates) or a template output ({@link #LOCK_TEMPLATES}: hover, line,
+     * summary, alert, copy)
      */
     public static void lock(String owner, String group, String name) {
         if (group == null || name == null) return;

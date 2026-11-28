@@ -33,7 +33,7 @@ WhatHitMeEvents.register(event => {
   // settings, locks, unlock conditions, variables
   event.setSetting('showTimestamp', 'false', true)
   event.setSettingRule('showMitigationDetails', '{"if": ["script:veteran"], "value": true, "else": {"value": false, "locked": true}}')
-  event.addLock('commands', 'snapshot')
+  event.setSetting('command.snapshot', 'op', false)
   event.disableVariable('attacker_distance')
 })
 

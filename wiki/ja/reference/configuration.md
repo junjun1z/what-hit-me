@@ -66,9 +66,9 @@
 |---|---|---|
 | `minDamageThreshold` | `0.05` | これ未満のダメージ（体力 + 衝撃吸収）は記録しない。範囲 0 - 1000 |
 | `heavyHitThreshold` | `0.8` | 1 回で最大体力のこの割合以上を受けたら大ダメージ（0.8 = 80 %）。範囲 0.05 - 100 |
-| `ignoredDamageIds` | 空 | client ファイル：自分の非表示。[マッチキー](/ja/modpack/match-keys)（`*` ワイルドカード、複合キー）。`/whm ignore` |
-| `renameMap` | 空 | client ファイル：自分用の名前。`キー = 名前` または `キー = lang:翻訳キー`。`/whm rename` |
-| `hintMap` | 空 | client ファイル：自分用のヒント。`キー = ヒント`。`/whm sethint` |
+| `ignoredDamageIds` | 空 | client ファイル：自分の非表示。[マッチキー](/ja/modpack/match-keys)（`*` ワイルドカード、複合キー）。個人モード、`[Mute]` |
+| `renameMap` | 空 | client ファイル：自分用の名前。`キー = 名前` または `キー = lang:翻訳キー`。個人モード |
+| `hintMap` | 空 | client ファイル：自分用のヒント。`キー = ヒント`。個人モード |
 
 この 3 つのリストは `whathitme-client.cfg` にだけあります（全員向けの名前・ヒント・非表示は[ルール](/ja/modpack/rules)です）。`whathitme-client.cfg` のしきい値が効くのはクライアントだけのモードのときだけです。それ以外はサーバーがダメージを記録します。
 

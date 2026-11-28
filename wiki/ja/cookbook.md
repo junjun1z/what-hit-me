@@ -116,7 +116,7 @@
       "else": { "value": false, "locked": true },
       "message": "&a防具の詳細が解放された：攻撃にカーソルを合わせると防具が防いだ分が見える。"
     },
-    "command.stats": { "if": ["advancement:minecraft:story/mine_stone"], "else": { "locked": true }, "message": "&a/whm stats が使えるようになった" }
+    "command.stats": { "if": ["advancement:minecraft:story/mine_stone"], "value": "all", "else": { "value": "none" }, "message": "&a/whm stats が使えるようになった" }
   }
 }
 ```

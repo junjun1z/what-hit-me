@@ -87,10 +87,8 @@ final class PackMpPlan {
             c.send(op);
         });
         t.waitFor("server refuses an edit from a non-operator", () -> "denied".equals(denied), 200);
-        t.act(() -> p.command("/whm pack personal"));
-        t.waitFor("personal mode still opens", () -> p.packEditorOpen() && e() != null && e().personal(), 100);
-        t.act(p::closeScreen);
-        t.sleep(10);
+        t.cmd("/whm pack", "operator", 100);
+        if (ClientCore.port.knowsOpLevel()) t.check("/whm pack hidden from a non-operator", () -> !ClientCore.complete(new String[] {"p"}).contains("pack"), null);
         t.act(p::pressConfigPackButton);
         t.waitFor("config button opens the own lists without permission", () -> p.packEditorOpen() && e() != null && e().personal() && e().loaded(), 200);
         t.act(p::closeScreen);

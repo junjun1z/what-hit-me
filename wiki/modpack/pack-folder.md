@@ -68,7 +68,7 @@ A complete file:
   ],
   "templates": { "copy": ["**Death recap** ({time})", "{timeline}"] },
   "settings": { "showTimestamp": { "value": false, "locked": true } },
-  "locks": { "commands": ["snapshot"], "templates": ["copy"] },
+  "locks": { "templates": ["copy"] },
   "disabledVariables": ["attacker_distance"]
 }
 ```

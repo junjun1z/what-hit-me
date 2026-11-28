@@ -41,20 +41,37 @@ In the Settings tab each row has the value control (checkbox, number field confi
 | **Tracking** | Filters (thresholds) and recording (`historySize`, `mergeWindowSeconds`, `summarySeconds`, `recapSeconds`, `maxSnapshots`, `requireClientMod`) |
 | **Layout** | Death screen panel (`anchorPoint`, offsets, `scale`, opacity, lines) |
 | **Templates** | Locks of the five template outputs, and the list of template variables with on / off |
-| **Commands** | Locks of the player commands |
+| **Commands** | Who may use each command: everyone, operators or nobody |
 | **Personal** | Locks of personal names, tips, ignore list and templates |
 
-The group header shows "n / m locked" and has a checkbox that locks (or, when all are locked, unlocks) the whole group. The search field filters rows across groups.
+The group header shows "n / m locked" and has a checkbox that locks (or, when all are locked, unlocks) the whole group; the Commands header shows "n / m changed" instead. The search field filters rows across groups.
 
 ## Commands {#commands}
 
 ```json
-{ "locks": { "commands": ["stats", "snapshot"] } }
+{ "settings": { "command.stats": "op", "command.snapshot": "none", "command.test": "none" } }
 ```
 
-Lockable: `history`, `last`, `snapshot`, `effects`, `stats`, `search`, `togglechat`, `ignore`, `rename`, `sethint`, `template`. A locked command is refused for **everyone, operators included**, and hidden from `/whm help` and Tab completion. `/whm pack` and `/whm reload` cannot be locked.
+Each command row has a choice instead of a lock box:
 
-![Commands group: one lock per command](/images/pack-editor-settings-commands.webp)
+| Value | Who may use it | In help and completion |
+|---|---|---|
+| `all` (everyone) | every player | shown to everyone |
+| `op` (operators) | operators (permission level 2, single player with cheats) | shown to operators only |
+| `none` (nobody) | nobody, operators included | hidden from everyone |
+
+| Commands | Default | Choices |
+|---|---|---|
+| `history`, `last`, `snapshot`, `effects`, `stats`, `search`, `togglechat`, `template`, `config` | `all` | `all`, `op`, `none` |
+| `inspect`, `test` | `op` | `op`, `none` |
+| `pack`, `reload` | `op` | always `op` (shown as "Operators (fixed)") |
+
+- `/whm pack` and `/whm reload` can never be turned off: if nobody could use them, nobody could fix the pack in game. A pack file that tries (`"command.pack": "none"`) gets a warning and is ignored.
+- `config` set to `op` or `none` also closes the settings screen and personal mode for players.
+- `"locks": { "commands": ["stats"] }` still works and means `"command.stats": "none"`.
+- Wrong values (`"command.stats": "maybe"`, `"command.test": "all"`) are reported by `/whm reload`; `all` on `inspect` / `test` becomes `op`.
+
+![Commands group: who may use each command](/images/pack-editor-settings-commands.webp)
 
 ## Personal features {#personal}
 
@@ -64,12 +81,12 @@ Lockable: `history`, `last`, `snapshot`, `effects`, `stats`, `search`, `togglech
 
 | Lock | Players cannot use |
 |---|---|
-| `renames` | their own names (`/whm rename`, personal mode) |
-| `hints` | their own tips (`/whm sethint`) |
-| `ignore` | their own hidden damage (`/whm ignore`, `[Mute]`) |
+| `renames` | their own names (personal mode) |
+| `hints` | their own tips (personal mode) |
+| `ignore` | their own hidden damage (personal mode, `[Mute]`) |
 | `templates` | personal templates (every output) |
 
-Locked personal entries are ignored, the commands are refused, and the fields in [personal mode](/player/settings#your-own-names-tips-and-hidden-damage) are read-only.
+Locked personal entries are ignored, the `[Mute]` button is refused, and the fields in [personal mode](/player/settings#your-own-names-tips-and-hidden-damage) are read-only.
 
 ## Templates and variables {#templates}
 
@@ -100,7 +117,8 @@ Display switches and command locks can depend on the player's progress, with the
     },
     "command.stats": {
       "if": ["ftbquests:1A2B3C4D5E6F7081"],
-      "else": { "locked": true },
+      "value": "all",
+      "else": { "value": "none" },
       "message": "&a/whm stats unlocked"
     }
   }
@@ -110,17 +128,17 @@ Display switches and command locks can depend on the player's progress, with the
 | Field | Meaning |
 |---|---|
 | `if` / `any` / `unless` | The conditions (all of / at least one of / none of) |
-| `value`, `locked` | Value and lock when the conditions are **met** |
+| `value`, `locked` | Value and lock when the conditions are **met** (command rows: `value` is `all`, `op` or `none`) |
 | `else` | `{ "value": ..., "locked": ... }` when they are **not met** |
 | `message` | Optional chat line (`&` colors, `lang:` keys) when the conditions become met |
 
-- Only **display switches** and **`command.<name>`** rows take conditions. Layout, tracking and filter settings stay the same for everyone (conditions on them are ignored with a warning). `"command.stats": true` is a plain command lock.
+- Only **display switches** and **`command.<name>`** rows take conditions. Layout, tracking and filter settings stay the same for everyone (conditions on them are ignored with a warning). `"command.stats": "none"` is a plain setting without conditions.
 - The server checks every online player every few seconds and sends each player the values and locks that apply to them. Players without the mod get the server-made output (chat, alerts) with their own values too.
 - The unlock message is sent when a row goes from not met to met, not on login or reload.
 - In the player's settings screen these rows are read-only and show "unlocks with progress" or "unlocked by progress".
 - Without a player (server-wide decisions, client-only mode) the **not met** branch applies.
 
-In the Settings tab, press **if** on a row (it shows **if n** when it has n conditions) to open the dialog: conditions (**+ Condition...** opens the condition picker, **+ Type one** adds an empty line), the value and lock when met and when not met, the unlock message, and **Remove conditions** (keeps the met value as a plain entry). Rows with conditions show "by condition" and their lock checkbox is decided by the dialog.
+In the Settings tab, press **if** on a row (it shows **if n** when it has n conditions) to open the dialog: conditions (**+ Condition...** opens the condition picker, **+ Type one** adds an empty line), the value and lock (for commands: who may use it) when met and when not met, the unlock message, and **Remove conditions** (keeps the met value as a plain entry). Rows with conditions show "by condition" and their lock checkbox is decided by the dialog.
 
 ![The unlock conditions dialog of showMitigationDetails](/images/pack-editor-unlock.webp)
 
@@ -136,10 +154,10 @@ What Hit Me? has no permission nodes. It uses the vanilla operator level:
 
 | Who | Can |
 |---|---|
-| Everyone | the player commands (unless locked), personal `/whm config`, view world `/whm config`, `/whm template`, `/whm pack personal` |
-| **Op** (permission level 2, or single player with cheats) | `inspect`, `test`, `reload`, change world `/whm config`, `/whm pack` |
+| Everyone | the commands set to `all` (by default every player command), personal `/whm config` and personal mode, view world `/whm config`, `/whm template` |
+| **Op** (permission level 2, or single player with cheats) | also the commands set to `op` (by default `inspect`, `test`), `reload`, `/whm pack`, change world `/whm config` |
 | The server console | Everything server-side; rule triggers run with console permission |
 
 ::: info Locks beat op
-A locked setting or command cannot be used or changed by anyone in game, operators included. Operators change the lock itself in the pack editor's Settings tab, or edit the pack file and run `/whm reload`.
+A locked setting or a command set to nobody cannot be used or changed by anyone in game, operators included. Operators change the lock or the choice itself in the pack editor's Settings tab, or edit the pack file and run `/whm reload`.
 :::

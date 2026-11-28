@@ -43,7 +43,7 @@ Download: [Modrinth](https://modrinth.com/mod/what-hit-me) · [CurseForge](https
 - **Damage id scanner**: mod damage ids are listed before anyone takes that damage (see below).
 - **Settings screen**: `/whm config` opens it on every version and loader; also in the mods list (Forge / NeoForge) and in Mod Menu (Fabric, when installed). Groups, search, values saved at once; rows the modpack locked are greyed out, rows that unlock with progress say so.
 - **Automatic tips** by damage type and properties, replaceable by the modpack's rules.
-- **Your own names, tips and hidden damage** (`/whm pack personal`, `/whm rename`, `/whm sethint`, `/whm ignore`), unless the modpack locks them.
+- **Your own names, tips and hidden damage** (personal mode from the settings screen, the `[Mute]` button), unless the modpack locks them.
 - **Templates**: rewrite the hover details, panel / history lines, respawn summary, alerts and copy text with `{variables}`, in the in-game **template editor** with a live preview (`/whm template`).
 - 10 languages.
 
@@ -116,12 +116,12 @@ Every pack entry is a rule: a match key, optional conditions, and actions in `th
     "showMitigationDetails": { "if": ["ftbquests:1A2B3C4D5E6F7081"], "value": true,
       "else": { "value": false, "locked": true }, "message": "&aArmor details unlocked" }
   },
-  "locks": { "commands": ["snapshot"], "personal": ["renames"], "templates": ["copy"] },
+  "locks": { "personal": ["renames"], "templates": ["copy"] },
   "disabledVariables": ["attacker_distance"]
 }
 ```
 
-Pack value = the default for players; locked = forced. Command locks apply to everyone including operators. Display switches and command locks can take unlock conditions, decided per player by the server. Switched-off template variables render empty everywhere.
+Pack value = the default for players; locked = forced. Commands: `"command.<name>": "all" | "op" | "none"` (`/whm pack` and `/whm reload` always operators). Display switches and commands can take unlock conditions, decided per player by the server. Switched-off template variables render empty everywhere.
 
 ### Templates
 
@@ -164,20 +164,17 @@ Yes. MIT license, no need to ask.
 | `/whm stats` | Deaths per cause, total deaths, damage taken | Everyone |
 | `/whm search <text\|#tag\|@modid>` | Search damage types, mobs and effects | Everyone |
 | `/whm togglechat` | Respawn chat summary on / off | Everyone |
-| `/whm ignore <key>` | Hide / show a damage for you | Everyone |
-| `/whm rename <key> <name...>` / `sethint <key> <tip...>` | Your own name / tip (empty removes it) | Everyone (modded client) |
 | `/whm template` | Template editor; `preview <output>` / `reset [output]` | Everyone |
 | `/whm config` | Open the settings screen (lists the settings for players without the mod) | Everyone |
 | `/whm config <key> [value]` | Show or change a setting (`true`/`false`/`on`/`off`/`toggle`) | Personal keys: everyone; world keys: op |
 | `/whm pack` | Open the pack editor | Op (needs the mod on the server) |
-| `/whm pack personal` | Your own names, tips and hidden damage | Everyone (modded client) |
 | `/whm inspect <player>` | Last death and history of an online player | Op |
 | `/whm test <damage_id> [entity] [item] [dim] [--as <player>] [--assume <cond>]` | Which rules decide name, tip, death message and triggers | Op |
 | `/whm reload` | Reload config files and pack folder, rescan the catalog | Op |
-| `/whm server <subcommand>` | From a modded client: run it on the server | Needs the mod on the server |
+| `/whm server <subcommand>` | From a modded client: run it on the server | Needs the mod on the server (not in single player) |
 | `/whm help` | The commands you can use | Everyone |
 
-The modpack can lock the player commands (refused for everyone, hidden from help). `/whm copy` and `/whm copyrecap` are used internally by the `[Copy ID]` and `[Copy Recap]` buttons.
+The modpack chooses who may use each command: everyone, operators or nobody (hidden from help for whoever cannot use it). Your own names, tips and hidden damage: personal mode (`/whm config`, **Pack editor...**). `/whm copy`, `/whm copyrecap` and `/whm mute` are used internally by the `[Copy ID]`, `[Copy Recap]` and `[Mute]` buttons.
 
 ## Languages
 

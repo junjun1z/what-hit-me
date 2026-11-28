@@ -10,7 +10,7 @@
 - 優先順位はリストの順番だけ：項目ごとに上から最初のルールが勝ちます（[優先順位](/ja/modpack/rules#priority)）。
 - What Hit Me? は同じメジャーバージョンどうしでだけ一緒に動きます（[バージョンのルール](/ja/guide/multiplayer#version-rule)）。mod を入れていないプレイヤーは参加できます。
 - スクリプト API 2：`then` / `else` 付きの `addRule`、`setSetting`、`setSettingRule`、`addLock`、`disableVariable`。マップ用の関数はなくなりました（[スクリプト](/ja/modpack/scripts)）。
-- `/whm rename`、`/whm sethint`、`/whm ignore` は個人用になりました。`/whm dump` はなくなりました。
+- コマンド：Modpack がコマンドごとに「みんな / OP のみ / 使用不可」を選べるようになりました。`/whm pack` と `/whm reload` は常に OP のみです。`/whm rename`、`/whm sethint`、`/whm ignore`、`/whm dump` はなくなりました（自分の名前・ヒント・非表示は個人モードで編集）。シングルプレイでは `/whm server` を表示しません。
 
 ### 新機能
 

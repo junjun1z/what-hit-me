@@ -29,18 +29,16 @@ op = permission level 2 (`PlayerHandle.isAdmin()`), or single player with cheats
 | `/whm effects` | Active effects with mod, level, time left, `[Milk ✔]`/`[Milk ✖]`. | everyone |
 | `/whm togglechat` | Respawn chat summary on/off. | everyone |
 | `/whm search <query>` | Damage types, mobs, effects; `#tags`, `@modid`, text. | everyone |
-| `/whm ignore <key>` | Personal hide / show (client: client cfg; server command: the player's list on the server). | everyone |
-| `/whm rename <key> <name...>` / `/whm sethint <key> <tip...>` | Personal name / tip in whathitme-client.cfg (client command only). | everyone |
 | `/whm template` / `preview <output>` / `reset [output]` | Template editor / render / delete personal templates. | everyone |
 | `/whm config` / `<key>` / `<key> <value>` | Settings screen / show / change; locked keys and keys decided by progress are refused. | client keys: everyone; common keys: viewing everyone, changing op |
-| `/whm pack` / `/whm pack personal` | Pack editor (op, server with the mod 2.x) / personal mode. | op / everyone |
+| `/whm pack` | Pack editor (op, server with the mod 2.x). Personal mode: the settings screen's Pack editor button. | op |
 | `/whm inspect <player>` | Last death + history of an online player (that player's progress for rules). | op |
 | `/whm test <damage_id> [entity] [item] [dim] [--as <player>] [--assume <cond>]...` | Field -> rule lines, hidden, enforced, ignored, name, tip, triggers (not run), death message, chat preview. | op |
 | `/whm reload` | Reload cfg files, pack folder, scripts; rescan; report files, warnings, 1.3 files, script registrations. | op |
 | `/whm server <subcommand>` | Run the server command from a modded client. | needs the mod on the server |
 | `/whm copy`, `/whm copyrecap`, `/whm help` | Buttons / command list. | client / everyone |
 
-Lockable player commands (`PackSettings.COMMANDS`): history, last, snapshot, effects, stats, search, togglechat, ignore, rename, sethint, template. Locked = refused for everyone incl. ops.
+Command access (`PackSettings.COMMANDS`, `"command.<name>"`): all / op / none. history, last, snapshot, effects, stats, search, togglechat, template, config (default all); inspect, test (op or none, default op); pack, reload always op (`FIXED_OP`). Internal button commands: copy, copyrecap, mute. `/whm server` hidden and refused in single player.
 
 ## Damage ids
 

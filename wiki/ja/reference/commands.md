@@ -4,7 +4,7 @@
 
 **OP** はサーバーでの権限レベル 2、またはチート有効のシングルプレイのことです。チートなしのシングルプレイは OP では**ありません**。
 
-`/whm help` とタブ補完は、使えるコマンドだけを表示します。OP 用のコマンドはほかのプレイヤーには表示されず、Modpack が[ロック](/ja/modpack/settings#commands)したコマンドは誰にも表示されません。
+`/whm help` とタブ補完は、使えるコマンドだけを表示します。OP 用のコマンドはほかのプレイヤーには表示されず、Modpack が[使用不可](/ja/modpack/settings#commands)にしたコマンドは誰にも表示されません。シングルプレイでは `/whm server` も表示されません。
 
 ## 一覧 {#overview}
 
@@ -17,55 +17,35 @@
 | `/whm stats` | 原因ごとの死亡回数、合計死亡回数、受けたダメージ | 全員 |
 | `/whm search <文字列\|#タグ\|@modid>` | ダメージの種類・mob・効果を検索 | 全員 |
 | `/whm togglechat` | リスポーン時のチャット要約を ON / OFF | 全員 |
-| `/whm ignore <key>` | 自分だけダメージを非表示 / 再表示 | 全員（個人） |
-| `/whm rename <key> <名前...>` | ダメージの自分用の名前（空欄で削除） | 全員（mod 入りのクライアント、個人） |
-| `/whm sethint <key> <ヒント...>` | 自分用のヒント（空欄で削除） | 全員（mod 入りのクライアント、個人） |
 | `/whm template` | テンプレートエディターを開く | 全員（mod 入りのクライアント） |
 | `/whm template preview <出力>` | 最新の死亡でテンプレートを表示 | 全員 |
 | `/whm template reset [出力]` | 個人用テンプレートを削除 | 全員（mod 入りのクライアント） |
 | `/whm config` | 設定画面を開く（mod なしのプレイヤーには一覧） | 全員 |
 | `/whm config <key> [value]` | 設定の表示・変更 | 個人のキー：全員。ワールド / サーバーのキー：表示は全員、変更は OP |
 | `/whm pack` | [パックエディター](/ja/modpack/pack-editor)を開く | OP（mod 入りのクライアント、mod の入ったサーバー） |
-| `/whm pack personal` | 個人モードのパックエディター（自分の名前・ヒント・非表示） | 全員（mod 入りのクライアント） |
 | `/whm inspect <player>` | オンラインのプレイヤーの直前の死亡と履歴 | OP |
 | `/whm test <damage_id> [entity] [item] [dim] [--as <player>] [--assume <condition>]...` | 名前・ヒント・死亡メッセージ・トリガーを決めるルール、チャットのプレビュー | OP |
 | `/whm reload` | 設定ファイルと pack フォルダーの再読み込み、カタログの再スキャン | OP |
-| `/whm server <サブコマンド>` | mod 入りのクライアントから、サーバー側で実行 | サーバーに mod が必要 |
+| `/whm server <サブコマンド>` | mod 入りのクライアントから、サーバー側で実行 | サーバーに mod が必要。シングルプレイでは使えない |
 | `/whm help` | コマンド一覧 | 全員 |
 
-`/whm copy <text>` と `/whm copyrecap` は mod 入りのクライアントにあり、`[Copy ID]` と `[Copy Recap]` ボタンが使います。
+`/whm copy <text>`、`/whm copyrecap`、`/whm mute <id>` は `[Copy ID]`、`[Copy Recap]`、`[Mute]` ボタンが使うコマンドで、help には出ません。
 
-### Modpack がロックできるコマンド {#lockable}
+自分用の名前・ヒント・非表示は、コマンドではなく[個人モード](/ja/player/settings#your-own-names-tips-and-hidden-damage)（`/whm config` の **パックエディター...**）で編集します。
 
-`history`、`last`、`snapshot`、`effects`、`stats`、`search`、`togglechat`、`ignore`、`rename`、`sethint`、`template`。ロックしたコマンドは OP も含めて全員断られ（「/whm stats はModパックによって無効にされています。」）、help と補完にも出ません。プレイヤーの進行度でロックを変えることもできます（[解除条件](/ja/modpack/settings#unlock-conditions)）。`/whm pack`、`/whm config`、`/whm reload`、`/whm test`、`/whm inspect`、`/whm help` はロックできません。
+### コマンドを使える人 {#who-may-use-a-command}
+
+コマンドごとに、Modpack が **みんな**、**OP のみ**、**使用不可**（OP も使えない）を決めます。[設定とロック](/ja/modpack/settings#commands)を参照してください。
+
+| コマンド | 初期値 | 選べるもの |
+|---|---|---|
+| `history`、`last`、`snapshot`、`effects`、`stats`、`search`、`togglechat`、`template`、`config` | みんな | みんな / OP のみ / 使用不可 |
+| `inspect`、`test` | OP のみ | OP のみ / 使用不可 |
+| `pack`、`reload` | OP のみ | 常に OP のみ |
+
+使用不可のコマンドは「/whm stats はModパックによって無効にされています。」、OP のみのコマンドは「OP権限 (レベル2) が必要です。」と答えます。どちらも、使えない人の help と補完には出ません。プレイヤーの進行度で変えることもできます（[解除条件](/ja/modpack/settings#unlock-conditions)）。
 
 ## 詳細と例 {#details-and-examples}
-
-### `/whm ignore <key>` {#whm-ignore-id}
-
-ダメージを自分用に切り替えます。もう一度実行すると再表示します。
-
-```
-/whm ignore minecraft:cactus
-/whm ignore mob:minecraft:*
-```
-
-- mod 入りのクライアント：`whathitme-client.cfg` の自分の `ignoredDamageIds`。
-- サーバー（mod なしのプレイヤー）：サーバーに保存される自分のリスト。コンソールにはリストがありません。
-- `[Mute]` ボタンも同じです。
-- Modpack が個人の非表示リストをロックしていると断られます。
-
-**全員**に対して隠すには、`"ignore": true` の[ルール](/ja/modpack/rules)を使います。
-
-### `/whm rename` と `/whm sethint` {#whm-rename-and-whm-sethint}
-
-```
-/whm rename minecraft:outOfWorld &5奈落
-/whm sethint mob:minecraft:creeper クリーパーは爆発の前にシューッと鳴る。走って逃げよう！
-/whm rename minecraft:outOfWorld
-```
-
-最後の行（文字なし）はエントリを削除します。キーは[マッチキー](/ja/modpack/match-keys)で、`&` のカラーコードと `lang:<翻訳キー>` が使えます。これらは**自分の** `whathitme-client.cfg` を編集し（OP 不要）、Modpack が個人の名前 / ヒントをロックしていると断られます。サーバーのコマンドには rename / sethint はありません。全員向けの名前とヒントは[ルール](/ja/modpack/rules)です。
 
 ### `/whm config <key> [value]` {#whm-config-key-value}
 
@@ -130,7 +110,7 @@ mod 入りのクライアントではクライアントのファイルも読み�
 
 ### `/whm server <サブコマンド>` {#whm-server-subcommand}
 
-mod 入りのクライアントから、コマンドのサーバー版（`history`、`last`、`stats`、`ignore`、`config`、`search`、`inspect`、`test`、`reload`、`help`）を実行します：
+サーバーに入っている mod 入りのクライアントから、コマンドのサーバー版（`history`、`last`、`stats`、`config`、`search`、`inspect`、`test`、`reload`、`help`）を実行します。シングルプレイでは使えません：
 
 ```
 /whm server config requireClientMod true

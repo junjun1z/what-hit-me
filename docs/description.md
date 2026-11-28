@@ -10,7 +10,7 @@ What Hit Me? records the damage a player takes and explains a death in plain wor
 
 - **One kind of entry: rules.** A match key (damage, attacker, weapon, dimension), optional conditions, and what to do when they are met or not met: name, tip, death message, commands, ignore, hide. The first rule from the top wins for each field.
 - **Secrets until players get there:** a boss shows as `???` with no tip until its quest is done (FTB Quests, Better Questing incl. GTNH, Heracles, Game Stages, advancements, scoreboard, scripts).
-- **Settings and locks in one screen:** every setting with its pack value and a lock on the same row; lock player commands and personal features; switch template variables off.
+- **Settings and locks in one screen:** every setting with its pack value and a lock on the same row; choose who may use each command (everyone, operators, nobody); lock personal features; switch template variables off.
 - **Unlock with progress:** armor details, chat buttons or `/whm stats` can unlock when a quest is done, with a chat message.
 - **In-game pack editor** `/whm pack`: rules in one or two columns with a live preview, pickers for every damage id, mob, item and dimension with filters, Templates and Settings tabs. No JSON needed, with backups and undo.
 - **Scripts:** KubeJS, CraftTweaker and MineTweaker add rules, settings, conditions, variables and listeners.
@@ -74,16 +74,16 @@ Everything lives in `config/whathitme/pack/` (any `.json` file, any subfolder) o
       "message": "&aArmor details unlocked"
     }
   },
-  "locks": { "commands": ["snapshot"], "personal": ["renames"], "templates": ["copy"] },
+  "locks": { "personal": ["renames"], "templates": ["copy"] },
   "disabledVariables": ["attacker_distance"]
 }
 ```
 
 - Every setting gets a **pack value** (the default for players) and a **lock** (forced; players cannot change it). In game: the Settings tab of `/whm pack`, one row per setting, grouped into Display, Tracking, Layout, Templates, Commands and Personal, with a lock-all toggle per group.
-- **Command locks** (`history`, `last`, `snapshot`, `effects`, `stats`, `search`, `togglechat`, `ignore`, `rename`, `sethint`, `template`): nobody can use them, operators neither; they disappear from `/whm help` and Tab completion.
+- **Who may use each command:** everyone, operators only, or nobody (operators neither), e.g. `"command.search": "op"`. Commands a player cannot use disappear from their `/whm help` and Tab completion. `/whm pack` and `/whm reload` always stay with operators, so the pack can always be fixed in game.
 - **Personal locks:** players' own names, tips, hidden damage or templates.
 - **Template variables** can be switched off: they render empty everywhere, also in rules.
-- **Unlock conditions** for display switches and command locks: each player gets the "met" or "not met" value, decided by the server and checked again every few seconds, with an optional chat message. Players see "unlocks with progress" in their settings screen.
+- **Unlock conditions** for display switches and commands: each player gets the "met" or "not met" value, decided by the server and checked again every few seconds, with an optional chat message. Players see "unlocks with progress" in their settings screen.
 
 ![The Settings tab: values, unlock conditions and locks](https://raw.githubusercontent.com/junjun1z/what-hit-me/main/wiki/public/images/pack-editor-settings.webp)
 
@@ -120,7 +120,7 @@ WhatHitMeEvents.register(event => {
   event.condition('veteran', 'Has killed the Wither', player => player.stages.has('wither_down'))
   event.addRule({ match: '*@minecraft:wither', if: ['script:veteran'],
     then: { name: '&5The Withered King' }, 'else': { name: '???', hide: ['attacker', 'mod'] } })
-  event.setSettingRule('command.stats', '{"if": ["script:veteran"], "else": {"locked": true}}')
+  event.setSettingRule('command.stats', '{"if": ["script:veteran"], "value": "all", "else": {"value": "none"}}')
 })
 ```
 
@@ -148,7 +148,7 @@ Yes. It is MIT licensed. No need to ask.
 - **Copy for a bug report.** `[Copy Recap]` copies the recap as Markdown with dimension, max health, armor and effects.
 - **Your death statistics** (`/whm stats`), **effects with milk curability** (`/whm effects`) and **search** for damage types, mobs and effects (`/whm search #fire`, `@modid`).
 - **Settings screen on every version.** `/whm config`, the mods list on Forge and NeoForge, or Mod Menu on Fabric: groups, search, values saved at once, rows the modpack locked shown greyed out.
-- **Your own names, tips and hidden damage** (`/whm pack personal`, `/whm rename`, `/whm sethint`, `/whm ignore`) and your own templates with a live preview (`/whm template`), unless the modpack locks them.
+- **Your own names, tips and hidden damage** (personal mode from the settings screen, the `[Mute]` button) and your own templates with a live preview (`/whm template`), unless the modpack locks them.
 
 ![The settings screen](https://raw.githubusercontent.com/junjun1z/what-hit-me/main/wiki/public/images/config.webp)
 
@@ -191,17 +191,14 @@ All commands are `/whm` (alias `/whathitme`) and Tab-complete. "Op" means permis
 | `/whm stats` | Your deaths per cause, total deaths and damage taken | Everyone |
 | `/whm search <text\|#tag\|@modid>` | Search damage types, mobs and effects | Everyone |
 | `/whm togglechat` | Respawn chat summary on / off | Everyone |
-| `/whm ignore <key>` | Hide / show a damage for you | Everyone |
-| `/whm rename <key> <name...>` / `sethint <key> <tip...>` | Your own name / tip | Everyone (mod on the client) |
 | `/whm template` | Template editor | Everyone (mod on the client) |
 | `/whm config [key] [value]` | Settings screen, or show / change a setting | Everyone; world settings: op |
 | `/whm pack` | Pack editor | Op (mod on the server) |
-| `/whm pack personal` | Your own names, tips and hidden damage | Everyone (mod on the client) |
 | `/whm inspect <player>` | Last death and history of an online player | Op |
 | `/whm test <damage_id> [entity] [item] [dim] [--as <player>] [--assume <cond>]` | Which rules decide name, tip, death message and triggers | Op |
 | `/whm reload` | Reload the config files and the pack folder | Op |
 
-The modpack can lock the player commands; a locked command is refused for everyone.
+The modpack chooses who may use each command (everyone, operators, nobody); a player only sees the commands they can use. Your own names, tips and hidden damage are edited in personal mode (`/whm config`, **Pack editor...**).
 
 ## Supported versions
 

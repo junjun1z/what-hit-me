@@ -9,29 +9,37 @@ import io.github.junjun1z.whathitme.core.text.Txt;
 public final class CommandText {
 
     /** Subcommands of the server command (players without the mod, console) */
-    public static final String[] SERVER_SUBS = {"history", "last", "effects", "stats", "togglechat", "ignore", "config", "search", "inspect", "test",
-        "reload", "snapshot", "template", "help"};
+    public static final String[] SERVER_SUBS = {"history", "last", "effects", "stats", "togglechat", "config", "search", "inspect", "test",
+        "reload", "snapshot", "template", "mute", "help"};
     /** Subcommands of the client command */
-    public static final String[] CLIENT_SUBS = {"history", "last", "effects", "stats", "togglechat", "ignore", "rename", "sethint", "config", "search",
-        "inspect", "test", "reload", "snapshot", "template", "pack", "copy", "copyrecap", "server", "help"};
+    public static final String[] CLIENT_SUBS = {"history", "last", "effects", "stats", "togglechat", "config", "search",
+        "inspect", "test", "reload", "snapshot", "template", "pack", "copy", "copyrecap", "mute", "server", "help"};
     /** Server subcommands offered after "/whm server " */
-    public static final String[] SERVER_FORWARD = {"history", "last", "stats", "ignore", "config", "search", "inspect", "test", "reload", "help"};
-    /** Subcommands only operators may use (hidden from others in help and completion) */
-    public static final java.util.List<String> OP_ONLY = java.util.Arrays.asList("inspect", "test", "reload");
-    /** Internal subcommands (buttons), never listed in help */
-    private static final java.util.List<String> HIDDEN = java.util.Arrays.asList("copy", "copyrecap", "help");
+    public static final String[] SERVER_FORWARD = {"history", "last", "stats", "config", "search", "inspect", "test", "reload", "help"};
+    /** Internal subcommands (chat buttons), never listed in help or completion */
+    public static final java.util.List<String> INTERNAL = java.util.Arrays.asList("copy", "copyrecap", "mute");
 
     private CommandText() {}
 
-    /** The subcommands this sender may see: op-only ones only for operators, commands the pack locked for nobody */
-    public static java.util.List<String> visible(String[] subs, boolean op, io.github.junjun1z.whathitme.core.config.PackSettings settings) {
+    /**
+     * The subcommands this sender may use (pack access: everyone / operators / nobody); "server" only on a server, internal
+     * button commands left out
+     */
+    public static java.util.List<String> visible(String[] subs, boolean op, io.github.junjun1z.whathitme.core.config.PackSettings settings, boolean singleplayer) {
+        io.github.junjun1z.whathitme.core.config.PackSettings ps = settings != null ? settings : io.github.junjun1z.whathitme.core.config.PackSettings.EMPTY;
         java.util.List<String> out = new java.util.ArrayList<>();
         for (String s : subs) {
-            if (!op && OP_ONLY.contains(s)) continue;
-            if (settings != null && settings.commandLocked(s)) continue;
+            if (INTERNAL.contains(s) || !ps.canUse(s, op)) continue;
+            if (s.equals("server") && singleplayer) continue;
             out.add(s);
         }
         return out;
+    }
+
+    /** The error for a subcommand this sender may not use: nobody ("locked") or operators only */
+    public static Failure denied(Msg m, String sub, io.github.junjun1z.whathitme.core.config.PackSettings settings) {
+        io.github.junjun1z.whathitme.core.config.PackSettings ps = settings != null ? settings : io.github.junjun1z.whathitme.core.config.PackSettings.EMPTY;
+        return ps.commandLocked(sub) ? err(m, "whathitme.command.locked", sub) : err(m, "whathitme.error.noperm");
     }
 
     /** Thrown to end a command with a red error line */
@@ -54,10 +62,10 @@ public final class CommandText {
     }
 
     /** /whm help: only the commands this sender may use */
-    public static void help(Sink out, Msg m, boolean client, boolean op, io.github.junjun1z.whathitme.core.config.PackSettings settings) {
+    public static void help(Sink out, Msg m, boolean client, boolean op, io.github.junjun1z.whathitme.core.config.PackSettings settings, boolean singleplayer) {
         out.send(m.tr(Fmt.GOLD, "whathitme.help.header"));
-        for (String s : visible(client ? CLIENT_SUBS : SERVER_SUBS, op, settings)) {
-            if (HIDDEN.contains(s)) continue;
+        for (String s : visible(client ? CLIENT_SUBS : SERVER_SUBS, op, settings, singleplayer)) {
+            if (s.equals("help")) continue;
             Txt line = Msg.str(Fmt.YELLOW, "/whm " + s + " ").append(m.tr(Fmt.GRAY, "whathitme.help." + s));
             line.click(Txt.Click.SUGGEST_COMMAND, "/whm " + s + " ");
             out.send(line);

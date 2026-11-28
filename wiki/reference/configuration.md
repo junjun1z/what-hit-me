@@ -66,9 +66,9 @@ Category `filters`, in **both** files.
 |---|---|---|
 | `minDamageThreshold` | `0.05` | Damage (health + absorption) below this is not recorded. Range 0 - 1000. |
 | `heavyHitThreshold` | `0.8` | One hit taking at least this part of max health is a heavy hit (0.8 = 80 %). Range 0.05 - 100. |
-| `ignoredDamageIds` | empty | Client file: your hidden damage, [match keys](/modpack/match-keys) (`*` wildcard, composite keys); `/whm ignore` |
-| `renameMap` | empty | Client file: your own names, `key = Name` or `key = lang:translation.key`; `/whm rename` |
-| `hintMap` | empty | Client file: your own tips, `key = Tip`; `/whm sethint` |
+| `ignoredDamageIds` | empty | Client file: your hidden damage, [match keys](/modpack/match-keys) (`*` wildcard, composite keys); personal mode, `[Mute]` |
+| `renameMap` | empty | Client file: your own names, `key = Name` or `key = lang:translation.key`; personal mode |
+| `hintMap` | empty | Client file: your own tips, `key = Tip`; personal mode |
 
 The three lists exist only in `whathitme-client.cfg` (names, tips and hidden damage for everyone are [rules](/modpack/rules)). The thresholds in `whathitme-client.cfg` only matter in client-only mode; otherwise the server records the damage.
 

@@ -63,22 +63,15 @@ Outside a world (mods list at the main menu) both open inside the settings scree
 
 ## Your own names, tips and hidden damage
 
-Personal mode of the pack editor (`/whm pack personal`, or **Pack editor...** without operator permission) lists your own entries, one per [match key](/modpack/match-keys):
+Personal mode of the pack editor (**Pack editor...** in `/whm config` without operator permission) lists your own entries, one per [match key](/modpack/match-keys):
 
 - **Name** - shown instead of the damage name,
 - **Tip** - shown instead of the tip,
-- **Ignore** - the damage is hidden for you (like `/whm ignore` or the `[Mute]` button).
+- **Ignore** - the damage is hidden for you (like the `[Mute]` button).
 
 ![Personal mode: own names, tips and hidden damage with the preview](/images/pack-editor-personal.webp)
 
-The entries apply only to you and are saved in `whathitme-client.cfg`. They win over the modpack's rules, except when the modpack locks that kind of entry (the field is greyed out with "(locked by the modpack)") or when a rule hides fields of that hit. The same can be done with commands:
-
-```
-/whm rename mob:minecraft:creeper &aCreeper (run!)
-/whm sethint minecraft:fall Look down before you jump.
-/whm ignore minecraft:sweet_berry_bush
-/whm rename mob:minecraft:creeper          (no text: removes the entry)
-```
+The entries apply only to you and are saved in `whathitme-client.cfg`. They win over the modpack's rules, except when the modpack locks that kind of entry (the field is greyed out with "(locked by the modpack)") or when a rule hides fields of that hit.
 
 ## Changing settings with commands
 

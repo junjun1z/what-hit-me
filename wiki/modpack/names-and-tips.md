@@ -84,7 +84,7 @@ The server cannot read your resource pack, so players without the mod (English c
 ```
 
 - `"ignore": false` is an explicit "not ignored": it stops later rules (for example a general `"*"` rule) from ignoring this damage.
-- Players can hide more for themselves with `/whm ignore <key>`, the `[Mute]` button or [personal mode](/player/settings#your-own-names-tips-and-hidden-damage).
+- Players can hide more for themselves with the `[Mute]` button or [personal mode](/player/settings#your-own-names-tips-and-hidden-damage).
 - `minDamageThreshold` (default 0.05) drops tiny hits from being recorded at all.
 
 ## Hide {#hide}
@@ -109,7 +109,7 @@ While a branch that hides something applies, the record is **enforced**: players
 
 ## Personal entries
 
-Players can add their own names, tips and hidden damage on top of the pack's (personal mode of the pack editor, `/whm rename`, `/whm sethint`, `/whm ignore`). They are saved in the player's `whathitme-client.cfg` and win over rule names and tips, except for enforced records. Lock them in [Settings & locks](/modpack/settings#personal) if your pack should look the same for everyone.
+Players can add their own names, tips and hidden damage on top of the pack's (personal mode of the pack editor, `[Mute]`). They are saved in the player's `whathitme-client.cfg` and win over rule names and tips, except for enforced records. Lock them in [Settings & locks](/modpack/settings#personal) if your pack should look the same for everyone.
 
 ## Large packs
 

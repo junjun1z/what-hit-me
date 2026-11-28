@@ -84,7 +84,7 @@
 ```
 
 - `"ignore": false` は明示的な「非表示にしない」です。後のルール（たとえば一般的な `"*"` のルール）がそのダメージを非表示にするのを止めます。
-- プレイヤーは `/whm ignore <key>`、`[Mute]` ボタン、[個人モード](/ja/player/settings#your-own-names-tips-and-hidden-damage)で自分用にさらに隠せます。
+- プレイヤーは `[Mute]` ボタンや[個人モード](/ja/player/settings#your-own-names-tips-and-hidden-damage)で自分用にさらに隠せます。
 - `minDamageThreshold`（既定 0.05）より小さいダメージは、そもそも記録されません。
 
 ## 隠す {#hide}
@@ -109,7 +109,7 @@
 
 ## 個人設定 {#personal-entries}
 
-プレイヤーはパックの上に自分の名前・ヒント・非表示を追加できます（パックエディターの個人モード、`/whm rename`、`/whm sethint`、`/whm ignore`）。プレイヤーの `whathitme-client.cfg` に保存され、強制された記録以外ではルールの名前やヒントより優先されます。全員に同じ見た目にしたいなら[設定とロック](/ja/modpack/settings#personal)でロックしてください。
+プレイヤーはパックの上に自分の名前・ヒント・非表示を追加できます（パックエディターの個人モード、`[Mute]`）。プレイヤーの `whathitme-client.cfg` に保存され、強制された記録以外ではルールの名前やヒントより優先されます。全員に同じ見た目にしたいなら[設定とロック](/ja/modpack/settings#personal)でロックしてください。
 
 ## 大きなパック {#large-packs}
 

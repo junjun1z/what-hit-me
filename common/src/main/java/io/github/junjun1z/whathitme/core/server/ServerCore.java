@@ -812,18 +812,14 @@ public final class ServerCore {
         return out;
     }
 
-    /** A player command the pack locked: nobody may use it (operators too) */
-    public static boolean commandLocked(String sub) {
-        return WhmConfig.pack.settings.commandLocked(sub);
+    /** May this player use the subcommand (pack access, conditional rows follow the player's progress)? */
+    public static boolean canUse(String sub, PlayerHandle p, boolean admin) {
+        return settingsFor(p).canUse(sub, admin);
     }
 
-    /** A command locked for this player (conditional locks follow the player's progress) */
-    public static boolean commandLocked(String sub, PlayerHandle p) {
-        return settingsFor(p).commandLocked(sub);
-    }
-
-    private static void requireUnlocked(String sub, Msg m, PlayerHandle p) {
-        if (commandLocked(sub, p)) throw CommandText.err(m, "whathitme.command.locked", sub);
+    private static void requireAccess(String sub, Msg m, CommandSource sender) {
+        io.github.junjun1z.whathitme.core.config.PackSettings ps = settingsFor(sender.player());
+        if (!ps.canUse(sub, sender.isAdmin())) throw CommandText.denied(m, sub, ps);
     }
 
     // ------------------------------------------------------------ 2.0: settings with unlock conditions (spec 8)
@@ -1014,8 +1010,9 @@ public final class ServerCore {
         long now = System.currentTimeMillis();
         String cmd = r.kind == Packets.Request.HISTORY ? "history" : r.kind == Packets.Request.LAST ? "last" : r.kind == Packets.Request.SNAPSHOT ? "snapshot"
             : r.kind == Packets.Request.EFFECTS ? "effects" : r.kind == Packets.Request.SEARCH ? "search" : null;
-        if (cmd != null && commandLocked(cmd, p)) {
-            p.send(new Packets.Message(true, "whathitme.command.locked", cmd));
+        if (cmd != null && !canUse(cmd, p, Safe.get("admin", p::isAdmin, false))) {
+            boolean none = settingsFor(p).commandLocked(cmd);
+            p.send(new Packets.Message(true, none ? "whathitme.command.locked" : "whathitme.error.noperm", cmd));
             return;
         }
         switch (r.kind) {
@@ -1175,7 +1172,7 @@ public final class ServerCore {
         String sub = args.length == 0 ? "history" : args[0].toLowerCase(Locale.ROOT);
         long now = System.currentTimeMillis();
         WhmConfig.Common c = WhmConfig.common;
-        requireUnlocked(sub, m, sender.player());
+        requireAccess(sub, m, sender);
         switch (sub) {
             case "history": {
                 if (player == null) throw CommandText.err(m, "whathitme.error.player");
@@ -1217,11 +1214,11 @@ public final class ServerCore {
                 sender.send(m.tr(Fmt.YELLOW, on ? "whathitme.togglechat.on" : "whathitme.togglechat.off"));
                 break;
             }
-            case "ignore": {
-                // personal ignore list of a player without the mod (pack-wide ignores are rules)
+            case "mute": {
+                // [Mute] chat button of a player without the mod: personal ignore list (pack-wide ignores are rules)
                 if (player == null) throw CommandText.err(m, "whathitme.error.player");
                 if (WhmConfig.pack.settings.personalLocked("ignore")) throw CommandText.err(m, "whathitme.personal.locked");
-                if (args.length < 2) throw CommandText.usage(m, "/whm ignore <damage_id>");
+                if (args.length < 2) break;
                 boolean ign = player.togglePersonalIgnore(args[1]);
                 sender.send(m.tr(Fmt.YELLOW, ign ? "whathitme.ignore.added" : "whathitme.ignore.removed", args[1]));
                 break;
@@ -1295,11 +1292,11 @@ public final class ServerCore {
                 break;
             }
             case "help":
-                CommandText.help(sender, m, false, sender.isAdmin(), settingsFor(sender.player()));
+                CommandText.help(sender, m, false, sender.isAdmin(), settingsFor(sender.player()), false);
                 break;
             default:
                 sender.send(m.tr(Fmt.RED, "whathitme.error.unknown", sub));
-                CommandText.help(sender, m, false, sender.isAdmin(), settingsFor(sender.player()));
+                CommandText.help(sender, m, false, sender.isAdmin(), settingsFor(sender.player()), false);
         }
     }
 
@@ -1315,19 +1312,16 @@ public final class ServerCore {
 
     private static List<String> completeImpl(CommandSource sender, String[] args) {
         if (modded(sender)) return Collections.emptyList(); // the client command completes itself
-        List<String> subs = CommandText.visible(CommandText.SERVER_SUBS, sender.isAdmin(), settingsFor(sender.player()));
+        List<String> subs = CommandText.visible(CommandText.SERVER_SUBS, sender.isAdmin(), settingsFor(sender.player()), false);
         if (args.length <= 1) return Completion.matching(args, subs);
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (!subs.contains(sub)) return Collections.emptyList();
         ServerPort srv = port;
         if (args.length == 2) {
             switch (sub) {
-                case "ignore":
                 case "test": {
                     List<String> ids = new ArrayList<>(tracker().catalog.ids());
-                    if (sub.equals("test") && srv != null) for (Entry e : CatalogCache.view(srv.registries()).damageTypeEntries()) ids.add(e.id);
-                    PlayerHandle pl = sender.player();
-                    if (pl != null && sub.equals("ignore")) ids.addAll(Safe.get("personal ignore", pl::personalIgnored, Collections.<String>emptyList()));
+                    if (srv != null) for (Entry e : CatalogCache.view(srv.registries()).damageTypeEntries()) ids.add(e.id);
                     return Completion.matching(args, ids);
                 }
                 case "config":

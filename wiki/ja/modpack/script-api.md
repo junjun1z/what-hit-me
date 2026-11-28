@@ -12,7 +12,7 @@
 | `addTemplate(output, lines)` | `hover`、`line`、`summary`、`alert`、`copy` の[テンプレート](/ja/modpack/templates) |
 | `setSetting(key, value, locked)` | 設定のパックの値とロック（[設定とロック](/ja/modpack/settings)）。値が空ならロックだけ |
 | `setSettingRule(key, json)` | [解除条件](/ja/modpack/settings#unlock-conditions)付きの設定：表示スイッチか `command.<名前>` と、そのオブジェクト |
-| `addLock(group, name)` | コマンド（`commands`）、個人機能（`personal`：`renames`、`hints`、`ignore`、`templates`）、テンプレート出力（`templates`）をロック |
+| `addLock(group, name)` | コマンドを全員使用不可にする（`commands`、`command.<名前>` の `none` と同じ。OP のみにするには `setSetting("command.<名前>", "op", false)`）、個人機能（`personal`：`renames`、`hints`、`ignore`、`templates`）、テンプレート出力（`templates`）をロック |
 | `disableVariable(name)` | テンプレート変数をオフにする（どこでも空になる） |
 
 名前に使えるのは英数字と `_` `.` `-` で、大文字と小文字は区別しません。同じ名前で登録し直すと置き換わります。実行時の設定はパックのファイルの後の追加の設定元です。そのルールはファイルのルールの後に来て、設定とテンプレートは同じキーのファイルの項目を置き換え、ロックとオフにした変数は足し合わされます。パックのファイル自体は変更されません。`/whm reload` とパックエディターでは `script:<mod>`（読み取り専用）として表示されます。

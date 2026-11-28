@@ -59,6 +59,12 @@ final class PackSettingsEdit {
             texts.put(path, JsonPatch.set(text(path), key, value));
         }
 
+        /** Does this file's object section have the key (case ignored)? */
+        boolean lastWithIn(String path, String section, String key) {
+            for (String k : Json.obj(root(path).get(section)).keySet()) if (k.equalsIgnoreCase(key)) return true;
+            return false;
+        }
+
         /** Last loaded file whose object section has this key (case ignored), null = none */
         String lastWith(String section, String key) {
             String found = null;
@@ -86,7 +92,7 @@ final class PackSettingsEdit {
         }
     }
 
-    /** {"changes": [{kind: setting|lock|variable, ...}]} */
+    /** {"changes": [{kind: setting|command|lock|variable|condition, ...}]} */
     static String apply(Map<String, Object> op, PackStore.Batch b) throws IOException {
         List<Object> changes = Json.list(op.get("changes"));
         if (changes.isEmpty() || changes.size() > 300) throw new PackStore.Fail("whathitme.pack.err.bad", "changes");
@@ -97,6 +103,9 @@ final class PackSettingsEdit {
             switch (kind) {
                 case "setting":
                     setting(w, c);
+                    break;
+                case "command":
+                    command(w, c);
                     break;
                 case "lock":
                     lock(w, c);
@@ -158,15 +167,67 @@ final class PackSettingsEdit {
         w.set(path, "settings", out.isEmpty() && !root.containsKey("settings") ? null : out);
     }
 
+    /** Who may use a command: {"name": ..., "value": "all" | "op" | "none" | null (the default)} */
+    private static void command(Work w, Map<String, Object> c) {
+        String name = Json.str(c.get("name"), "").trim().toLowerCase(Locale.ROOT);
+        if (!PackSettings.COMMANDS.contains(name)) throw new PackStore.Fail("whathitme.pack.err.bad", name);
+        Object v = c.get("value");
+        String level = v == null ? null : PackSettings.level(name, Json.str(v, ""));
+        if (v != null && level == null) throw new PackStore.Fail("whathitme.pack.err.bad", Json.str(v, ""));
+        if (level != null && level.equals(PackSettings.defaultAccess(name))) level = null;
+        String key = "command." + name;
+        String path = w.lastWith("settings", key);
+        if (path == null) path = SETTINGS_FILE;
+        putCommand(w, path, key, level);
+        // the same command in other files and in "locks": {"commands": [...]} would still apply
+        for (PackFiles.Cat cat : w.loaded) {
+            if (!cat.path.equals(path) && w.lastWithIn(cat.path, "settings", key)) putCommand(w, cat.path, key, null);
+        }
+        dropCommandLocks(w, name);
+    }
+
+    private static void putCommand(Work w, String path, String key, Object value) {
+        Map<String, Object> root = w.root(path);
+        Map<String, Object> settings = new LinkedHashMap<>(Json.obj(root.get("settings")));
+        String existing = null;
+        for (String k : settings.keySet()) if (k.equalsIgnoreCase(key)) existing = k;
+        if (existing == null && value == null) return;
+        Map<String, Object> out = new LinkedHashMap<>();
+        boolean placed = false;
+        for (Map.Entry<String, Object> e : settings.entrySet()) {
+            if (e.getKey().equals(existing)) {
+                if (value != null) out.put(key, value);
+                placed = true;
+            } else out.put(e.getKey(), e.getValue());
+        }
+        if (!placed && value != null) out.put(key, value);
+        w.set(path, "settings", out.isEmpty() ? null : out);
+    }
+
+    private static void dropCommandLocks(Work w, String name) {
+        for (PackFiles.Cat cat : w.loaded) {
+            Map<String, Object> locks = new LinkedHashMap<>(Json.obj(w.root(cat.path).get("locks")));
+            List<Object> l = locks.get("commands") instanceof String ? new ArrayList<Object>(java.util.Collections.singletonList(locks.get("commands")))
+                : new ArrayList<>(Json.list(locks.get("commands")));
+            if (l.removeIf(o -> Json.str(o, "").trim().equalsIgnoreCase(name))) {
+                if (l.isEmpty()) locks.remove("commands");
+                else locks.put("commands", l);
+                w.set(cat.path, "locks", locks.isEmpty() ? null : locks);
+            }
+        }
+    }
+
     /** Unlock conditions of a display switch or "command.&lt;name&gt;" (rule null = back to a plain value / lock) */
     private static void condition(Work w, Map<String, Object> c) {
         String raw = PackStore.text(c.get("key"), 100, false).trim();
         boolean command = raw.toLowerCase(Locale.ROOT).startsWith("command.");
         String key;
+        String cmd = null;
         if (command) {
             String name = raw.substring(8).trim().toLowerCase(Locale.ROOT);
             if (!PackSettings.COMMANDS.contains(name)) throw new PackStore.Fail("whathitme.pack.err.bad", raw);
             key = "command." + name;
+            cmd = name;
         } else {
             Setting s = WhmConfig.setting(raw);
             if (s == null || !PackSettings.conditional(s.key)) throw new PackStore.Fail("whathitme.pack.err.bad", raw);
@@ -187,15 +248,16 @@ final class PackSettingsEdit {
                         l.add(t);
                     }
                     if (!l.isEmpty()) rule.put(k, l);
-                } else if (k.equals("value") && !command) {
-                    rule.put(k, Json.bool(v, false));
+                } else if (k.equals("value")) {
+                    if (command) rule.put(k, commandLevel(cmd, v));
+                    else rule.put(k, Json.bool(v, false));
                 } else if (k.equals("locked")) {
-                    if (Json.bool(v, false)) rule.put(k, true);
+                    if (!command && Json.bool(v, false)) rule.put(k, true);
                 } else if (k.equals("else")) {
                     Map<String, Object> els = new LinkedHashMap<>();
                     Map<String, Object> in = Json.obj(v);
-                    if (in.containsKey("value") && !command) els.put("value", Json.bool(in.get("value"), false));
-                    if (Json.bool(in.get("locked"), false)) els.put("locked", true);
+                    if (in.containsKey("value")) els.put("value", command ? commandLevel(cmd, in.get("value")) : Json.bool(in.get("value"), false));
+                    if (!command && Json.bool(in.get("locked"), false)) els.put("locked", true);
                     if (!els.isEmpty()) rule.put("else", els);
                 } else if (k.equals("message")) {
                     String m = PackStore.text(v, 1000, true);
@@ -219,9 +281,14 @@ final class PackSettingsEdit {
             // without conditions: keep what applied when they were met as a plain value / lock
             Map<String, Object> old = existing == null ? new LinkedHashMap<String, Object>() : Json.obj(settings.get(existing));
             Map<String, Object> plain = new LinkedHashMap<>();
-            if (!command && old.containsKey("value")) plain.put("value", old.get("value"));
-            if (Json.bool(old.get("locked"), false)) plain.put("locked", true);
-            put = plain.isEmpty() ? null : command ? (Object) Boolean.TRUE : plain;
+            if (command) {
+                String lv = old.get("value") == null ? null : PackSettings.level(cmd, Json.str(old.get("value"), ""));
+                put = lv == null || lv.equals(PackSettings.defaultAccess(cmd)) ? null : lv;
+            } else {
+                if (old.containsKey("value")) plain.put("value", old.get("value"));
+                if (Json.bool(old.get("locked"), false)) plain.put("locked", true);
+                put = plain.isEmpty() ? null : plain;
+            }
         }
         Map<String, Object> out = new LinkedHashMap<>();
         boolean placed = false;
@@ -233,18 +300,14 @@ final class PackSettingsEdit {
         }
         if (!placed && put != null) out.put(key, put);
         w.set(path, "settings", out.isEmpty() ? null : out);
-        if (command && rule != null) {
-            // a plain lock of the same command would add up: it moves into the condition
-            String name = key.substring(8);
-            for (PackFiles.Cat cat : w.loaded) {
-                Map<String, Object> locks = new LinkedHashMap<>(Json.obj(w.root(cat.path).get("locks")));
-                List<Object> l = new ArrayList<>(Json.list(locks.get("commands")));
-                if (l.removeIf(o -> Json.str(o, "").trim().equalsIgnoreCase(name))) {
-                    locks.put("commands", l);
-                    w.set(cat.path, "locks", locks);
-                }
-            }
-        }
+        // "locks": {"commands": [...]} of the same command would still apply
+        if (command) dropCommandLocks(w, cmd);
+    }
+
+    private static String commandLevel(String cmd, Object v) {
+        String l = PackSettings.level(cmd, Json.str(v, ""));
+        if (l == null) throw new PackStore.Fail("whathitme.pack.err.bad", Json.str(v, ""));
+        return l;
     }
 
     private static List<String> allowed(String group) {

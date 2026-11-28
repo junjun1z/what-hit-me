@@ -32,7 +32,7 @@ Modpack がその設定を[ロック](/ja/modpack/settings)しているか、設
 `/whm togglechat`、または `enableRespawnChatSummary=false`。Modpack 制作者は[設定タブ](/ja/modpack/settings)で全員分の値を決めてロックできます。
 
 **あるダメージがまったく出てこない。**
-非表示になっているかもしれません（自分のリストは `/whm ignore <key>` で戻せます。`"ignore": true` のルールは全員に対して隠し、`/whm test` は「ルールにより非表示」と表示します）。または `minDamageThreshold`（初期値 0.05）未満のダメージでした。
+非表示になっているかもしれません（自分のリストは個人モードで消すか、`/whm` で `[Mute]` をもう一度押すと戻せます。`"ignore": true` のルールは全員に対して隠し、`/whm test` は「ルールにより非表示」と表示します）。または `minDamageThreshold`（初期値 0.05）未満のダメージでした。
 
 **「Unknown」や `unknown:` と出るダメージがある。**
 mod によっては、どの mod のものか追跡できない形でダメージを作ります。[ルール](/ja/modpack/names-and-tips)で名前を付けてください。
@@ -94,7 +94,7 @@ Forge / NeoForge では、mod **なし**のプレイヤーには常にバニラ�
 ## パックエディターとスクリプト
 
 **`/whm pack` で「Only operators ...」や「needs What Hit Me? on the server」と出る。**
-パックエディターはサーバーのファイルを編集するので、サーバーに mod があり、OP（またはチート有効のシングルプレイ）である必要があります。そうでなければ `/whm pack personal` で自分の名前・ヒント・非表示を編集できます。
+パックエディターはサーバーのファイルを編集するので、サーバーに mod があり、OP（またはチート有効のシングルプレイ）である必要があります。そうでなければ `/whm config` の **パックエディター...** で自分の名前・ヒント・非表示を編集できます。
 
 **pack ファイルのコメントが消えた。**
 [パックエディター](/ja/modpack/pack-editor)でルールを保存する（または 1.3 のファイルを変換する）とそのファイルを書き直すため、手書きのコメントは消えます。代わりにメモ欄を使ってください。変更前のファイルは `config/whathitme/.backup/` にあります。

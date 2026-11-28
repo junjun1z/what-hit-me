@@ -30,8 +30,8 @@ WhatHitMe.onRegister(function(api as Api) {
         return player.check("score:veteran>=1");
     });
     api.addRule('{"match": "minecraft:lava", "unless": ["script:veteran"], "then": {"hint": "Carry a water bucket."}}');
-    api.setSettingRule("command.stats", '{"if": ["script:veteran"], "else": {"locked": true}}');
-    api.addLock("commands", "snapshot");
+    api.setSettingRule("command.stats", '{"if": ["script:veteran"], "value": "all", "else": {"value": "none"}}');
+    api.setSetting("command.snapshot", "op", false);
 });
 
 WhatHitMe.onDeath(function(event as DeathEvent) {

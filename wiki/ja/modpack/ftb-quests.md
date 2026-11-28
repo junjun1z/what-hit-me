@@ -81,7 +81,7 @@
 ```json
 {
   "settings": {
-    "command.stats": { "if": ["ftbquests:1B6D0E42C9A7F830"], "else": { "locked": true }, "message": "&a/whm stats が使えるようになった" }
+    "command.stats": { "if": ["ftbquests:1B6D0E42C9A7F830"], "value": "all", "else": { "value": "none" }, "message": "&a/whm stats が使えるようになった" }
   }
 }
 ```

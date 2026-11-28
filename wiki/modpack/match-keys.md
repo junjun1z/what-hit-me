@@ -74,7 +74,7 @@ There is no "most specific key wins". [Rules](/modpack/rules#priority) are check
 | 2 | `@twilightforest:lich` | used for the Lich's other attacks |
 | 3 | `*` | used when nothing above sets a tip |
 
-Players' own entries (`/whm rename`, `/whm sethint`) pick the most specific of their own keys (more conditions, then fewer wildcards); `/whm ignore` hides a hit when **any** of the player's keys matches.
+Players' own entries (personal mode) pick the most specific of their own keys (more conditions, then fewer wildcards); their own ignore list hides a hit when **any** of the player's keys matches.
 
 ## Finding the right ids
 

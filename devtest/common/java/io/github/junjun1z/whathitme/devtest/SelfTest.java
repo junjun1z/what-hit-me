@@ -491,18 +491,19 @@ public final class SelfTest {
         check("search #fire finds " + id("inFire"), () -> chatHas(id("inFire")), (Supplier<?>) this::chatText);
         cmd("/whm search @minecraft zombie", "mob:minecraft:zombie", 60);
         cmd("/whm search poison", "minecraft:poison", 60);
-        cmd("/whm ignore minecraft:cactus", "Now hiding minecraft:cactus", 40);
-        check("ignore saved in client cfg", () -> WhmConfig.client.ignoredDamageIds.contains("minecraft:cactus"), null);
-        cmd("/whm ignore minecraft:cactus", "Showing minecraft:cactus again", 40);
-        cmd("/whm rename minecraft:fall &bGravity", "is now shown as", 40);
-        check("rename saved", () -> "&bGravity".equals(WhmConfig.client.renameMap.get("minecraft:fall")), null);
+        // 2.0.0: [Mute] button command; personal names / tips only in personal mode (no /whm ignore, rename, sethint)
+        cmd("/whm mute minecraft:cactus", "Now hiding minecraft:cactus", 40);
+        check("mute saved in client cfg", () -> WhmConfig.client.ignoredDamageIds.contains("minecraft:cactus"), null);
+        cmd("/whm mute minecraft:cactus", "Showing minecraft:cactus again", 40);
+        cmd("/whm rename minecraft:fall x", "Unknown subcommand", 40);
+        cmd("/whm sethint minecraft:fall x", "Unknown subcommand", 40);
+        cmd("/whm ignore minecraft:cactus", "Unknown subcommand", 40);
+        act(() -> WhmConfig.client.putMapEntry("renameMap", "minecraft:fall", "&bGravity"));
         cmd("/whm", "Gravity", 60);
-        cmd("/whm rename minecraft:fall", "Custom name of minecraft:fall removed", 40);
-        cmd("/whm sethint minecraft:fall Bring a water bucket", "Tip for minecraft:fall", 40);
-        cmd("/whm sethint minecraft:fall", "Custom tip of minecraft:fall removed", 40);
-        cmd("/whm rename " + id("magic") + " lang:whathitme.damage.indirectMagic", "is now shown as", 40);
+        act(() -> WhmConfig.client.putMapEntry("renameMap", "minecraft:fall", ""));
+        act(() -> WhmConfig.client.putMapEntry("renameMap", id("magic"), "lang:whathitme.damage.indirectMagic"));
         cmd("/whm", "Magic", 60);
-        cmd("/whm rename " + id("magic"), "removed", 40);
+        act(() -> WhmConfig.client.putMapEntry("renameMap", id("magic"), ""));
         cmd("/whm config showTimestamp false", "Saved: showTimestamp = false", 40);
         check("config flag off", () -> (WhmConfig.client.mask & WhmConfig.Flag.TIMESTAMP.bit()) == 0, null);
         cmd("/whm config showTimestamp true", "Saved: showTimestamp = true", 40);
@@ -520,18 +521,9 @@ public final class SelfTest {
         waitFor("/whm inspect <self> => Death Recap of", () -> chatHas("Death Recap of"), 60);
         sleep(5);
         check("inspect output has no [Copy ID] / [Mute]", () -> chatHas("Damage History of") && !chatHas("[Copy ID]") && !chatHas("[Mute]"), (Supplier<?>) this::chatText);
-        clearChat();
-        then(() -> {
-            port.command("/whm server inspect " + port.playerName());
-            return true;
-        });
-        waitFor("/whm server inspect <self>", () -> chatHas("Damage History of"), 60);
-        sleep(5);
-        check("server inspect output has no [Copy ID] / [Mute]", () -> !chatHas("[Copy ID]") && !chatHas("[Mute]"), (Supplier<?>) this::chatText);
+        // 2.0.0: no /whm server in single player
+        cmd("/whm server history", "on the server", 60);
         cmd("/whm config chatHistoryLines 3", "Saved: chatHistoryLines = 3", 40);
-        cmd("/whm server history", "Damage History", 60);
-        sleep(5);
-        check("server /whm history respects chatHistoryLines (single player)", () -> countLines("[Copy ID]") == 3, (Supplier<?>) () -> "lines=" + countLines("[Copy ID]"));
         cmd("/whm history", "Damage History", 60);
         sleep(5);
         check("client /whm history respects chatHistoryLines", () -> countLines("[Copy ID]") == 3, (Supplier<?>) () -> "lines=" + countLines("[Copy ID]"));
@@ -544,13 +536,15 @@ public final class SelfTest {
         cmd("/whm copyrecap", "Death recap copied", 40);
         waitFor("clipboard has the recap", () -> port.clipboard().contains("Killing Blow"), 40);
         cmd("/whm help", "What Hit Me? commands", 40);
-        cmd("/whm server history", "Damage History", 60);
+        check("help: no /whm server, rename, sethint, ignore, mute in single player", () -> !chatHas("/whm server") && !chatHas("/whm rename")
+            && !chatHas("/whm sethint") && !chatHas("/whm ignore") && !chatHas("/whm mute"), (Supplier<?>) this::chatText);
         cmd("/whm nonsense", "Unknown subcommand", 40);
-        check("tab completion: subcommands", () -> ClientCore.complete(new String[] {"s"}).containsAll(Arrays.asList("search", "sethint", "snapshot", "server")), null);
+        check("tab completion: subcommands", () -> ClientCore.complete(new String[] {"s"}).containsAll(Arrays.asList("search", "snapshot", "stats"))
+            && !ClientCore.complete(new String[] {"s"}).contains("server") && !ClientCore.complete(new String[] {"s"}).contains("sethint"), null);
         check("tab completion: #tags and ids", () -> {
             String voidId = id("outOfWorld");
             return ClientCore.complete(new String[] {"search", "#f"}).contains("#fire")
-                && ClientCore.complete(new String[] {"ignore", voidId.substring(0, 11)}).contains(voidId)
+                && ClientCore.complete(new String[] {"test", voidId.substring(0, 11)}).contains(voidId)
                 && ClientCore.complete(new String[] {"config", "showT"}).contains("showTimestamp");
         }, null);
         check("logout clears the buffer (no leak)", () -> ServerCore.tracker().peek(java.util.UUID.randomUUID()) == null, null);

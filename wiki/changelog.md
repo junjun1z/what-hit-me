@@ -10,7 +10,7 @@ The full changelog, also of older versions, is in [CHANGELOG.md on GitHub](https
 - Priority is the list order only: per field the first rule from the top wins ([priority](/modpack/rules#priority)).
 - Only the same major version of What Hit Me? plays together ([version rule](/guide/multiplayer#version-rule)); players without the mod can still join.
 - Script API 2: `addRule` with `then` / `else`, `setSetting`, `setSettingRule`, `addLock`, `disableVariable`; the map functions are gone ([scripts](/modpack/scripts)).
-- `/whm rename`, `/whm sethint`, `/whm ignore` are personal; `/whm dump` is removed.
+- Commands: the modpack sets each command to everyone, operators or nobody; `/whm pack` and `/whm reload` stay operator only. `/whm rename`, `/whm sethint`, `/whm ignore` and `/whm dump` are removed (own names, tips and hidden damage: personal mode); `/whm server` is hidden in single player.
 
 ### New
 
