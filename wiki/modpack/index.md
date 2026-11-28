@@ -61,11 +61,7 @@ Settings: locked pack value > the player's own value > pack value > built-in def
 
 ## Shipping it in a modpack
 
-- Ship your `config/whathitme/pack/` folder (rules, templates, settings). Ship `whathitme-common.cfg` only if you changed world settings there; pack settings are the better place.
-- Do **not** ship `whathitme-client.cfg` unless you want to force a panel layout; players change it.
-- You can ship `.cache/` or leave it out; it is rebuilt automatically. Do not ship `.backup/` (pack editor backups).
-- On a dedicated server, the server's files are what counts. The results are sent to every modded client.
-- Clients and server need the same major version of What Hit Me? (2.x). Players without the mod can still join.
+Ship your `config/whathitme/pack/` folder in the client export and the server pack. Do **not** ship the player files `whathitme-client.cfg` and `whathitme-client-templates.json`, or pack updates overwrite your players' own choices. The full list, the export steps and what locks do after release: [Shipping your pack](/modpack/shipping).
 
 ::: tip Translations
 Every rule name, tip, death message and template line can be a translation key: `lang:mypack.hint.lava`. Add the keys to a resource pack (or your pack's KubeJS / resource loader assets) and every player sees their language.
