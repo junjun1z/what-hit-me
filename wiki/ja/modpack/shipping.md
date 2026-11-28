@@ -12,7 +12,7 @@ config/whathitme/
   whathitme-common.cfg              場合による（下を参照）
   whathitme-client.cfg              同梱しない
   whathitme-client-templates.json   同梱しない
-  .cache/                           入れない（自動で作り直される）
+  .cache/                           同梱しない（あなたが変えた設定の記録）
   .backup/                          入れない（パックエディターのバックアップ）
 ```
 
@@ -22,7 +22,7 @@ config/whathitme/
 | `whathitme-common.cfg` | そこでワールドの設定を変えたときだけ | pack の設定（設定タブ）で同じことができ、ロックもできます。そちらがおすすめです |
 | `whathitme-client.cfg` | **しない** | プレイヤー自身のファイルです。表示スイッチ、パネルの配置、自分で付けた名前・ヒント・非表示（`/whm rename`、`/whm sethint`、`/whm ignore`）が入っています |
 | `whathitme-client-templates.json` | **しない** | プレイヤー自身のテンプレート |
-| `.cache/` | 不要 | カタログのキャッシュ。起動時に作り直されます |
+| `.cache/` | **しない** | カタログのキャッシュ（起動時に作り直されます）と、*あなたが* `/whm config` で変えた設定の一覧 `changed-settings.json` が入っています。同梱すると、その設定がプレイヤー自身の選択として扱われ、ロックなしの pack の初期値が効かなくなります |
 | `.backup/` | しない | 変換や削除の前にパックエディターが作るコピー |
 
 ルールが使うものも同梱してください。クエストのファイル（FTB Quests、Better Questing、Heracles）、Game Stages の設定、[スクリプト API](/ja/modpack/scripts)（`setSetting`、`addLock`、`script:` 条件など）を使う KubeJS / CraftTweaker のスクリプトです。
@@ -61,6 +61,6 @@ OP でも、ロックされたコマンドは使えず、`/whm config` でロッ
 
 - [ ] `/whm reload` でエラーも警告も出ない
 - [ ] `config/whathitme/pack/` がクライアント用の書き出しとサーバーパックに入っている
-- [ ] `whathitme-client.cfg`、`whathitme-client-templates.json`、`.backup/` が書き出しに**入っていない**
+- [ ] `whathitme-client.cfg`、`whathitme-client-templates.json`、`.cache/`、`.backup/` が書き出しに**入っていない**
 - [ ] ルールが使うクエストのファイルとスクリプトが入っている
 - [ ] 全プレイヤーとサーバーが What Hit Me? 2.x を使っている

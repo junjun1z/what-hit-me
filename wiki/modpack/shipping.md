@@ -12,7 +12,7 @@ config/whathitme/
   whathitme-common.cfg              optional (see below)
   whathitme-client.cfg              do NOT ship
   whathitme-client-templates.json   do NOT ship
-  .cache/                           leave out (rebuilt automatically)
+  .cache/                           do NOT ship (your own changed settings)
   .backup/                          leave out (pack editor backups)
 ```
 
@@ -22,7 +22,7 @@ config/whathitme/
 | `whathitme-common.cfg` | Only if you changed world settings there | Settings in the pack (Settings tab) do the same job and can be locked; prefer them |
 | `whathitme-client.cfg` | **No** | The player's own file: display switches, panel layout and their own names, tips and hidden damage (`/whm rename`, `/whm sethint`, `/whm ignore`) |
 | `whathitme-client-templates.json` | **No** | The player's own templates |
-| `.cache/` | No need | Catalog cache, rebuilt on start |
+| `.cache/` | **No** | Catalog cache (rebuilt on start) and `changed-settings.json`, the list of settings *you* changed in `/whm config`. Shipped, it would mark those settings as the player's own choice, and your unlocked pack defaults would not apply to them |
 | `.backup/` | No | Copies the pack editor makes before converting or deleting files |
 
 Also ship what your rules depend on: quest files (FTB Quests, Better Questing, Heracles), Game Stages setup, and the KubeJS / CraftTweaker scripts that use the [script API](/modpack/scripts) (`setSetting`, `addLock`, `script:` conditions...).
@@ -61,6 +61,6 @@ Even an operator cannot use a locked command or change a locked value in `/whm c
 
 - [ ] `/whm reload` shows no errors or warnings
 - [ ] `config/whathitme/pack/` is in the client export and the server pack
-- [ ] `whathitme-client.cfg`, `whathitme-client-templates.json`, `.backup/` are **not** in the export
+- [ ] `whathitme-client.cfg`, `whathitme-client-templates.json`, `.cache/`, `.backup/` are **not** in the export
 - [ ] Quest files and scripts your rules use are included
 - [ ] Every player and the server use What Hit Me? 2.x
