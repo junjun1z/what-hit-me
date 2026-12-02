@@ -67,7 +67,7 @@ public final class TemplateVars implements Template.Vars {
         this.f = f;
         this.m = f.m;
         this.r = r;
-        this.s = s;
+        this.s = f.shown(s); // ignored records count in no variable
         this.ref = ref;
         String p = f.o.player;
         if (p != null) player = p;

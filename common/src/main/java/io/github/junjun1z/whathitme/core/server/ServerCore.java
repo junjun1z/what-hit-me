@@ -209,7 +209,11 @@ public final class ServerCore {
         if (r == null) return; // a script cancelled the recording
         DamageRecord stored = h.add(r, mergeMs());
         tracker().catalog.register(r);
-        Stats.of(p.uuid()).addDamage(Math.min(taken, Math.max(0f, healthBefore) + absorbed)); // /kill deals Float.MAX_VALUE
+        final DamageRecord rec = r;
+        // ignored damage (pack rule, server-side personal list) stays out of the damage total of /whm stats
+        if (!Safe.get("ignore check", () -> options(p, false).ignored(rec), false)) {
+            Stats.of(p.uuid()).addDamage(Math.min(taken, Math.max(0f, healthBefore) + absorbed)); // /kill deals Float.MAX_VALUE
+        }
         boolean lethal = healthBefore - actual <= 0f;
         boolean heavy = max > 0 && taken >= c.heavyHitThreshold * max;
         if (lethal || heavy) pending(new Pending(p.uuid(), stored, lethal, heavy, p.totems()));
@@ -560,7 +564,11 @@ public final class ServerCore {
             send(p, p, Packets.Recap.ALERT, "", 1, h.snapshots().size(), s);
         } else {
             Flag f = kind == Snapshot.HEAVY ? Flag.HEAVY_HIT_SNAPSHOT : Flag.TOTEM_CHAT_ALERT;
-            if (commonOn(p, f)) p.chat(new RecapFormatter(Msg.ENGLISH, options(p, false)).alert(ruled(s, RuleEval.of(p), p.name()), 1));
+            if (commonOn(p, f)) {
+                RecapFormatter rf = new RecapFormatter(Msg.ENGLISH, options(p, false));
+                Snapshot rs = ruled(s, RuleEval.of(p), p.name());
+                if (!rf.alertHidden(rs)) p.chat(rf.alert(rs, 1));
+            }
         }
     }
 
@@ -1079,6 +1087,12 @@ public final class ServerCore {
             case Packets.Request.PACK:
                 io.github.junjun1z.whathitme.core.pack.PackStore.onRequest(p, r.arg);
                 break;
+            case Packets.Request.IGNORE: {
+                List<String> keys = new ArrayList<>();
+                for (String k : r.arg.split("\n")) if (!k.trim().isEmpty() && keys.size() < 500) keys.add(k.trim());
+                h.clientIgnore = java.util.Collections.unmodifiableList(keys);
+                break;
+            }
             case Packets.Request.RELOAD:
                 if (!p.isAdmin()) break; // the client already reloaded its own files
                 reload(srv);
@@ -1127,7 +1141,12 @@ public final class ServerCore {
         PackConfig pack = WhmConfig.pack;
         DisplayOptions o = new DisplayOptions(maskFor(p), clientActions, c.summarySeconds).rules(RuleEval.of(p)).templates(pack.templates).packTemplates(pack.templates);
         if (p != null) {
-            if (!pack.settings.personalLocked("ignore")) o.ignore(Safe.get("personal ignore", p::personalIgnored, Collections.<String>emptyList()));
+            if (!pack.settings.personalLocked("ignore")) {
+                o.ignore(Safe.get("personal ignore", p::personalIgnored, Collections.<String>emptyList()));
+                // the list a client with the mod sent (its [Mute] / personal mode entries)
+                PlayerHistory h = Safe.get("client ignore", () -> tracker().peek(p.uuid()), null);
+                if (h != null) o.ignore(h.clientIgnore);
+            }
             o.player(Safe.get("player name", p::name, ""));
         }
         return o;

@@ -78,9 +78,14 @@ public final class CommandText {
         java.util.List<Txt> out = new java.util.ArrayList<>();
         out.add(f.header(m.tr("whathitme.stats.header", who)));
         out.add(m.tr(Fmt.YELLOW, "whathitme.stats.total", st.deaths, f.heartsText((float) st.damageTaken)));
-        java.util.List<io.github.junjun1z.whathitme.core.data.Stats.Cause> top = st.top(5);
+        // causes the reader ignores are not listed
+        java.util.List<io.github.junjun1z.whathitme.core.data.Stats.Cause> top = new java.util.ArrayList<>();
+        for (io.github.junjun1z.whathitme.core.data.Stats.Cause c : st.top(io.github.junjun1z.whathitme.core.data.Stats.MAX_CAUSES)) {
+            if (top.size() < 5 && !f.o.ignored(c.id)) top.add(c);
+        }
         if (top.isEmpty()) {
-            out.add(m.tr(Fmt.GRAY, "whathitme.stats.none"));
+            // only ignored causes: no list, but not "no deaths" either
+            if (st.causes.isEmpty()) out.add(m.tr(Fmt.GRAY, "whathitme.stats.none"));
             return out;
         }
         out.add(m.tr(Fmt.GOLD, "whathitme.stats.top"));

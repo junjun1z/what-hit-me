@@ -66,7 +66,8 @@ public final class FallbackCore {
             ClientCore.FALLBACK.resize(WhmConfig.common.historySize);
             DamageRecord stored = ClientCore.FALLBACK.add(r, (long) (c.mergeWindowSeconds * 1000f));
             ClientCore.CATALOG.register(r);
-            io.github.junjun1z.whathitme.core.data.Stats.of(ClientCore.LOCAL_ID).addDamage(taken);
+            // ignored damage stays out of the damage total of /whm stats
+            if (!ClientCore.options().ignored(r)) io.github.junjun1z.whathitme.core.data.Stats.of(ClientCore.LOCAL_ID).addDamage(taken);
             boolean totemPop = tot < prevTotems && hp > 0f && p.hasRegeneration();
             if (totemPop) {
                 snapshot(Snapshot.TOTEM, stored, DamageRecord.TOTEM, now);
@@ -100,7 +101,7 @@ public final class FallbackCore {
         ClientCore.FALLBACK.addSnapshot(s, WhmConfig.common.maxSnapshots);
         RecapFormatter f = ClientCore.formatter();
         Flag fl = kind == Snapshot.HEAVY ? Flag.HEAVY_HIT_SNAPSHOT : Flag.TOTEM_CHAT_ALERT;
-        if (f.o.on(fl)) ClientCore.print(f.alert(s, 1));
+        if (f.o.on(fl) && !f.alertHidden(s)) ClientCore.print(f.alert(s, 1));
     }
 
     private void onDeath(long now) {

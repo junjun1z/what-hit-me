@@ -223,7 +223,7 @@ public final class PackConfig {
             + "  //   heracles:<id>  script:<name>   (\"!\" in front negates)\n"
             + "  // then: the actions (with conditions: used when they are met). else: used when they are not met.\n"
             + "  //   name / hint / deathMessage: text, template variables, & colors, lang:keys\n"
-            + "  //   ignore: true (not recorded / shown)   hide: damage_id, attacker, mod, weapon, death_message, tip, properties,\n"
+            + "  //   ignore: true (not shown, not counted)   hide: damage_id, attacker, mod, weapon, death_message, tip, properties,\n"
             + "  //   environment, owner, distance, position (shown as ???)\n"
             + "  //   triggers: { \"commands\": [\"say {player} died\"], \"oncePerPlayer\": false, \"cooldownSeconds\": 0 }\n"
             + "  // memo: a note. Check with /whm test <damage_id> [entity] --as <player> --assume <condition>. In game: /whm pack.\n"

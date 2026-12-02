@@ -93,7 +93,7 @@ public final class DeathPanel {
         if (!f.o.on(Flag.DEATH_SCREEN_PANEL)) return;
         WhmConfig.Client cfg = WhmConfig.client;
         Lang lang = lang();
-        Snapshot s = data();
+        Snapshot s = f.shown(data()); // ignored records: not listed, not counted, never the killing blow
         boolean min = cfg.minimized;
         int inner = W - PAD * 2;
 
@@ -121,7 +121,7 @@ public final class DeathPanel {
                 top.addAll(LegacyText.wrap(g, Fmt.DARK_AQUA + f.properties(key.flags).toPlain(lang), inner, 2));
             }
             shown.addAll(f.visible(s.records, 100));
-            footer.addAll(LegacyText.wrap(g, f.total(s.records, s.time).toLegacy(lang), inner, 2));
+            if (!shown.isEmpty()) footer.addAll(LegacyText.wrap(g, f.total(s.records, s.time).toLegacy(lang), inner, 2));
             Txt vital = f.vital(key);
             if (vital != null) top.addAll(LegacyText.wrap(g, Fmt.LIGHT_PURPLE + vital.toPlain(lang), inner, 2));
             Txt tip = key != null && f.o.on(Flag.HINTS_AND_TIPS) ? f.tip(key) : null;

@@ -155,6 +155,7 @@ public final class RecapFormatter {
     /** Lines script death listeners added to the respawn summary */
     public List<Txt> scriptLines(Snapshot s) {
         List<Txt> out = new ArrayList<>();
+        s = shown(s);
         DamageRecord k = s == null ? null : s.key();
         if (k == null || k.mark == null) return out;
         for (String l : k.mark.lines) {
@@ -469,15 +470,45 @@ public final class RecapFormatter {
         return root;
     }
 
-    /** Records to show (ignored ids removed), newest first, at most max */
+    /** Records to show (ignored ones removed, also the killing blow), newest first, at most max */
     public List<DamageRecord> visible(List<DamageRecord> oldestFirst, int max) {
         List<DamageRecord> out = new ArrayList<>();
         for (int i = oldestFirst.size() - 1; i >= 0 && out.size() < max; i--) {
             DamageRecord r = oldestFirst.get(i);
             if (r.has(DamageRecord.ARMOR_BREAK) && !o.on(Flag.ARMOR_BREAK)) continue;
-            if (r.has(DamageRecord.KILLING) || !o.ignored(r)) out.add(r);
+            if (!o.ignored(r)) out.add(r);
         }
         return out;
+    }
+
+    // ---------------------------------------------------------------- ignore
+
+    /** Ignored records (personal list, server list, pack rule) count nowhere: the snapshot without them, no key when the key is ignored */
+    public Snapshot shown(Snapshot s) {
+        if (s == null) return null;
+        boolean any = false;
+        for (DamageRecord r : s.records) {
+            if (o.ignored(r)) {
+                any = true;
+                break;
+            }
+        }
+        if (!any) return s;
+        List<DamageRecord> list = new ArrayList<>();
+        int key = -1;
+        for (int i = 0; i < s.records.size(); i++) {
+            DamageRecord r = s.records.get(i);
+            if (o.ignored(r)) continue;
+            if (i == s.keyIndex) key = list.size();
+            list.add(r);
+        }
+        return s.withRecords(list, key);
+    }
+
+    /** A totem / heavy hit alert is not sent when its trigger hit is ignored */
+    public boolean alertHidden(Snapshot s) {
+        DamageRecord k = s == null ? null : s.key();
+        return k != null && o.ignored(k);
     }
 
     public Txt header(Txt title) {
@@ -487,12 +518,14 @@ public final class RecapFormatter {
 
     public List<Txt> history(List<DamageRecord> records, long now, int max, int snapshotCount, boolean estimated, String who) {
         List<Txt> out = new ArrayList<>();
-        List<DamageRecord> vis = visible(records, max);
-        out.add(header(who == null ? m.tr("whathitme.history.header", records.size()) : m.tr("whathitme.inspect.history", who, records.size())));
+        // the count and the total leave out ignored records like the list does
+        List<DamageRecord> all = visible(records, Integer.MAX_VALUE);
+        List<DamageRecord> vis = all.size() > max ? all.subList(0, Math.max(0, max)) : all;
+        out.add(header(who == null ? m.tr("whathitme.history.header", all.size()) : m.tr("whathitme.inspect.history", who, all.size())));
         if (estimated) out.add(m.tr(Fmt.GOLD, "whathitme.history.estimated"));
         if (vis.isEmpty()) out.add(m.tr(Fmt.GRAY, "whathitme.history.empty"));
         for (DamageRecord r : vis) out.add(line(r, now));
-        if (records.size() > 0) out.add(total(records, now));
+        if (!all.isEmpty()) out.add(total(records, now));
         if (snapshotCount > 0 && who == null) {
             out.add(Txt.empty().append(m.tr(Fmt.GRAY, "whathitme.history.snapshots", snapshotCount)).append(" ")
                 .append(link(Fmt.AQUA, "whathitme.button.view", "/whm snapshot 1", "whathitme.button.run")));
@@ -506,13 +539,13 @@ public final class RecapFormatter {
         return m.tr(Fmt.GOLD, "whathitme.summary.total", o.summarySeconds, heartsText(t[0]), (int) t[1]);
     }
 
-    /** {health points, hits} within summarySeconds before end */
+    /** {health points, hits} within summarySeconds before end, ignored records left out */
     public float[] totals(List<DamageRecord> records, long end) {
         long window = o.summarySeconds * 1000L;
         float sum = 0;
         int hits = 0;
         for (DamageRecord r : records) {
-            if (r.has(DamageRecord.ARMOR_BREAK)) continue;
+            if (r.has(DamageRecord.ARMOR_BREAK) || o.ignored(r)) continue;
             if (end - r.time <= window && end >= r.time - 50) {
                 sum += r.taken();
                 hits += Math.max(1, r.hits);
@@ -604,6 +637,7 @@ public final class RecapFormatter {
 
     /** Chat summary after respawning */
     public List<Txt> respawnSummary(Snapshot s) {
+        s = shown(s);
         List<Txt> custom = custom(Template.SUMMARY, s.key(), s, s.time, 1);
         if (custom != null) {
             custom.addAll(scriptLines(s));
@@ -615,7 +649,7 @@ public final class RecapFormatter {
         DamageRecord k = s.key();
         if (k != null && o.on(Flag.DAMAGE_PROPERTIES)) out.add(m.tr(Fmt.DARK_AQUA, "whathitme.summary.properties", properties(k.flags)));
         extraKeyLines(k, out);
-        out.add(total(s.records, s.time));
+        if (!visible(s.records, 1).isEmpty()) out.add(total(s.records, s.time));
         tipLine(k, out);
         Txt recap = m.tr(Fmt.AQUA, "whathitme.summary.recap.link");
         recap.underline(true).click(Txt.Click.RUN_COMMAND, "/whm last").hover(m.tr("whathitme.button.run", "/whm last"));
@@ -645,6 +679,7 @@ public final class RecapFormatter {
 
     /** Full recap of a death or snapshot (/whm last, /whm snapshot, /whm inspect) */
     public List<Txt> fullRecap(Snapshot s, long now, String who) {
+        s = shown(s);
         List<Txt> out = new ArrayList<>();
         Txt title;
         if (who != null) title = m.tr("whathitme.inspect.death", who, age(now - s.time));
@@ -660,7 +695,7 @@ public final class RecapFormatter {
         List<DamageRecord> vis = visible(s.records, 40);
         for (DamageRecord r : vis) out.add(line(r, s.time).append(Msg.str(Fmt.DARK_GRAY, "")));
         if (vis.isEmpty()) out.add(m.tr(Fmt.GRAY, "whathitme.history.empty"));
-        out.add(total(s.records, s.time));
+        else out.add(total(s.records, s.time));
         tipLine(k, out);
         if (o.on(Flag.ACTION_BUTTONS) && o.clientActions && who == null && s.kind == Snapshot.DEATH) out.add(copyRecapButton());
         return out;
@@ -668,6 +703,7 @@ public final class RecapFormatter {
 
     /** Chat alert after a totem pop / heavy hit */
     public Txt alert(Snapshot s, int index) {
+        s = shown(s);
         DamageRecord k = s.key();
         List<Txt> custom = custom(Template.ALERT, k, s, s.time, index);
         if (custom != null) {
@@ -695,6 +731,7 @@ public final class RecapFormatter {
 
     /** [Copy Recap]: the plain recap, plus the equipment block as Markdown (includeEquipmentInCopy) */
     public String copyText(Snapshot s, long now, Lang lang) {
+        s = shown(s);
         List<Txt> custom = custom(Template.COPY, s.key(), s, now, 1);
         if (custom != null) return plain(custom, lang);
         return plain(fullRecap(s, now, null), lang) + equipmentBlock(s, lang);

@@ -31,6 +31,9 @@ public final class PlayerHistory {
     public String lastAttackUuid = "";
     public long lastAttackTime;
 
+    /** Personal ignore keys of a client with the mod (its own list lives in its whathitme-client.cfg), empty = none */
+    public volatile List<String> clientIgnore = java.util.Collections.emptyList();
+
     /** The last death has not been summarized in chat yet */
     public boolean summaryPending;
 

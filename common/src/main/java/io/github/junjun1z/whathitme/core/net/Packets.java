@@ -230,6 +230,10 @@ public final class Packets {
         public static final int COMMAND = 8;
         /** 1.3: a pack editor message chunk ({@code PackProto}); not cut to 256 characters */
         public static final int PACK = 9;
+        /** 2.0: the client's personal ignore keys, one per line, so server-side counts (/whm stats) leave them out too */
+        public static final int IGNORE = 10;
+        /** Longest IGNORE argument sent */
+        public static final int MAX_IGNORE = 8000;
 
         public final int kind;
         public final String arg;
@@ -247,7 +251,8 @@ public final class Packets {
         @Override
         public void write(WireOut o) {
             o.writeByte(kind);
-            o.writeString(kind != PACK && arg.length() > 256 ? arg.substring(0, 256) : arg);
+            int max = kind == PACK ? Integer.MAX_VALUE : kind == IGNORE ? MAX_IGNORE : 256;
+            o.writeString(arg.length() > max ? arg.substring(0, max) : arg);
         }
 
         static Request read(WireIn in) {

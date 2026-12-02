@@ -92,6 +92,7 @@ public final class ClientCore {
         INFO_PARTS.reset();
         PACKET_PARTS.reset();
         helloSent = false;
+        sentIgnore = null;
         currentDeath = null;
         pendingSummary = null;
         serverTemplates = new java.util.LinkedHashMap<>();
@@ -276,6 +277,23 @@ public final class ClientCore {
         }
         if (!serverHasMod && !port.isSingleplayer() && env != null) FallbackCore.INSTANCE.tick(env);
         if (pendingSummary != null) checkRespawn();
+        if (serverHasMod && ++ignoreTicks >= 20) {
+            ignoreTicks = 0;
+            sendIgnore();
+        }
+    }
+
+    /** Personal ignore keys last sent to the server (null = not yet) */
+    private static String sentIgnore;
+    private static int ignoreTicks;
+
+    /** Tells the server the personal ignore list when it changed (server-side counts such as /whm stats leave it out) */
+    static void sendIgnore() {
+        WhmConfig.Client cl = WhmConfig.client;
+        String keys = cl == null || personalLocked("ignore") ? "" : String.join("\n", cl.ignoredDamageIds);
+        if (keys.equals(sentIgnore)) return;
+        sentIgnore = keys;
+        request(Packets.Request.IGNORE, keys);
     }
 
     private static void checkRespawn() {
@@ -384,7 +402,7 @@ public final class ClientCore {
             case Packets.Recap.ALERT:
                 if (s == null) break;
                 Flag fl = s.kind == Snapshot.HEAVY ? Flag.HEAVY_HIT_SNAPSHOT : Flag.TOTEM_CHAT_ALERT;
-                if (f.o.on(fl)) print(f.alert(s, 1));
+                if (f.o.on(fl) && !f.alertHidden(s)) print(f.alert(s, 1));
                 break;
             case Packets.Recap.SNAPSHOT:
                 if (s == null) print(Msg.LOCAL.tr(Fmt.GRAY, "whathitme.snapshot.none"));

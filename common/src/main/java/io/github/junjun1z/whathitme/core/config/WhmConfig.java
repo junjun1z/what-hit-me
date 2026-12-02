@@ -103,7 +103,7 @@ public final class WhmConfig {
     public static final Setting MIN_DAMAGE = Setting.decimal(CAT_FILTERS, "minDamageThreshold", 0.05f, 0f, 1000f, "Damage below this (health + absorption) is not recorded.");
     public static final Setting HEAVY_HIT = Setting.decimal(CAT_FILTERS, "heavyHitThreshold", 0.8f, 0.05f, 100f,
         "A single hit taking at least this part of your max health is a heavy hit (0.8 = 80%).");
-    public static final Setting IGNORED = Setting.list(CAT_FILTERS, "ignoredDamageIds", "Personal: match keys to hide (wildcard * allowed), e.g. minecraft:cactus or mob:minecraft:* (personal mode, [Mute] button).");
+    public static final Setting IGNORED = Setting.list(CAT_FILTERS, "ignoredDamageIds", "Personal: match keys to hide, also from totals and counts (wildcard * allowed), e.g. minecraft:cactus or mob:minecraft:* (personal mode, [Mute] button).");
     public static final Setting RENAME = Setting.list(CAT_FILTERS, "renameMap",
         "Personal display names, one per line: \"match key = Custom Name\" (personal mode). & or section sign color codes work; \"lang:your.translation.key\" is translated. Wildcards (*) are allowed.");
     public static final Setting HINT = Setting.list(CAT_FILTERS, "hintMap",

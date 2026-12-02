@@ -48,7 +48,7 @@ public final class TemplatePreview {
         List<Txt> lines = new ArrayList<>();
         boolean custom = f.o.template(out) != null;
         lines.add(f.header(m.tr("whathitme.template.header", out, m.tr(custom ? "whathitme.template.custom" : "whathitme.template.builtin"))));
-        Snapshot s = latest;
+        Snapshot s = f.shown(latest); // an ignored killing blow: the sample
         if (s == null || s.key() == null) {
             s = sample(now);
             lines.add(m.tr(Fmt.GRAY, "whathitme.template.sample"));

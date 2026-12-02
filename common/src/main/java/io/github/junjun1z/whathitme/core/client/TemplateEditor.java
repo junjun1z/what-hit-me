@@ -118,7 +118,7 @@ public final class TemplateEditor implements CoreScreen {
         packDone = null;
         packLines = null;
         for (String o : Template.OUTPUTS) outputs.add(o);
-        Snapshot real = ClientCore.latestDeath();
+        Snapshot real = ClientCore.formatter().shown(ClientCore.latestDeath());
         sample = real == null || real.key() == null;
         load(0);
         current = this;
@@ -130,7 +130,7 @@ public final class TemplateEditor implements CoreScreen {
         packDone = done;
         packLines = new ArrayList<>(lines == null ? new ArrayList<String>() : lines);
         outputs.add(output);
-        Snapshot real = ClientCore.latestDeath();
+        Snapshot real = ClientCore.formatter().shown(ClientCore.latestDeath());
         sample = real == null || real.key() == null;
         load(0);
         current = this;
@@ -273,7 +273,7 @@ public final class TemplateEditor implements CoreScreen {
     }
 
     public void toggleSample() {
-        Snapshot real = ClientCore.latestDeath();
+        Snapshot real = ClientCore.formatter().shown(ClientCore.latestDeath());
         sample = !sample || real == null || real.key() == null;
     }
 
@@ -675,7 +675,8 @@ public final class TemplateEditor implements CoreScreen {
     }
 
     private Snapshot previewData() {
-        Snapshot real = ClientCore.latestDeath();
+        // a real death whose killing blow is ignored previews the sample
+        Snapshot real = ClientCore.formatter().shown(ClientCore.latestDeath());
         if (sample || real == null || real.key() == null) return TemplatePreview.sample(System.currentTimeMillis());
         return real;
     }

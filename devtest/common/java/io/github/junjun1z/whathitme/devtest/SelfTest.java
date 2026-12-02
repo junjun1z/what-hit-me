@@ -124,6 +124,11 @@ public final class SelfTest {
             new WildcardPlan(this).plan();
             return true;
         }
+        if (mode.equals("sp-ignore")) {
+            // ignored damage counts nowhere: totals, counts, killing blow, alerts, stats
+            new IgnorePlan(this).plan();
+            return true;
+        }
         if (mode.equals("sp-rules")) {
             // only the progression rules section (development shortcut)
             loadWorld("whm_selftest");
