@@ -1,7 +1,7 @@
 {
   "whathitme.hearts": "%s ❤",
   "whathitme.unknown": "未知",
-  "whathitme.command.usage": "/whm [history|last|snapshot|effects|stats|search|togglechat|ignore|rename|sethint|template|config|pack|test|inspect|reload|help]",
+  "whathitme.command.usage": "/whm [history|last|snapshot|effects|stats|search|togglechat|template|config|pack|test|inspect|reload|help]",
   "whathitme.summary.header": "========== [ What Hit Me? ] ==========",
   "whathitme.summary.footer": "=====================================",
   "whathitme.summary.killing": "☠ 致命一击: %s",

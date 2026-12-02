@@ -192,9 +192,16 @@ public final class DeathPanel {
         int lx = (int) ((mouseX - x) / sc);
         int ly = (int) ((mouseY - y) / sc);
         String minLabel = min ? "[+]" : "[-]";
-        int minX = W - PAD - g.width(minLabel);
-        lastMinX = minX;
-        g.text(minLabel, minX, 3, hover(lx, ly, minX, 0, W, HEADER) ? 0xFFFF55 : 0xDDDDDD);
+        int minX;
+        if (cfg.minimizedLocked()) {
+            // locked by the pack: no button, [Copy] moves to the corner
+            minX = W - PAD + 4;
+            lastMinX = Integer.MAX_VALUE / 2;
+        } else {
+            minX = W - PAD - g.width(minLabel);
+            lastMinX = minX;
+            g.text(minLabel, minX, 3, hover(lx, ly, minX, 0, W, HEADER) ? 0xFFFF55 : 0xDDDDDD);
+        }
         String copy = "[" + tr("whathitme.panel.copy") + "]";
         int copyX = minX - 4 - g.width(copy);
         lastCopyX = copyX;
@@ -400,7 +407,7 @@ public final class DeathPanel {
         if (button != 0) return true; // do not click through the panel
         int lx = (int) ((mx - px) / sc);
         int ly = (int) ((my - py) / sc);
-        if (ly < HEADER && lx >= lastMinX - 2) {
+        if (ly < HEADER && lx >= lastMinX - 2 && !WhmConfig.client.minimizedLocked()) {
             WhmConfig.client.saveLayout(WhmConfig.client.offsetX, WhmConfig.client.offsetY, !WhmConfig.client.minimized);
             return true;
         }
@@ -408,7 +415,7 @@ public final class DeathPanel {
             copyRecap();
             return true;
         }
-        if (ly < HEADER) {
+        if (ly < HEADER && !WhmConfig.client.positionLocked()) {
             dragging = true;
             lastDragEvent = System.currentTimeMillis();
             dragDX = (int) mx - px;

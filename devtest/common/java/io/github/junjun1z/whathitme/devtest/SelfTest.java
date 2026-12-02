@@ -105,6 +105,11 @@ public final class SelfTest {
             new ConfigPlan(this).plan();
             return true;
         }
+        if (mode.equals("sp-layout")) {
+            // layout locks on the death screen panel (drag / minimize)
+            new LayoutLockPlan(this).plan();
+            return true;
+        }
         if (mode.equals("sp-pack")) {
             // only the pack editor section (development shortcut)
             loadWorld("whm_selftest");

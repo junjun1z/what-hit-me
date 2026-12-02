@@ -50,7 +50,7 @@ Properties shown: Bypasses Armor (`isUnblockable`), Bypasses Magic (`isDamageAbs
 
 ## Screens / chat
 
-- Death screen panel (`GuiGameOver`): killing blow, death message, properties, scrollable hit list (mouse wheel), hover tooltip per line, "Last Xs Total", tip. Drag the header to move (position saved to offsetX/offsetY on release), `[-]`/`[+]` minimize (saved), `[Copy]` copies the recap.
+- Death screen panel (`GuiGameOver`): killing blow, death message, properties, scrollable hit list (mouse wheel), hover tooltip per line, "Last Xs Total", tip. Drag the header to move (position saved to offsetX/offsetY on release; no drag and nothing saved while the pack locks offsetX or offsetY), `[-]`/`[+]` minimize (saved; no button while the pack locks minimized), `[Copy]` copies the recap.
 - Respawn chat summary (format from the spec): header, ☠ Killing Blow (hover details, [Copy ID] [Mute]), ⚠ Properties, Σ Last 10s Total (hearts, hits), ✎ Tip, ➜ [Click here for full death recap] (/whm last), ✖ To disable this message, run /whm togglechat, footer.
 - Totem alert: "⚠ [What Hit Me?] A Totem of Undying saved you! Last hit: ... [Details]" (details = /whm snapshot 1). Also "Lethal damage was prevented!" when another mod saved the player (Forge / NeoForge 1.13+: only a cancelled death event, since the damage event amount can still be reduced by mods like First Aid; otherwise the hit counts as heavy), and "Heavy hit: X took Y at once." for hits >= heavyHitThreshold of max health.
 - Damage is shown in hearts (HP / 2) with ❤. Smart merge: same id + same source within mergeWindowSeconds -> one line "x12 hits".
@@ -88,11 +88,11 @@ Tips: enableAutoHints, enableCustomHints (common only), showHints (client only).
 | key | default | meaning |
 |---|---|---|
 | anchorPoint | CENTER_LEFT | TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT, CENTER_LEFT, CENTER_RIGHT |
-| offsetX / offsetY | 4 / 0 | offset from the anchor (saved by dragging) |
+| offsetX / offsetY | 4 / 0 | offset from the anchor (saved by dragging; locked = no drag) |
 | scale | 0.85 | panel scale |
 | backgroundOpacity | 0.75 | 0.0 - 1.0 |
 | maxVisibleLines | 8 | lines before scrolling |
-| minimized | false | saved by the [-] button |
+| minimized | false | saved by the [-] button (locked = no button) |
 | chatHistoryLines | 15 | lines shown by /whm history |
 
 ## Pack folder (2.0 format, `PackConfig`)
@@ -127,7 +127,7 @@ Tips: enableAutoHints, enableCustomHints (common only), showHints (client only).
 ## Build / test
 
 - `./gradlew collectJars` (JDK 25 runs Gradle; toolchains downloaded). Version: `mod_version` in gradle.properties (2.0.0), overridden by `-Pmod_version` / `MOD_VERSION`. 63 jars in `build/dist/`.
-- Self-test: `-Pselftest` builds `build/devlibs/whathitme-selftest.jar` (devtest, never in release jars); `config/whathitme/selftest.flag` modes sp, sp-config, mp-mod, mp-nomod, scripts, quests, media, ... See BUILD.md.
+- Self-test: `-Pselftest` builds `build/devlibs/whathitme-selftest.jar` (devtest, never in release jars); `config/whathitme/selftest.flag` modes sp, sp-config, sp-layout, mp-mod, mp-nomod, scripts, quests, media, ... See BUILD.md.
 
 ## Screenshots
 

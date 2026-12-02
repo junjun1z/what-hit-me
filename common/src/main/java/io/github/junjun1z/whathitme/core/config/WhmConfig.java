@@ -529,17 +529,37 @@ public final class WhmConfig {
             backend.categoryComment(CAT_LAYOUT, COMMENT_LAYOUT);
         }
 
+        /** The pack locks the panel position (offsetX or offsetY): the panel cannot be dragged */
+        public boolean positionLocked() {
+            return lockedByPack(OFFSET_X.key) || lockedByPack(OFFSET_Y.key);
+        }
+
+        /** The pack locks the minimized state: no [-] / [+] button */
+        public boolean minimizedLocked() {
+            return lockedByPack(MINIMIZED.key);
+        }
+
+        /** Saves the dragged position / minimized state; keys locked by the pack are never written */
         public synchronized void saveLayout(int x, int y, boolean min) {
-            backend.set(OFFSET_X, String.valueOf(x));
-            backend.set(OFFSET_Y, String.valueOf(y));
-            backend.set(MINIMIZED, String.valueOf(min));
+            boolean pos = !positionLocked();
+            boolean mini = !minimizedLocked();
+            if (!pos && !mini) return;
+            if (pos) {
+                backend.set(OFFSET_X, String.valueOf(x));
+                backend.set(OFFSET_Y, String.valueOf(y));
+            }
+            if (mini) backend.set(MINIMIZED, String.valueOf(min));
             backend.save();
-            Explicit.add("client", OFFSET_X.key);
-            Explicit.add("client", OFFSET_Y.key);
-            Explicit.add("client", MINIMIZED.key);
-            offsetX = x;
-            offsetY = y;
-            minimized = min;
+            if (pos) {
+                Explicit.add("client", OFFSET_X.key);
+                Explicit.add("client", OFFSET_Y.key);
+                offsetX = x;
+                offsetY = y;
+            }
+            if (mini) {
+                Explicit.add("client", MINIMIZED.key);
+                minimized = min;
+            }
         }
     }
 

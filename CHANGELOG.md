@@ -40,7 +40,8 @@ Documentation with examples for everything below: the [wiki](https://what-hit-me
 
 - A rule without `match` matched every damage (one typo could rename or hide everything); it is now skipped with a warning.
 - Misspelled rule keys (`"tip"`, `"command"`) were ignored without a word; they are reported with the key that was probably meant.
-- `/help` on Forge 1.7.10 - 1.12.2 showed an outdated `/whm` usage line.
+- `/help` on Forge 1.7.10 - 1.12.2 showed an outdated `/whm` usage line (it still listed `ignore`, `rename` and `sethint`).
+- A death screen panel whose position the modpack locks (`offsetX` / `offsetY`) could still be dragged, and the position was written to the player's file before it snapped back. Now a locked panel cannot be dragged and nothing is saved; a locked `minimized` has no `[-]` / `[+]` button.
 
 ## [1.3.0]
 
