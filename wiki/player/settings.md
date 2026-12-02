@@ -69,7 +69,7 @@ Personal mode of the pack editor (**Pack editor...** in `/whm config` without op
 
 - **Name** - shown instead of the damage name,
 - **Tip** - shown instead of the tip,
-- **Ignore** - the damage is hidden for you (like the `[Mute]` button).
+- **Ignore** - the damage is hidden for you and left out of your totals and counts (like the `[Mute]` button).
 
 ![Personal mode: own names, tips and hidden damage with the preview](/images/pack-editor-personal.webp)
 

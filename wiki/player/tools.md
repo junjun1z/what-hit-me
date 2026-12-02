@@ -14,7 +14,7 @@ All of these work for every player. The full list of commands is in the [command
 
 ## Last death: `/whm last`
 
-The full recap of your last death, like the death screen panel, in chat: death message, killing blow, properties, every hit of the last 30 seconds, `Last 10s Total`, tip and `[Copy Recap]`.
+The full recap of your last death, like the death screen panel, in chat: death message, killing blow, properties, every hit of the last 30 seconds, `Last 10s Total`, tip and `[Copy Recap]`. Ignored damage (`[Mute]`, rules) is left out everywhere, also from the totals and the count in the `/whm` header.
 
 ## Snapshots: `/whm snapshot [n]`
 

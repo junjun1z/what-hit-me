@@ -65,7 +65,7 @@ Modpack が死亡の表示について変えることは、すべて**ルール*
 | `hint` | 文字列 | ヒント。書き方は同じ |
 | `deathMessage` | 文字列 | この攻撃で死んだときの死亡メッセージ（[死亡メッセージ](/ja/modpack/death-messages)） |
 | `triggers` | オブジェクト | `{ "commands": [...], "oncePerPlayer": false, "cooldownSeconds": 0 }` - 一致した死亡で実行するコンソールコマンド（[トリガー](/ja/modpack/death-triggers)） |
-| `ignore` | 真偽値 | `true`：`[Mute]` ボタンと同じく非表示（とどめの一撃は表示）。`false`：明示的に「非表示にしない」 |
+| `ignore` | 真偽値 | `true`：`[Mute]` ボタンと同じく非表示。合計・件数・`/whm stats` にも含めない（とどめの一撃も）。`false`：明示的に「非表示にしない」 |
 | `hide` | リスト | `???` と表示し、送信しない部分（[隠す](/ja/modpack/names-and-tips#hide)） |
 
 **空の動作や書いていない動作は「未設定」**です。その項目は次のルール（または組み込みの動作）が決めます。`"hint": ""` ではヒントは消えません。消すには `"hide": ["tip"]` を使います。

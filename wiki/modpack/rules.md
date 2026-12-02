@@ -65,7 +65,7 @@ In game, the same rule in the [pack editor](/modpack/pack-editor):
 | `hint` | string | The tip. Same syntax. |
 | `deathMessage` | string | The death message of a death by this hit ([Death messages](/modpack/death-messages)) |
 | `triggers` | object | `{ "commands": [...], "oncePerPlayer": false, "cooldownSeconds": 0 }` - console commands on a matching death ([Triggers](/modpack/death-triggers)) |
-| `ignore` | boolean | `true`: hidden like the `[Mute]` button (the killing blow is still shown). `false`: explicitly not ignored. |
+| `ignore` | boolean | `true`: hidden like the `[Mute]` button, also left out of totals, counts and `/whm stats` (the killing blow too). `false`: explicitly not ignored. |
 | `hide` | list | Parts shown as `???` and never sent ([hide](/modpack/names-and-tips#hide)) |
 
 **An empty or missing action is "not set"**: the next rule (or the built-in behaviour) decides that field. `"hint": ""` does not remove the tip; use `"hide": ["tip"]`.

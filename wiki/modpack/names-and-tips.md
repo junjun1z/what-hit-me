@@ -71,7 +71,9 @@ The server cannot read your resource pack, so players without the mod (English c
 
 ## Ignore {#hiding-damage}
 
-`"ignore": true` hides the damage for everyone: it is not shown in the panel, history or summary. The killing blow of a death is still shown.
+`"ignore": true` hides the damage for everyone, everywhere: it is not shown in the panel, history, summary, recap or `[Copy Recap]`, and it is left out of the totals (`Last 10s Total`, `{total}`, `{total_hits}`), the entry count of `/whm`, the damage taken and the causes of `/whm stats`. A totem / heavy-hit alert triggered by an ignored hit is not sent.
+
+If the killing blow itself is ignored, the panel and the summary show no killing blow: the vanilla death message takes its place (or "Unknown"), and the totals count only the other hits. When every hit is ignored, you see the normal "No damage recorded yet." without a total.
 
 ```json
 {

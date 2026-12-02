@@ -66,7 +66,7 @@ Category `filters`, in **both** files.
 |---|---|---|
 | `minDamageThreshold` | `0.05` | Damage (health + absorption) below this is not recorded. Range 0 - 1000. |
 | `heavyHitThreshold` | `0.8` | One hit taking at least this part of max health is a heavy hit (0.8 = 80 %). Range 0.05 - 100. |
-| `ignoredDamageIds` | empty | Client file: your hidden damage, [match keys](/modpack/match-keys) (`*` wildcard, composite keys); personal mode, `[Mute]` |
+| `ignoredDamageIds` | empty | Client file: your hidden damage (also left out of totals and counts), [match keys](/modpack/match-keys) (`*` wildcard, composite keys); personal mode, `[Mute]` |
 | `renameMap` | empty | Client file: your own names, `key = Name` or `key = lang:translation.key`; personal mode |
 | `hintMap` | empty | Client file: your own tips, `key = Tip`; personal mode |
 
