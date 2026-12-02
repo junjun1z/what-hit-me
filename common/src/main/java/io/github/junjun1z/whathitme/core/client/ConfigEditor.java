@@ -416,8 +416,7 @@ public final class ConfigEditor implements CoreScreen {
     }
 
     public void setSearch(String q) {
-        search.text = q;
-        search.cursor = search.anchor = q.length();
+        search.setText(q);
         scroll = 0;
     }
 
@@ -655,8 +654,7 @@ public final class ConfigEditor implements CoreScreen {
         }
         if (focused != f) {
             String v = r.base.get(r.key);
-            f.text = v == null ? "" : v;
-            f.cursor = f.anchor = f.text.length();
+            f.setText(v);
         }
         f.placeholder = s.def;
         return f;

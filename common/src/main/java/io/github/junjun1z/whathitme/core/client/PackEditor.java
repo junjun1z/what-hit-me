@@ -81,9 +81,9 @@ public final class PackEditor implements CoreScreen {
 
         void load(Map<String, Object> b) {
             orig = new LinkedHashMap<>(b);
-            name.text = PackModel.str(b.get("name"));
-            hint.text = PackModel.str(b.get("hint"));
-            dm.text = PackModel.str(b.get("deathMessage"));
+            name.setText(PackModel.str(b.get("name")));
+            hint.setText(PackModel.str(b.get("hint")));
+            dm.setText(PackModel.str(b.get("deathMessage")));
             for (Object h : b.get("hide") instanceof String ? Collections.singletonList(b.get("hide")) : Json.list(b.get("hide"))) hide.add(PackModel.str(h));
             Object ig = b.get("ignore");
             ignore = ig == null ? 0 : Json.bool(ig, false) ? 1 : 2;
@@ -91,7 +91,7 @@ public final class PackEditor implements CoreScreen {
             fill(commands, tr.get("commands"));
             once = Json.bool(tr.get("oncePerPlayer"), false);
             double cd = Json.num(tr.get("cooldownSeconds"), 0);
-            cooldown.text = cd == 0 ? "" : PackModel.str(tr.get("cooldownSeconds"));
+            cooldown.setText(cd == 0 ? "" : PackModel.str(tr.get("cooldownSeconds")));
         }
 
         List<TextField> fields() {
@@ -157,15 +157,14 @@ public final class PackEditor implements CoreScreen {
 
         private void load(Ent e) {
             Map<String, Object> o = Json.obj(e.value);
-            key.text = PackModel.str(o.get("match"));
-            memo.text = PackModel.str(o.get("memo"));
+            key.setText(PackModel.str(o.get("match")));
+            memo.setText(PackModel.str(o.get("memo")));
             fill(ifs, o.get("if"));
             fill(anys, o.get("any"));
             fill(unlesses, o.get("unless"));
             then.load(Json.obj(o.get("then")));
             otherwise.load(Json.obj(o.get("else")));
             enabled = Json.bool(o.get("enabled"), true);
-            for (TextField f : all()) f.cursor = f.anchor = f.text.length();
         }
 
         List<TextField> all() {
@@ -433,7 +432,7 @@ public final class PackEditor implements CoreScreen {
         draft = null;
         listScroll = 0;
         formScroll = 0;
-        search.text = "";
+        search.setText("");
         focused = null;
         if (pane == 2) pane = 1;
         if (!personal && "rules".equals(t) && selectedCat() == null) pane = 0;
@@ -1871,7 +1870,7 @@ public final class PackEditor implements CoreScreen {
         }
         // match key
         fWrapTip(Fmt.GRAY + tr("whathitme.pack.f.match"), tr("whathitme.pack.f.match.tip"));
-        fField("f.key", d.key, false, ro, tr("whathitme.pack.builder"), tr("whathitme.pack.builder.tip"), () -> dialog = new KeyDialog(d.key.text, s -> d.key.text = s));
+        fField("f.key", d.key, false, ro, tr("whathitme.pack.builder"), tr("whathitme.pack.builder.tip"), () -> dialog = new KeyDialog(d.key.text, s -> d.key.setText(s)));
         fProblem(keyProblem(d.key.text));
         if (personal) {
             renderPersonalFields(d, ro);
@@ -2477,8 +2476,7 @@ public final class PackEditor implements CoreScreen {
                     numberFields.put(key, f);
                 }
                 if (focused != f) {
-                    f.text = set ? cur : "";
-                    f.cursor = f.anchor = f.text.length();
+                    f.setText(set ? cur : "");
                 }
                 f.placeholder = s.def;
                 int fw0 = Math.min(56, Math.max(30, (x1 - x0) / 5));
@@ -2935,13 +2933,12 @@ public final class PackEditor implements CoreScreen {
                     new int[] {EditorLists.ITEM_WEAPON, EditorLists.ITEM_ARMOR, EditorLists.ITEM_TOOL, EditorLists.ITEM_FOOD, EditorLists.ITEM_BLOCK}),
                 new PickList("dims", model.dims, new String[0], new int[0])};
             for (String t : tokens(initial == null ? "" : initial)) {
-                if (t.startsWith("@item:")) item.text = t.substring(6);
-                else if (t.startsWith("@dim:")) dim.text = t.substring(5);
-                else if (t.startsWith("@mob:")) ent.text = t.substring(5);
-                else if (t.startsWith("@")) ent.text = t.substring(1);
-                else if (dmg.text.isEmpty()) dmg.text = t;
+                if (t.startsWith("@item:")) item.setText(t.substring(6));
+                else if (t.startsWith("@dim:")) dim.setText(t.substring(5));
+                else if (t.startsWith("@mob:")) ent.setText(t.substring(5));
+                else if (t.startsWith("@")) ent.setText(t.substring(1));
+                else if (dmg.text.isEmpty()) dmg.setText(t);
             }
-            for (TextField f : new TextField[] {dmg, ent, item, dim}) f.cursor = f.anchor = f.text.length();
             dmg.placeholder = tr("whathitme.pack.builder.dmg");
             ent.placeholder = tr("whathitme.pack.builder.ent");
             item.placeholder = tr("whathitme.pack.builder.item");
@@ -2964,7 +2961,7 @@ public final class PackEditor implements CoreScreen {
             if (!ent.text.trim().isEmpty()) sb.append(sb.length() == 0 ? "*@" : "@").append(ent.text.trim());
             if (!item.text.trim().isEmpty()) sb.append(sb.length() == 0 ? "" : " ").append("@item:").append(item.text.trim());
             if (!dim.text.trim().isEmpty()) sb.append(sb.length() == 0 ? "" : " ").append("@dim:").append(dim.text.trim());
-            result.text = sb.toString();
+            result.setText(sb.toString());
         }
 
         /** Shows another list (damage 0, mobs 1, items 2, dimensions 3) */
@@ -3076,8 +3073,7 @@ public final class PackEditor implements CoreScreen {
                 }
             } else {
                 pl.box.list(x0, y, x1, listBottom, i -> {
-                    part().text = pl.raw.get(i)[0];
-                    part().cursor = part().anchor = part().text.length();
+                    part().setText(pl.raw.get(i)[0]);
                     build();
                 });
             }
@@ -3089,27 +3085,27 @@ public final class PackEditor implements CoreScreen {
             String mod = selId.indexOf(':') > 0 ? selId.substring(0, selId.indexOf(':')) : "";
             final String fmod = mod;
             bx += ui.button("kb.any", "*", bx, y, 16, true, () -> {
-                part().text = "*";
+                part().setText("*");
                 build();
             }) + GAP;
             String lm = fmod.isEmpty() ? tr("whathitme.pack.builder.modall") : fmod + ":*";
             int lmw = Math.min(ui.buttonWidth(lm), (x1 - x0) / 3);
             bx += ui.button("kb.mod", lm, bx, y, lmw, !fmod.isEmpty(), () -> {
-                part().text = fmod + ":*";
+                part().setText(fmod + ":*");
                 build();
             }) + GAP;
             String lmob = "mob:" + (fmod.isEmpty() || at != 1 ? "*" : fmod + ":*");
             int lmobw = Math.min(ui.buttonWidth(lmob), (x1 - x0) / 4);
             bx += ui.button("kb.mobany", lmob, bx, y, lmobw, true, () -> {
-                dmg.text = lmob;
+                dmg.setText(lmob);
                 build();
             }) + GAP;
             String lc = tr("whathitme.pack.builder.clear");
             ui.button("kb.clear", lc, bx, y, Math.min(ui.buttonWidth(lc), Math.max(10, x1 - bx)), true, () -> {
-                dmg.text = "";
-                ent.text = "";
-                item.text = "";
-                dim.text = "";
+                dmg.setText("");
+                ent.setText("");
+                item.setText("");
+                dim.setText("");
                 build();
             });
             y += Ui.BH + 2;
@@ -3211,7 +3207,7 @@ public final class PackEditor implements CoreScreen {
                 ry += Ui.ROW;
             }
             int x = x0 + listW + 4;
-            box.render(this, x, y0, x1, y1 - bottomH, i -> value.text = box.rows.get(i)[0], true);
+            box.render(this, x, y0, x1, y1 - bottomH, i -> value.setText(box.rows.get(i)[0]), true);
             int y = y1 - bottomH + 2;
             String p = prefixes.get(prefix);
             String neg = tr("whathitme.pack.cond.negate");
@@ -3280,7 +3276,7 @@ public final class PackEditor implements CoreScreen {
                 elseValue = command ? levelIndex(c.elseValue, levels.size() - 1) : tri(c.elseValue);
                 locked = c.locked;
                 elseLocked = c.elseLocked;
-                message.text = c.message == null ? "" : c.message;
+                message.setText(c.message == null ? "" : c.message);
             } else if (command) {
                 // typical use: nobody may use the command until the condition is met
                 value = 0;
@@ -3443,7 +3439,7 @@ public final class PackEditor implements CoreScreen {
     public void openKeyBuilder() {
         if (draft != null) {
             final Draft d = draft;
-            dialog = new KeyDialog(d.key.text, s -> d.key.text = s);
+            dialog = new KeyDialog(d.key.text, s -> d.key.setText(s));
         }
     }
 
@@ -3465,6 +3461,11 @@ public final class PackEditor implements CoreScreen {
         return out;
     }
 
+    /** Text field of the shown list in the open match-key builder, null without one (self-test) */
+    public TextField keyBuilderPart() {
+        return dialog instanceof KeyDialog ? ((KeyDialog) dialog).part() : null;
+    }
+
     /** Picks a row of the open match-key builder by id (self-test) */
     public void keyBuilderPick(String id) {
         if (!(dialog instanceof KeyDialog)) return;
@@ -3473,7 +3474,7 @@ public final class PackEditor implements CoreScreen {
         for (int i = 0; i < pl.raw.size(); i++) {
             if (pl.raw.get(i)[0].equals(id)) {
                 pl.box.selected = i;
-                k.part().text = id;
+                k.part().setText(id);
                 k.build();
                 return;
             }
@@ -3517,7 +3518,7 @@ public final class PackEditor implements CoreScreen {
 
     public void setPreviewAs(String player, String assumeText) {
         previewAs = player == null ? "" : player;
-        assume.text = assumeText == null ? "" : assumeText;
+        assume.setText(assumeText == null ? "" : assumeText);
     }
 
     /** The open rule has a condition row (two action columns) */

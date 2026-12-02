@@ -24,11 +24,29 @@ public final class TextField {
         this.anchor = cursor;
     }
 
+    /** Replaces the text; cursor at the end, no selection */
+    public void setText(String s) {
+        text = s == null ? "" : s;
+        cursor = text.length();
+        anchor = cursor;
+        scroll = 0;
+    }
+
+    /** Keeps cursor / selection / scroll inside the text (it may have been assigned directly) */
+    private void clamp() {
+        if (text == null) text = "";
+        int n = text.length();
+        cursor = Math.max(0, Math.min(n, cursor));
+        anchor = Math.max(0, Math.min(n, anchor));
+        scroll = Math.max(0, Math.min(n, scroll));
+    }
+
     public boolean hasSelection() {
         return anchor != cursor;
     }
 
     public String selected() {
+        clamp();
         return text.substring(Math.min(anchor, cursor), Math.max(anchor, cursor));
     }
 
@@ -43,6 +61,7 @@ public final class TextField {
     /** Inserts text at the cursor (replacing the selection); line breaks become spaces */
     public void insert(String s) {
         if (!editable || s == null) return;
+        clamp();
         s = s.replace("\r", "").replace('\n', ' ');
         if (hasSelection()) deleteSelection();
         text = text.substring(0, cursor) + s + text.substring(cursor);
@@ -76,6 +95,7 @@ public final class TextField {
 
     /** @return true when the key was used */
     public boolean key(int key, boolean ctrl, boolean shift) {
+        clamp();
         ClientPort port = ClientCore.port;
         switch (key) {
             case TemplateEditor.K_LEFT:
@@ -139,6 +159,7 @@ public final class TextField {
 
     /** Cursor position from a click at x (relative to the text start) */
     public void click(Gfx g, int relX, boolean shift) {
+        clamp();
         int pos = scroll;
         while (pos < text.length()) {
             int wNext = g.width(shown(text.substring(scroll, pos + 1)));
@@ -150,7 +171,7 @@ public final class TextField {
     }
 
     private void fitScroll(Gfx g, int width) {
-        if (scroll > text.length()) scroll = text.length();
+        clamp();
         if (cursor < scroll) scroll = cursor;
         while (scroll < cursor && g.width(shown(text.substring(scroll, cursor))) > width) scroll++;
     }
@@ -286,6 +307,7 @@ public final class TextField {
 
     /** Draws the field wrapped over as many lines as the text needs (height = {@link #wrapHeight}) */
     public void drawWrap(Gfx g, int x, int y, int w, boolean focused, boolean blink, java.util.function.Predicate<String> known, boolean plain) {
+        clamp();
         int h = wrapHeight(g, w);
         g.fill(x, y, x + w, y + h, focused ? 0xFFA0A0A0 : 0xFF606060);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, editable ? 0xFF000000 : 0xFF202020);
@@ -319,6 +341,7 @@ public final class TextField {
 
     /** Cursor position from a click in wrapped mode (relative to the field's top left) */
     public void clickWrap(Gfx g, int w, int relX, int relY, boolean shift) {
+        clamp();
         java.util.List<int[]> lines = wrapLines(g, w - 6);
         int li = Math.max(0, Math.min(lines.size() - 1, wrapFirst + (relY - 2) / LINE));
         move(posAt(g, lines, li, relX - 3), shift);
@@ -340,6 +363,8 @@ public final class TextField {
     /** Moves the cursor one wrapped line up (-1) or down (+1); false at the first / last line */
     public boolean moveLine(Gfx g, int d, boolean shift) {
         if (wrapLines == null || g == null) return false;
+        clamp();
+        if (!text.equals(wrapText)) return false; // stale lines: text set since the last draw
         java.util.List<int[]> lines = wrapLines;
         int li = lineOf(lines, cursor);
         int to = li + d;

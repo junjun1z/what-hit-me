@@ -8,9 +8,11 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import io.github.junjun1z.whathitme.core.Platform;
+import io.github.junjun1z.whathitme.core.Safe;
 import io.github.junjun1z.whathitme.core.client.ClientCore;
 import io.github.junjun1z.whathitme.core.client.PackEditor;
 import io.github.junjun1z.whathitme.core.client.TemplateEditor;
+import io.github.junjun1z.whathitme.core.client.TextField;
 import io.github.junjun1z.whathitme.core.config.WhmConfig;
 import io.github.junjun1z.whathitme.core.data.EditorLists;
 import io.github.junjun1z.whathitme.core.pack.PackModel;
@@ -293,6 +295,29 @@ final class PackEditorPlan {
         t.act(() -> e().keyBuilderShow(0, "", 0));
         t.check("damage picker, fire filter", () -> !e().keyBuilderRows().isEmpty() && !e().keyBuilderRows().contains("minecraft:fall"), (Supplier<?>) () -> e().keyBuilderRows());
         shot("picker_damage_fire");
+        // "*" after a long pick: the field's cursor was left past the end (StringIndexOutOfBounds in fitScroll)
+        final int[] errs = new int[1];
+        t.act(() -> {
+            errs[0] = Safe.count("pack editor");
+            e().keyBuilderShow(1, "", -1);
+            e().keyBuilderPick("minecraft:wither_skeleton");
+        });
+        t.sleep(3);
+        t.act(() -> e().press("kb.any"));
+        t.sleep(3);
+        t.check("'*' after a long mob pick draws without errors", () -> "*".equals(e().keyBuilderPart().text) && Safe.count("pack editor") == errs[0],
+            (Supplier<?>) () -> e().keyBuilderPart().text + " errors " + (Safe.count("pack editor") - errs[0]));
+        // text assigned directly (shorter, cursor and selection at the old end): drawing clamps them
+        t.act(() -> {
+            TextField f = e().keyBuilderPart();
+            f.setText("minecraft:a_very_long_mob_id_that_scrolls_the_field_far_to_the_right");
+            f.anchor = 0;
+            f.text = "x";
+        });
+        t.sleep(3);
+        t.check("short text over a long one draws without errors", () -> Safe.count("pack editor") == errs[0] && e().keyBuilderPart().cursor <= 1,
+            (Supplier<?>) () -> "errors " + (Safe.count("pack editor") - errs[0]));
+        t.act(() -> e().keyBuilderPart().setText(""));
         if (itemList) {
             t.act(() -> e().keyBuilderShow(2, "", 0));
             t.check("item picker, weapon filter: sword, no apple", () -> e().keyBuilderRows().contains("minecraft:diamond_sword") && !e().keyBuilderRows().contains("minecraft:apple"),
