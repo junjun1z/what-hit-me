@@ -44,6 +44,8 @@ In the Settings tab each row has the value control (checkbox, number field confi
 | **Commands** | Who may use each command: everyone, operators or nobody |
 | **Personal** | Locks of personal names, tips, ignore list and templates |
 
+Locking `offsetX` or `offsetY` fixes the panel where you put it: players cannot drag it, and nothing is saved in their file. Locking `minimized` removes the `[-]` / `[+]` button. Leave them unlocked to give players a default position they can still move.
+
 The group header shows "n / m locked" and has a checkbox that locks (or, when all are locked, unlocks) the whole group; the Commands header shows "n / m changed" instead. The search field filters rows across groups.
 
 ## Commands {#commands}

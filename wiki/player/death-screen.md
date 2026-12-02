@@ -23,8 +23,8 @@ Damage is shown in **hearts** (`❤`), one heart = 2 health points.
 
 | Action | How |
 |---|---|
-| Move the panel | Drag the header with the mouse. The position is saved when you release the button. |
-| Minimize / restore | Click `[-]` / `[+]`. The state is saved. |
+| Move the panel | Drag the header with the mouse. The position is saved when you release the button. When the modpack locks the position, the panel stays where the pack put it. |
+| Minimize / restore | Click `[-]` / `[+]`. The state is saved. When the modpack locks it, there is no button. |
 | Scroll the timeline | Mouse wheel over the panel (more lines than `maxVisibleLines`). |
 | See the details of a hit | Hover the line. |
 | Copy the recap | Click `[Copy]`. See [Copy Recap](/player/chat#copy-recap). |

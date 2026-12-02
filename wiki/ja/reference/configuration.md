@@ -101,7 +101,7 @@ S:renameMap <
 | キー | 初期値 | 意味 |
 |---|---|---|
 | `anchorPoint` | `CENTER_LEFT` | `TOP_LEFT`、`TOP_RIGHT`、`BOTTOM_LEFT`、`BOTTOM_RIGHT`、`CENTER_LEFT`、`CENTER_RIGHT` |
-| `offsetX` / `offsetY` | `4` / `0` | 基準位置からのずれ（GUI ピクセル）。パネルをドラッグすると保存されます |
+| `offsetX` / `offsetY` | `4` / `0` | 基準位置からのずれ（GUI ピクセル）。パネルをドラッグすると保存されます（modpack がロックしているときは保存されず、ドラッグもできません） |
 | `scale` | `0.85` | パネルの大きさ（0.25 - 3） |
 | `backgroundOpacity` | `0.75` | 背景の不透明度 0.0 - 1.0 |
 | `maxVisibleLines` | `8` | スクロールせずに見える行数（1 - 40） |

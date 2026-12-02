@@ -42,6 +42,8 @@
 
 ![コマンドと個人のグループ：使用可、Modパックがロック、進行で解除](/images/ja/config-commands.webp)
 
+Modpack が `offsetX` / `offsetY` をロックしていると、死亡画面のパネルもドラッグできません。`minimized` をロックしていると、パネルに `[-]` / `[+]` ボタンがありません。
+
 Modpack 制作者は、これらすべてを[パックエディターの設定タブ](/ja/modpack/settings)で設定します。
 
 ### ワールド / サーバー {#world-server}

@@ -101,7 +101,7 @@ Category `layout`, **client file only**.
 | Key | Default | Meaning |
 |---|---|---|
 | `anchorPoint` | `CENTER_LEFT` | `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_RIGHT`, `CENTER_LEFT`, `CENTER_RIGHT` |
-| `offsetX` / `offsetY` | `4` / `0` | Offset from the anchor in GUI pixels, saved when you drag the panel |
+| `offsetX` / `offsetY` | `4` / `0` | Offset from the anchor in GUI pixels, saved when you drag the panel (not when the modpack locks it) |
 | `scale` | `0.85` | Panel scale (0.25 - 3) |
 | `backgroundOpacity` | `0.75` | 0.0 - 1.0 |
 | `maxVisibleLines` | `8` | Lines before scrolling (1 - 40) |

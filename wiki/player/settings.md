@@ -42,6 +42,8 @@ Click a group header to open it. Every key is explained in the [configuration re
 
 ![The Commands and Personal groups: available, locked by the modpack, unlocks with progress](/images/config-commands.webp)
 
+When the modpack locks `offsetX` / `offsetY`, the death screen panel cannot be dragged either; when it locks `minimized`, the panel has no `[-]` / `[+]` button.
+
 Modpack makers set all of this in the [Settings tab of the pack editor](/modpack/settings).
 
 ### World / server

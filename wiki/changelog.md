@@ -25,3 +25,4 @@ The full changelog, also of older versions, is in [CHANGELOG.md on GitHub](https
 - A rule without `match` matched every damage; it is now skipped with a warning.
 - Misspelled rule keys are reported with the key that was probably meant.
 - `/help` on Forge 1.7.10 - 1.12.2 showed an outdated `/whm` usage line.
+- A death screen panel whose position the modpack locks could still be dragged (and the position was saved before it snapped back). A locked panel now stays put and nothing is saved; a locked `minimized` has no `[-]` / `[+]` button ([layout locks](/modpack/settings#groups)).
