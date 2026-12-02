@@ -84,6 +84,49 @@ Then in a resource pack: `assets/mypack/lang/en_us.json`, `ja_jp.json`, ... with
 }
 ```
 
+## Wildcards {#wildcards}
+
+One rule for a whole mod. Every form, the key builder buttons and the pitfalls: [Wildcards](/modpack/wildcards).
+
+### Rename every mob of a mod {#rename-mod-mobs}
+
+```json
+{
+  "rules": [
+    { "match": "*@alexsmobs:*", "then": { "name": "{attacker_name} &7(Alex's Mobs)" } }
+  ]
+}
+```
+
+`*@alexsmobs:*` covers melee, arrows and spells of those mobs; `mob:alexsmobs:*` would cover melee only.
+
+### Hide all damage from a mod until a quest is done {#hide-mod-until-quest}
+
+```json
+{
+  "rules": [
+    { "match": "mekanism:*",   "unless": ["ftbquests:1A2B3C4D5E6F7081"], "then": { "ignore": true } },
+    { "match": "*@mekanism:*", "unless": ["ftbquests:1A2B3C4D5E6F7081"], "then": { "ignore": true } }
+  ]
+}
+```
+
+The first rule takes the damage ids the mod registered, the second every hit by its mobs (they may use vanilla ids like `minecraft:arrow`). There is no `mod:` condition.
+
+### A catch-all tip below the special ones {#catch-all}
+
+```json
+{
+  "rules": [
+    { "match": "minecraft:arrow @minecraft:skeleton", "then": { "hint": "Skeletons keep their distance: close in behind a shield." } },
+    { "match": "mob:*", "then": { "hint": "{attacker_name} hit you in melee." } },
+    { "match": "*", "then": { "hint": "Open /whm to see everything that hit you." } }
+  ]
+}
+```
+
+Rules are read from the top, so `*` goes last.
+
 ## Settings and locks
 
 ### Always show tips and the mod name, never let players post coordinates

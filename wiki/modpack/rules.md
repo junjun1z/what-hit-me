@@ -84,7 +84,7 @@ The rules of all pack files form **one list**: files in [load order](/modpack/pa
 ]
 ```
 
-A death by the Wither gets its name from rule 1, its tip from rule 2 and its death message from rule 3. Put special rules **above** general ones; there is no "most specific wins".
+A death by the Wither gets its name from rule 1, its tip from rule 2 and its death message from rule 3. Put special rules **above** general ones; there is no "most specific wins". How wildcard rules and exact rules interact: [Wildcards: order and priority](/modpack/wildcards#rule-order).
 
 - `hide` counts as one field: the first rule that hides something decides the whole list.
 - `triggers`: only the first rule with triggers runs for a death.

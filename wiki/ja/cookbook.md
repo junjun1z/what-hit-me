@@ -84,6 +84,49 @@
 }
 ```
 
+## ワイルドカード {#wildcards}
+
+mod 全体に 1 つのルール。すべての書き方、キービルダーのボタン、注意点は[ワイルドカード](/ja/modpack/wildcards)を参照。
+
+### ある mod の mob すべてに名前を付ける {#rename-mod-mobs}
+
+```json
+{
+  "rules": [
+    { "match": "*@alexsmobs:*", "then": { "name": "{attacker_name} &7(Alex's Mobs)" } }
+  ]
+}
+```
+
+`*@alexsmobs:*` はその mob の近接・矢・魔法をまとめて含みます。`mob:alexsmobs:*` なら近接だけです。
+
+### クエストを終えるまで、ある mod のダメージをすべて隠す {#hide-mod-until-quest}
+
+```json
+{
+  "rules": [
+    { "match": "mekanism:*",   "unless": ["ftbquests:1A2B3C4D5E6F7081"], "then": { "ignore": true } },
+    { "match": "*@mekanism:*", "unless": ["ftbquests:1A2B3C4D5E6F7081"], "then": { "ignore": true } }
+  ]
+}
+```
+
+1 つ目のルールはその mod が登録したダメージ ID、2 つ目はその mob によるすべての攻撃（`minecraft:arrow` のようなバニラの ID のこともある）です。`mod:` という条件はありません。
+
+### 特別なルールの下に受け皿のヒント {#catch-all}
+
+```json
+{
+  "rules": [
+    { "match": "minecraft:arrow @minecraft:skeleton", "then": { "hint": "スケルトンは距離を取る。盾を構えて近づこう。" } },
+    { "match": "mob:*", "then": { "hint": "{attacker_name} の近接攻撃を受けました。" } },
+    { "match": "*", "then": { "hint": "/whm で受けた攻撃をすべて確認できます。" } }
+  ]
+}
+```
+
+ルールは上から読まれるので、`*` は最後に置きます。
+
 ## 設定とロック {#settings-and-locks}
 
 ### ヒントと mod 名を常に表示し、座標は貼らせない {#always-show}

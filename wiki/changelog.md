@@ -26,3 +26,4 @@ The full changelog, also of older versions, is in [CHANGELOG.md on GitHub](https
 - Misspelled rule keys are reported with the key that was probably meant.
 - `/help` on Forge 1.7.10 - 1.12.2 showed an outdated `/whm` usage line.
 - A death screen panel whose position the modpack locks could still be dragged (and the position was saved before it snapped back). A locked panel now stays put and nothing is saved; a locked `minimized` has no `[-]` / `[+]` button ([layout locks](/modpack/settings#groups)).
+- Wildcards: `@dim:the_*` (dimension wildcard without namespace) matched nothing; players' own `*@*` / `@item:*` keys could lose to `*`. Keys that can never match (`mod:<modid>`, `@item:` without value, two damage ids) are now warned about. The key builder reads `@ITEM:` / `@entity:`, and its `<mod>:*` button works with only the mod filter. See [Wildcards](/modpack/wildcards).

@@ -50,7 +50,7 @@ Long texts wrap and the fields grow, so a long tip or death message is always fu
 | **Items** (every item of every mod) | Weapon, Armor, Tool, Food, Block |
 | **Dimensions** (every level the server has, also ones nobody visited; 1.12.2 and older: registered dimension ids) | |
 
-Every list has a search field and an **All mods** filter. Clicking a row fills that part of the key (damage id, `@entity`, `@item:`, `@dim:`); `*`, `mod:*` and `mob:*` insert wildcards. **Result** shows the finished [match key](/modpack/match-keys).
+Every list has a search field and an **All mods** filter. Clicking a row fills that part of the key (damage id, `@entity`, `@item:`, `@dim:`); `*`, `mod:*` and `mob:*` insert wildcards (what each button writes: [Wildcards: where to click](/modpack/wildcards#key-builder)). **Result** shows the finished [match key](/modpack/match-keys).
 
 ![The mob list with the Boss filter](/images/pack-editor-picker-mobs.webp)
 

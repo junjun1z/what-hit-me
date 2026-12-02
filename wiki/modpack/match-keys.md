@@ -49,7 +49,7 @@ minecraft:arrow@twilightforest:skeleton_druid that mob's arrows
 
 ## Wildcards
 
-Every condition may use `*` (any text) and `?` (one character). Matching is case-insensitive.
+Every condition may use `*` (any text) and `?` (one character). Matching is case-insensitive. **[Wildcards](/modpack/wildcards)** lists every form, the key builder buttons, recipes and pitfalls.
 
 | Key | Matches |
 |---|---|
@@ -66,7 +66,7 @@ Wildcards keep long lists short. Instead of one key per attack of a boss or per 
 
 ## Which key wins?
 
-There is no "most specific key wins". [Rules](/modpack/rules#priority) are checked **from the top**, and for each field the first rule that matches and sets it wins. Put special keys above general ones:
+There is no "most specific key wins" (see [Wildcards: order and priority](/modpack/wildcards#priority)). [Rules](/modpack/rules#priority) are checked **from the top**, and for each field the first rule that matches and sets it wins. Put special keys above general ones:
 
 | Order | Key | Result for the Lich's bolt |
 |---|---|---|
