@@ -43,6 +43,10 @@ Documentation with examples for everything below: the [wiki](https://what-hit-me
 - `/help` on Forge 1.7.10 - 1.12.2 showed an outdated `/whm` usage line (it still listed `ignore`, `rename` and `sethint`).
 - A death screen panel whose position the modpack locks (`offsetX` / `offsetY`) could still be dragged, and the position was written to the player's file before it snapped back. Now a locked panel cannot be dragged and nothing is saved; a locked `minimized` has no `[-]` / `[+]` button.
 - Pack editor, match key builder: pressing `*` (or another shortcut button) after picking a longer id from a list broke the text field (an error in the log, the field drawn wrongly). Text fields now keep the cursor, selection and scroll inside the text whenever it is replaced.
+- Match keys: a dimension wildcard without namespace (`@dim:the_*`, on 1.12.2 `@dim:twilight*` for `dim:twilight_forest`) matched nothing, although the same id without wildcard (`@dim:the_nether`) worked. Wildcards now also try the id without its namespace.
+- Players' own names and tips: `*@*`, `@item:*` and `@dim:*` counted like a bare `*`, so `*` could win over `*@*` for a hit by a mob. Only a damage id made of `*` is left out of "most specific key wins" now; `@*`, `@item:*` and `@dim:*` need an attacker, an item or a dimension and count.
+- Keys that can never match are reported by `/whm reload`, the log and the pack editor: `mod:<modid>` (there is no `mod:` condition; the warning names `<modid>:*`, `mob:<modid>:*` and `@<modid>:*`), a prefix without value (`@item:`), several damage ids in one key.
+- Pack editor: `@ITEM:` / `@DIM:` in capitals and `@entity:` in a key were read as attacker ids by the key builder, the preview and the "matches nothing" warning (the rules themselves were fine). The preview of a key like `mob:*@minecraft:skel*` now tests a skeleton's melee instead of the first mob of the list. The `<mod>:*` button also works with only the mod filter set.
 
 ## [1.3.0]
 

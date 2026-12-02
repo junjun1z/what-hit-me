@@ -14,8 +14,10 @@ import io.github.junjun1z.whathitme.core.config.WhmConfig;
  * spaces, '&amp;' or written directly before an '@' ({@code *@twilightforest:lich}): a damage id ({@code minecraft:lava},
  * {@code mob:minecraft:zombie}), {@code @entity_id} or
  * {@code @mob:entity_id} (the attacker), {@code @item:modid:item_id} (attacker main hand), {@code @dim:dimension_id}.
- * Every condition may use * and ? wildcards. All conditions must match. When several keys match, the one with the most
- * conditions wins (a bare * does not count); on a tie the one with fewer wildcard conditions wins.
+ * Every condition may use * and ? wildcards (case-insensitive). All conditions must match; a condition never matches an
+ * empty value, so {@code @*}, {@code @item:*} and {@code @dim:*} mean "has an attacker / item / dimension". When several
+ * keys match (personal maps only; pack rules go by list order), the one with the most narrowing conditions wins (a
+ * damage id of only * does not narrow); on a tie the one with fewer wildcard conditions wins, then the first.
  */
 public final class MatchKey {
 
@@ -44,15 +46,17 @@ public final class MatchKey {
         }
     }
 
-    private static final int DAMAGE = 0;
-    private static final int ENTITY = 1;
-    private static final int ITEM = 2;
-    private static final int DIM = 3;
+    /** Kinds of a condition */
+    public static final int DAMAGE = 0;
+    public static final int ENTITY = 1;
+    public static final int ITEM = 2;
+    public static final int DIM = 3;
 
     public final String text;
     private final int[] kinds;
     private final Pattern[] patterns;
     private final String[] exact;
+    private final String[] values;
     private final int specificity;
     private final int wildCount;
 
@@ -62,6 +66,7 @@ public final class MatchKey {
         this.kinds = new int[n];
         this.patterns = new Pattern[n];
         this.exact = new String[n];
+        this.values = values.toArray(new String[0]);
         int spec = 0;
         int ex = 0;
         for (int i = 0; i < n; i++) {
@@ -69,7 +74,8 @@ public final class MatchKey {
             String v = values.get(i);
             if (v.indexOf('*') >= 0 || v.indexOf('?') >= 0) {
                 patterns[i] = WhmConfig.glob(v);
-                if (!v.replace("*", "").isEmpty()) spec++;
+                // "*" as damage id matches everything; "@*" still needs an attacker
+                if (!v.replace("*", "").isEmpty() || this.kinds[i] != DAMAGE) spec++;
             } else {
                 exact[i] = v.toLowerCase(Locale.ROOT);
                 spec++;
@@ -115,6 +121,16 @@ public final class MatchKey {
         return kinds.length;
     }
 
+    /** Kind of condition i (DAMAGE, ENTITY, ITEM, DIM) */
+    public int kind(int i) {
+        return kinds[i];
+    }
+
+    /** Value of condition i without its prefix, as written */
+    public String value(int i) {
+        return values[i];
+    }
+
     /** Conditions that narrow the match (a bare * does not) */
     public int specificity() {
         return specificity;
@@ -130,15 +146,18 @@ public final class MatchKey {
     }
 
     private boolean test(int i, String v) {
-        if (patterns[i] != null) return patterns[i].matcher(v).matches();
-        if (exact[i].equals(v.toLowerCase(Locale.ROOT))) return true;
-        // a dimension id without namespace ("the_nether") or a 1.12 name ("DIM-1") also matches
+        if (one(i, v)) return true;
+        // a dimension may be written without namespace: "the_nether", "the_*", 1.12 "twilight_forest" for "dim:twilight_forest"
         if (kinds[i] == DIM) {
-            String lv = v.toLowerCase(Locale.ROOT);
-            int c = lv.indexOf(':');
-            return c >= 0 && lv.substring(c + 1).equals(exact[i]);
+            int c = v.indexOf(':');
+            return c >= 0 && c + 1 < v.length() && one(i, v.substring(c + 1));
         }
         return false;
+    }
+
+    private boolean one(int i, String v) {
+        if (patterns[i] != null) return patterns[i].matcher(v).matches();
+        return exact[i].equals(v.toLowerCase(Locale.ROOT));
     }
 
     public boolean matches(Target t) {
@@ -180,6 +199,32 @@ public final class MatchKey {
         if (bestKey != null) return map.get(bestKey.text);
         if (direct != null) return direct;
         return null;
+    }
+
+    /**
+     * Mistakes in a key that make it match nothing or not what was meant (English, for pack warnings): a prefix without a
+     * value ("@item:"), a "mod:" damage id (there is no mod condition), several damage ids (all must match).
+     */
+    public static List<String> problems(String key) {
+        List<String> out = new ArrayList<>();
+        MatchKey k = parse(key);
+        List<String> damage = new ArrayList<>();
+        String[] prefix = {"", "@", "@item:", "@dim:"};
+        for (int i = 0; i < k.kinds.length; i++) {
+            String v = k.values[i];
+            if (v.isEmpty()) out.add("\"" + prefix[k.kinds[i]] + "\" has no value and never matches");
+            if (k.kinds[i] != DAMAGE) continue;
+            damage.add(v);
+            if (v.toLowerCase(Locale.ROOT).startsWith("mod:")) {
+                String m = v.substring(4).replace("*", "");
+                if (m.endsWith(":")) m = m.substring(0, m.length() - 1);
+                if (m.isEmpty()) m = "<modid>";
+                out.add("\"" + v + "\": there is no mod: condition; use " + m + ":* (damage ids of the mod), mob:" + m + ":* (melee of its mobs) or @"
+                    + m + ":* (any hit by its mobs)");
+            }
+        }
+        if (damage.size() > 1) out.add("\"" + String.join("\" and \"", damage) + "\" are all damage ids: every part of a key must match, so use one rule per damage id");
+        return out;
     }
 
     public static List<MatchKey> parseAll(Iterable<String> keys) {

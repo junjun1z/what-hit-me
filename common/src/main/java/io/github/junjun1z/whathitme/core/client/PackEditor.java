@@ -22,6 +22,7 @@ import io.github.junjun1z.whathitme.core.config.WhmConfig;
 import io.github.junjun1z.whathitme.core.data.DamageRecord;
 import io.github.junjun1z.whathitme.core.data.EditorLists;
 import io.github.junjun1z.whathitme.core.data.Json;
+import io.github.junjun1z.whathitme.core.data.MatchKey;
 import io.github.junjun1z.whathitme.core.pack.PackBackend;
 import io.github.junjun1z.whathitme.core.pack.PackClient;
 import io.github.junjun1z.whathitme.core.pack.PackModel;
@@ -923,16 +924,20 @@ public final class PackEditor implements CoreScreen {
         String ent = "-";
         String item = "-";
         String dim = "";
-        for (String t : tokens(key)) {
-            if (t.startsWith("@item:")) item = t.substring(6);
-            else if (t.startsWith("@dim:")) dim = t.substring(5);
-            else if (t.startsWith("@mob:")) ent = t.substring(5);
-            else if (t.startsWith("@")) ent = t.substring(1);
-            else if (dmg.isEmpty()) dmg = t;
+        MatchKey mk = MatchKey.parse(key);
+        for (int i = 0; i < mk.size(); i++) {
+            String v = mk.value(i);
+            switch (mk.kind(i)) {
+                case MatchKey.ITEM: item = v; break;
+                case MatchKey.DIM: dim = v; break;
+                case MatchKey.ENTITY: ent = v; break;
+                default: if (dmg.isEmpty()) dmg = v;
+            }
         }
-        if (dmg.isEmpty() || dmg.equals("*")) dmg = !ent.equals("-") ? "mob:" + concrete(ent, model.mobs, "minecraft:zombie") : "minecraft:generic";
-        else dmg = concreteDamage(dmg);
         if (ent.indexOf('*') >= 0 || ent.indexOf('?') >= 0) ent = concrete(ent, model.mobs, "minecraft:zombie");
+        if (dmg.isEmpty() || dmg.equals("*")) dmg = !ent.equals("-") ? "mob:" + ent : "minecraft:generic";
+        else if (!ent.equals("-") && (dmg.indexOf('*') >= 0 || dmg.indexOf('?') >= 0) && WhmConfig.glob(dmg).matcher("mob:" + ent).matches()) dmg = "mob:" + ent;
+        else dmg = concreteDamage(dmg);
         if (item.indexOf('*') >= 0 || item.indexOf('?') >= 0) item = concrete(item, model.items, "-");
         if (dim.indexOf('*') >= 0 || dim.indexOf('?') >= 0) dim = concrete(dim, model.dims, "");
         StringBuilder sb = new StringBuilder(dmg);
@@ -1086,49 +1091,34 @@ public final class PackEditor implements CoreScreen {
 
     // ------------------------------------------------------------ checks shown under the fields
 
-    static List<String> tokens(String key) {
-        List<String> out = new ArrayList<>();
-        StringBuilder cur = new StringBuilder();
-        for (int i = 0; i < key.length(); i++) {
-            char c = key.charAt(i);
-            if (c == ' ' || c == '&' || c == '\t') {
-                if (cur.length() > 0) out.add(cur.toString());
-                cur.setLength(0);
-            } else if (c == '@' && cur.length() > 0) {
-                out.add(cur.toString());
-                cur.setLength(0);
-                cur.append(c);
-            } else cur.append(c);
-        }
-        if (cur.length() > 0) out.add(cur.toString());
-        return out;
-    }
-
     /** Warning when a match key part matches nothing the server listed (null = fine or unknown lists) */
     public String keyProblem(String key) {
         if (key.trim().isEmpty() || model.damage.isEmpty()) return null;
-        for (String t : tokens(key)) {
+        MatchKey mk = MatchKey.parse(key);
+        int damageParts = 0;
+        for (int i = 0; i < mk.size(); i++) {
             List<String[]> rows;
-            String pat;
-            if (t.startsWith("@item:")) {
-                rows = model.items;
-                pat = t.substring(6);
-            } else if (t.startsWith("@dim:")) {
-                rows = model.dims;
-                pat = t.substring(5);
-            } else if (t.startsWith("@")) {
-                rows = model.mobs;
-                pat = t.startsWith("@mob:") ? t.substring(5) : t.substring(1);
-            } else {
-                rows = null;
-                pat = t;
+            String pat = mk.value(i);
+            String t;
+            switch (mk.kind(i)) {
+                case MatchKey.ITEM: rows = model.items; t = "@item:" + pat; break;
+                case MatchKey.DIM: rows = model.dims; t = "@dim:" + pat; break;
+                case MatchKey.ENTITY: rows = model.mobs; t = "@" + pat; break;
+                default: rows = null; t = pat; damageParts++;
             }
-            if (pat.equals("*") || pat.isEmpty()) continue;
+            if (pat.isEmpty()) return tr("whathitme.pack.warn.emptypart", t);
+            if (rows == null && pat.toLowerCase(Locale.ROOT).startsWith("mod:")) {
+                String m = pat.substring(4).replace("*", "").replace(":", "");
+                return tr("whathitme.pack.warn.modprefix", m.isEmpty() ? "modid" : m);
+            }
+            if (damageParts > 1) return tr("whathitme.pack.warn.twodamage");
+            if (pat.equals("*")) continue;
             java.util.regex.Pattern p = WhmConfig.glob(pat);
             boolean hit = false;
             if (rows != null) {
                 if (rows.isEmpty()) continue;
-                for (String[] r : rows) if (p.matcher(r[0]).matches()) hit = true;
+                for (String[] r : rows) if (p.matcher(r[0]).matches() || mk.kind(i) == MatchKey.DIM && r[0].indexOf(':') >= 0
+                    && p.matcher(r[0].substring(r[0].indexOf(':') + 1)).matches()) hit = true;
             } else {
                 for (String[] r : model.damage) if (p.matcher(r[0]).matches()) hit = true;
                 if (!hit) for (String[] r : model.mobs) if (p.matcher("mob:" + r[0]).matches()) hit = true;
@@ -2932,12 +2922,15 @@ public final class PackEditor implements CoreScreen {
                 new PickList("items", model.items, EditorLists.ITEM_KINDS,
                     new int[] {EditorLists.ITEM_WEAPON, EditorLists.ITEM_ARMOR, EditorLists.ITEM_TOOL, EditorLists.ITEM_FOOD, EditorLists.ITEM_BLOCK}),
                 new PickList("dims", model.dims, new String[0], new int[0])};
-            for (String t : tokens(initial == null ? "" : initial)) {
-                if (t.startsWith("@item:")) item.setText(t.substring(6));
-                else if (t.startsWith("@dim:")) dim.setText(t.substring(5));
-                else if (t.startsWith("@mob:")) ent.setText(t.substring(5));
-                else if (t.startsWith("@")) ent.setText(t.substring(1));
-                else if (dmg.text.isEmpty()) dmg.setText(t);
+            MatchKey mk = MatchKey.parse(initial);
+            for (int i = 0; i < mk.size(); i++) {
+                String v = mk.value(i);
+                switch (mk.kind(i)) {
+                    case MatchKey.ITEM: item.setText(v); break;
+                    case MatchKey.DIM: dim.setText(v); break;
+                    case MatchKey.ENTITY: ent.setText(v); break;
+                    default: if (dmg.text.isEmpty()) dmg.setText(v);
+                }
             }
             dmg.placeholder = tr("whathitme.pack.builder.dmg");
             ent.placeholder = tr("whathitme.pack.builder.ent");
@@ -3082,6 +3075,11 @@ public final class PackEditor implements CoreScreen {
             int bx = x0;
             int sel = pl.box.selected;
             String selId = sel >= 0 && sel < pl.raw.size() ? pl.raw.get(sel)[0] : "";
+            // nothing picked in the filtered list: the mod of the mod filter (its first row)
+            if (!pl.mod.isEmpty()) {
+                List<Integer> vis = pl.box.visible();
+                if (!vis.isEmpty() && !vis.contains(sel)) selId = pl.raw.get(vis.get(0))[0];
+            }
             String mod = selId.indexOf(':') > 0 ? selId.substring(0, selId.indexOf(':')) : "";
             final String fmod = mod;
             bx += ui.button("kb.any", "*", bx, y, 16, true, () -> {
@@ -3464,6 +3462,11 @@ public final class PackEditor implements CoreScreen {
     /** Text field of the shown list in the open match-key builder, null without one (self-test) */
     public TextField keyBuilderPart() {
         return dialog instanceof KeyDialog ? ((KeyDialog) dialog).part() : null;
+    }
+
+    /** Result line of the open match-key builder, null without one (self-test) */
+    public String keyBuilderResult() {
+        return dialog instanceof KeyDialog ? ((KeyDialog) dialog).result.text : null;
     }
 
     /** Picks a row of the open match-key builder by id (self-test) */

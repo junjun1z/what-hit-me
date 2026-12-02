@@ -119,6 +119,11 @@ public final class SelfTest {
             new PackEditorPlan(this).plan();
             return true;
         }
+        if (mode.equals("sp-wild")) {
+            // wildcards in match keys: matcher, JSON rules, key builder buttons, personal lists
+            new WildcardPlan(this).plan();
+            return true;
+        }
         if (mode.equals("sp-rules")) {
             // only the progression rules section (development shortcut)
             loadWorld("whm_selftest");

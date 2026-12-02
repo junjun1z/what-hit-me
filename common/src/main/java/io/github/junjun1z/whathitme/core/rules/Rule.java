@@ -232,6 +232,7 @@ public final class Rule {
             warnings.add(source + ": rule without \"match\" is ignored (use \"*\" for every damage)");
             return null;
         }
+        for (String w : MatchKey.problems(match)) warnings.add(source + ": match " + w);
         Conds c = Conds.read(o);
         Branch t = Branch.read(o.get("then"), source + " then", warnings);
         Branch e = Branch.read(o.get("else"), source + " else", warnings);

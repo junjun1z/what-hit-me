@@ -134,7 +134,6 @@ public final class WhmConfig {
         public float minDamageThreshold;
         public float heavyHitThreshold;
         public List<String> ignoredDamageIds = Collections.emptyList();
-        private List<Pattern> ignorePatterns = Collections.emptyList();
         public Map<String, String> renameMap = Collections.emptyMap();
         public Map<String, String> hintMap = Collections.emptyMap();
 
@@ -285,12 +284,6 @@ public final class WhmConfig {
             if (!personalLists()) return;
             String[] ign = backend.getList(IGNORED);
             ignoredDamageIds = Collections.unmodifiableList(new ArrayList<>(Arrays.asList(ign)));
-            List<Pattern> pats = new ArrayList<>();
-            for (String s : ign) {
-                String t = s.trim();
-                if (!t.isEmpty()) pats.add(glob(t));
-            }
-            ignorePatterns = pats;
             renameMap = parseMap(backend.getList(RENAME));
             hintMap = parseMap(backend.getList(HINT));
         }
@@ -298,12 +291,6 @@ public final class WhmConfig {
         /** Applies the values again (the pack settings in use changed) */
         public final synchronized void reapply() {
             read();
-        }
-
-        public boolean isIgnored(String id) {
-            List<Pattern> pats = ignorePatterns;
-            for (Pattern p : pats) if (p.matcher(id).matches()) return true;
-            return false;
         }
 
         public synchronized void save() {
