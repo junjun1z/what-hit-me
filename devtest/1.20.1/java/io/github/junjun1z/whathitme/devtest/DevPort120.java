@@ -169,6 +169,12 @@ public class DevPort120 implements DevPort {
     }
 
     @Override
+    public void clickToServer(String cmd) {
+        // Screen#handleComponentClicked: Forge 1.20.1 does not run client commands from here
+        mc().player.connection.sendUnsignedCommand(cmd.startsWith("/") ? cmd.substring(1) : cmd);
+    }
+
+    @Override
     public boolean inPlayerList(String name) {
         return mc().getConnection() != null && mc().getConnection().getPlayerInfo(name) != null;
     }

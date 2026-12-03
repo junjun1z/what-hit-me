@@ -445,6 +445,11 @@ public final class ClientCore {
             io.github.junjun1z.whathitme.core.pack.PackClient.onChunk(msg);
             return;
         }
+        if (Packets.Message.CLIENT_RUN.equals(msg.key)) {
+            // a chat button the loader sent to the server instead of the client command ([Mute], [Copy ID], [Copy Recap])
+            if (msg.args.length > 0 && CommandText.INTERNAL.contains(msg.args[0].toLowerCase(Locale.ROOT))) execute(msg.args);
+            return;
+        }
         print(Msg.LOCAL.tr(msg.error ? Fmt.RED : Fmt.GREEN, msg.key, (Object[]) msg.args));
     }
 
@@ -466,6 +471,21 @@ public final class ClientCore {
 
     private static void request(int kind, String arg) {
         port.send(new Packets.Request(kind, arg));
+    }
+
+    /** A clicked chat command: /whm ... runs as the client command (true), anything else is left to the game */
+    public static boolean chatClick(String command) {
+        if (command == null) return false;
+        String c = command.trim();
+        if (c.startsWith("/")) c = c.substring(1);
+        String low = c.toLowerCase(Locale.ROOT);
+        String rest;
+        if (low.equals("whm") || low.equals("whathitme")) rest = "";
+        else if (low.startsWith("whm ")) rest = c.substring(4);
+        else if (low.startsWith("whathitme ")) rest = c.substring(10);
+        else return false;
+        execute(Completion.args(rest));
+        return true;
     }
 
     /**
@@ -572,8 +592,14 @@ public final class ClientCore {
                 // [Mute] chat button: personal ignore list (edited in personal mode otherwise)
                 if (personalLocked("ignore")) throw CommandText.err(m, "whathitme.personal.locked");
                 if (args.length < 2) break;
-                boolean ign = cfg.toggleIgnore(args[1]);
-                print(m.tr(Fmt.YELLOW, ign ? "whathitme.ignore.added" : "whathitme.ignore.removed", args[1]));
+                String key = Completion.join(args, 1).trim();
+                if (io.github.junjun1z.whathitme.core.data.MatchKey.invalid(key) != null && !cfg.ignoredDamageIds.contains(key)) {
+                    throw CommandText.err(m, "whathitme.pack.err.badkey", key);
+                }
+                boolean ign = cfg.toggleIgnore(key);
+                print(m.tr(Fmt.YELLOW, ign ? "whathitme.ignore.added" : "whathitme.ignore.removed", key));
+                // the server leaves it out of /whm stats at once
+                if (server) sendIgnore();
                 break;
             }
             case "config":

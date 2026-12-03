@@ -113,6 +113,10 @@ public final class ForgeClient {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public void onMousePressed(ScreenEvent.MouseButtonPressed.Pre event) {
+        if (io.github.junjun1z.whathitme.mc.ClientPortMc.chatClick(event.getScreen(), event.getButton(), event.getMouseX(), event.getMouseY())) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getScreen() instanceof DeathScreen && DeathPanel.INSTANCE.mouseDown(event.getButton(), event.getMouseX(), event.getMouseY())) event.setCanceled(true);
     }
 

@@ -81,7 +81,7 @@ public final class CommandText {
         // causes the reader ignores are not listed
         java.util.List<io.github.junjun1z.whathitme.core.data.Stats.Cause> top = new java.util.ArrayList<>();
         for (io.github.junjun1z.whathitme.core.data.Stats.Cause c : st.top(io.github.junjun1z.whathitme.core.data.Stats.MAX_CAUSES)) {
-            if (top.size() < 5 && !f.o.ignored(c.id)) top.add(c);
+            if (top.size() < 5 && !f.o.ignored(causeTarget(c))) top.add(c);
         }
         if (top.isEmpty()) {
             // only ignored causes: no list, but not "no deaths" either
@@ -91,13 +91,26 @@ public final class CommandText {
         out.add(m.tr(Fmt.GOLD, "whathitme.stats.top"));
         int i = 1;
         for (io.github.junjun1z.whathitme.core.data.Stats.Cause c : top) {
-            String ren = f.o.rename(c.id);
-            Txt name = ren != null ? f.custom(ren) : c.id.startsWith("mob:") && !c.name.isEmpty() ? m.name(c.nameKey, c.name) : f.typeName(c.name);
+            io.github.junjun1z.whathitme.core.data.MatchKey.Target t = causeTarget(c);
+            String ren = f.o.rename(t);
+            // a rule that hides the damage id or the attacker hides the cause name too (no spoiler in the stats)
+            io.github.junjun1z.whathitme.core.rules.RuleEval.Resolved r = f.o.resolved(t);
+            int hide = r == null ? 0 : r.hide;
+            boolean idHidden = (hide & io.github.junjun1z.whathitme.core.data.RuleMark.H_DAMAGE_ID) != 0;
+            boolean hidden = idHidden || ((hide & io.github.junjun1z.whathitme.core.data.RuleMark.H_ATTACKER) != 0 && !t.entityId.isEmpty());
+            Txt name = ren != null ? f.custom(ren) : hidden ? Txt.lit("???")
+                : c.id.startsWith("mob:") && !c.name.isEmpty() ? m.name(c.nameKey, c.name) : f.typeName(c.name);
             Txt line = m.tr(Fmt.WHITE, "whathitme.stats.line", i++, name, c.deaths);
-            line.hover(m.tr("whathitme.hover.id", c.id));
+            if (!idHidden) line.hover(m.tr("whathitme.hover.id", c.id));
             out.add(line);
         }
         return out;
+    }
+
+    /** What rules match for a cause of death: its damage id and the attacker of the last such death */
+    private static io.github.junjun1z.whathitme.core.data.MatchKey.Target causeTarget(io.github.junjun1z.whathitme.core.data.Stats.Cause c) {
+        String ent = c.attacker.isEmpty() && c.id.startsWith("mob:") ? c.id.substring(4) : c.attacker;
+        return new io.github.junjun1z.whathitme.core.data.MatchKey.Target(c.id, ent, "", "");
     }
 
     public static void config(Sink out, Msg m, WhmConfig.Base cfg, String[] args) {

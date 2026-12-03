@@ -157,7 +157,9 @@ public final class RuleMark {
         String type = r.damageType;
         // melee ids name the attacker
         String damageId = id || (atk && r.damageId.startsWith("mob:")) ? HIDDEN_ID : r.damageId;
-        if (atk && ("mob".equals(type) || "player".equals(type))) type = "mob";
+        // the damage type names the damage id and an attacker's attack or projectile ("Lich Bolt"): hidden with them
+        boolean byEntity = !r.attackerName.isEmpty() || !r.attackerId.isEmpty() || !r.directName.isEmpty() || r.damageId.startsWith("mob:");
+        if (id || (atk && byEntity)) type = HIDDEN_ID;
         return new DamageRecord(r.time, damageId, type, atk ? "" : r.attackerName, atk ? "" : r.attackerKey, atk ? "" : r.attackerId,
             atk ? "" : r.directName, mod ? "" : r.modId, mod ? "" : r.modName, r.raw, r.actual, r.absorbed, flags, dist ? -1f : r.distance,
             wpn ? "" : r.weaponName, wpn ? "" : r.weaponKey, wpn ? "" : r.weaponEnchants, own ? "" : r.ownerName, r.hits, r.healthAfter, r.maxHealth,

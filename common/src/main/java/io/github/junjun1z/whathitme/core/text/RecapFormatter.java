@@ -54,6 +54,8 @@ public final class RecapFormatter {
     // ---------------------------------------------------------------- names
 
     public Txt typeName(String damageType) {
+        // a rule hid the damage id or the attacker
+        if (RuleMark.HIDDEN_ID.equals(damageType)) return Msg.str("???");
         String key = "whathitme.damage." + damageType;
         if (m.has(key)) return m.tr(key);
         return Msg.str(pretty(damageType));
@@ -731,15 +733,17 @@ public final class RecapFormatter {
 
     /** [Copy Recap]: the plain recap, plus the equipment block as Markdown (includeEquipmentInCopy) */
     public String copyText(Snapshot s, long now, Lang lang) {
+        // copied text has no clickable button labels ([Copy ID] [Mute], [Copy Recap])
+        if (o.on(Flag.ACTION_BUTTONS)) return new RecapFormatter(m, o.without(Flag.ACTION_BUTTONS)).copyText(s, now, lang);
         s = shown(s);
         List<Txt> custom = custom(Template.COPY, s.key(), s, now, 1);
         if (custom != null) return plain(custom, lang);
         return plain(fullRecap(s, now, null), lang) + equipmentBlock(s, lang);
     }
 
-    /** The recap lines as /whm last shows them */
+    /** The recap lines as /whm last shows them, without buttons ({recap} of the copy template) */
     public List<Txt> builtinRecap(Snapshot s, long now) {
-        return fullRecap(s, now, null);
+        return o.on(Flag.ACTION_BUTTONS) ? new RecapFormatter(m, o.without(Flag.ACTION_BUTTONS)).fullRecap(s, now, null) : fullRecap(s, now, null);
     }
 
     /** The Markdown equipment block of [Copy Recap] ("" when off or unknown), starting with a line break */

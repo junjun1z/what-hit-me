@@ -608,6 +608,8 @@ public final class PackEditor implements CoreScreen {
     public String draftError() {
         if (draft == null) return null;
         if (draft.key.text.trim().isEmpty()) return tr("whathitme.pack.err.nomatch");
+        // half-typed keys such as "a" never match: never save them (Enter, Esc, switching entries)
+        if (MatchKey.invalid(draft.key.text.trim()) != null) return tr("whathitme.pack.err.badkey", draft.key.text.trim());
         if (personal && draft.then.isEmpty(true)) return tr("whathitme.pack.err.nothing");
         for (TextField f : condFields()) {
             String p = condProblem(f.text);

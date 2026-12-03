@@ -224,7 +224,31 @@ public final class MatchKey {
             }
         }
         if (damage.size() > 1) out.add("\"" + String.join("\" and \"", damage) + "\" are all damage ids: every part of a key must match, so use one rule per damage id");
+        for (int i = 0; i < k.kinds.length; i++) {
+            if (noNamespace(k.kinds[i], k.values[i])) out.add("\"" + prefix[k.kinds[i]] + k.values[i] + "\" has no namespace (modid:) and never matches");
+        }
         return out;
+    }
+
+    /** A damage / entity / item value without "modid:" and without wildcard: ids always have a namespace */
+    private static boolean noNamespace(int kind, String v) {
+        return kind != DIM && !v.isEmpty() && v.indexOf(':') < 0 && v.indexOf('*') < 0 && v.indexOf('?') < 0;
+    }
+
+    /**
+     * Why a key can never match anything (empty, a part without value, a damage / entity / item part without namespace
+     * and wildcard such as a stray "a"), null = it can match. English, for logs and editor errors.
+     */
+    public static String invalid(String key) {
+        MatchKey k = parse(key);
+        if (k.kinds.length == 0) return "empty key";
+        String[] prefix = {"", "@", "@item:", "@dim:"};
+        for (int i = 0; i < k.kinds.length; i++) {
+            String v = k.values[i];
+            if (v.isEmpty()) return "\"" + prefix[k.kinds[i]] + "\" has no value";
+            if (noNamespace(k.kinds[i], v)) return "\"" + prefix[k.kinds[i]] + v + "\" has no namespace (modid:)";
+        }
+        return null;
     }
 
     public static List<MatchKey> parseAll(Iterable<String> keys) {

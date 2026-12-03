@@ -105,6 +105,11 @@ public interface DevPort {
     /** Sends a chat line / "/command" straight to the server */
     void say(String text);
 
+    /** A clicked chat command as the game sends it without the mod's chat hook (1.19+: an unsigned command to the server) */
+    default void clickToServer(String cmd) {
+        say(cmd);
+    }
+
     boolean inPlayerList(String name);
 
     void screenshot(String name);

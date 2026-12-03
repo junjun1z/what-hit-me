@@ -88,8 +88,21 @@ public final class DeathPanel {
         }
     }
 
+    /** The formatter of the last frames: options parse every personal key and rule, not needed 60 times a second */
+    private RecapFormatter cachedFormatter;
+    private long cachedAt;
+
+    private RecapFormatter formatter() {
+        long now = System.currentTimeMillis();
+        if (cachedFormatter == null || now - cachedAt > 250L || now < cachedAt) {
+            cachedFormatter = ClientCore.formatter();
+            cachedAt = now;
+        }
+        return cachedFormatter;
+    }
+
     private void renderImpl(Gfx g, int screenW, int screenH, int mouseX, int mouseY) {
-        RecapFormatter f = ClientCore.formatter();
+        RecapFormatter f = formatter();
         if (!f.o.on(Flag.DEATH_SCREEN_PANEL)) return;
         WhmConfig.Client cfg = WhmConfig.client;
         Lang lang = lang();

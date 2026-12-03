@@ -129,6 +129,11 @@ public final class SelfTest {
             new IgnorePlan(this).plan();
             return true;
         }
+        if (mode.equals("sp-fix")) {
+            // 2.0 pre-release fixes: chat buttons through the server, copy text, junk keys, hidden names
+            new FixPlan(this).plan();
+            return true;
+        }
         if (mode.equals("sp-rules")) {
             // only the progression rules section (development shortcut)
             loadWorld("whm_selftest");

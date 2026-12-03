@@ -29,6 +29,8 @@ public final class Stats {
         public final String id;
         public String name;
         public String nameKey;
+        /** Entity id of the attacker of the last such death ("" = none): rules with @entity keys apply in /whm stats */
+        public String attacker = "";
         public int deaths;
 
         Cause(String id, String name, String nameKey) {
@@ -100,6 +102,7 @@ public final class Stats {
                 if (cid.isEmpty() || s.causes.size() >= MAX_CAUSES) continue;
                 Cause cause = new Cause(cid, Json.str(c.get("name"), ""), Json.str(c.get("nameKey"), ""));
                 cause.deaths = (int) Json.num(c.get("deaths"), 0);
+                cause.attacker = Json.str(c.get("attacker"), "");
                 s.causes.put(cid, cause);
             }
             for (Object o : Json.list(root.get("triggersRun"))) s.triggersRun.add(Json.str(o, ""));
@@ -122,6 +125,7 @@ public final class Stats {
                 m.put("name", c.name);
                 m.put("nameKey", c.nameKey);
                 m.put("deaths", c.deaths);
+                if (!c.attacker.isEmpty()) m.put("attacker", c.attacker);
                 list.add(m);
             }
             root.put("causes", list);
@@ -158,6 +162,7 @@ public final class Stats {
         }
         c.name = mob ? k.attackerName : k.damageType;
         c.nameKey = mob ? k.attackerKey : "";
+        c.attacker = k.attackerId;
         c.deaths++;
     }
 

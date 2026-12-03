@@ -145,9 +145,17 @@ public final class DisplayOptions {
         return rules == null ? null : rules.resolve(t);
     }
 
+    /** The pack rule fields for a target without a record (null = no rules) */
+    public RuleEval.Resolved resolved(MatchKey.Target t) {
+        return resolve(t);
+    }
+
     /** Ignored personally or by a pack rule */
     public boolean ignored(String id) {
-        MatchKey.Target t = MatchKey.Target.id(id);
+        return ignored(MatchKey.Target.id(id));
+    }
+
+    public boolean ignored(MatchKey.Target t) {
         if (MatchKey.any(ignore, t)) return true;
         RuleEval.Resolved r = resolve(t);
         return r != null && r.ignored();

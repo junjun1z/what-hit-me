@@ -220,7 +220,9 @@ public final class PackPersonal implements PackBackend {
             switch (o) {
                 case "entry.put": {
                     if (key == null || key.isEmpty()) throw new PackStore.Fail("whathitme.pack.err.empty");
-                    if (key.length() > PackStore.MAX_KEY || key.indexOf('=') >= 0) throw new PackStore.Fail("whathitme.pack.err.badkey", key);
+                    if (key.length() > PackStore.MAX_KEY || key.indexOf('=') >= 0 || io.github.junjun1z.whathitme.core.data.MatchKey.invalid(key) != null) {
+                        throw new PackStore.Fail("whathitme.pack.err.badkey", key);
+                    }
                     boolean exists = false;
                     for (Map<String, String> x : m) if (x.containsKey(key)) exists = true;
                     if (exists && (oldKey == null || !oldKey.equals(key))) throw new PackStore.Fail("whathitme.pack.err.exists", key);

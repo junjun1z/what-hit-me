@@ -252,7 +252,10 @@ public final class Packets {
         public void write(WireOut o) {
             o.writeByte(kind);
             int max = kind == PACK ? Integer.MAX_VALUE : kind == IGNORE ? MAX_IGNORE : 256;
-            o.writeString(arg.length() > max ? arg.substring(0, max) : arg);
+            String a = arg.length() > max ? arg.substring(0, max) : arg;
+            // a cut ignore list ends at a whole key ("*@mod:boss" cut to "*" would ignore everything)
+            if (kind == IGNORE && a.length() < arg.length()) a = a.substring(0, Math.max(0, a.lastIndexOf(10)));
+            o.writeString(a);
         }
 
         static Request read(WireIn in) {
@@ -613,6 +616,8 @@ public final class Packets {
 
     /** A short translated reply (errors, confirmations) */
     public static final class Message implements Packet {
+        /** Key of a message that runs a client-only /whm subcommand (args = the command) on a client with the mod */
+        public static final String CLIENT_RUN = "whathitme.client.run";
         public final boolean error;
         public final String key;
         public final String[] args;

@@ -104,6 +104,16 @@ public final class WhmConfig {
     public static final Setting HEAVY_HIT = Setting.decimal(CAT_FILTERS, "heavyHitThreshold", 0.8f, 0.05f, 100f,
         "A single hit taking at least this part of your max health is a heavy hit (0.8 = 80%).");
     public static final Setting IGNORED = Setting.list(CAT_FILTERS, "ignoredDamageIds", "Personal: match keys to hide, also from totals and counts (wildcard * allowed), e.g. minecraft:cactus or mob:minecraft:* (personal mode, [Mute] button).");
+    /** The ignore keys that can match something (trimmed; stray keys like "a" are left out) */
+    public static List<String> validIgnores(String[] keys) {
+        List<String> out = new ArrayList<>();
+        for (String k : keys) {
+            String t = k == null ? "" : k.trim();
+            if (!t.isEmpty() && io.github.junjun1z.whathitme.core.data.MatchKey.invalid(t) == null && !out.contains(t)) out.add(t);
+        }
+        return out;
+    }
+
     public static final Setting RENAME = Setting.list(CAT_FILTERS, "renameMap",
         "Personal display names, one per line: \"match key = Custom Name\" (personal mode). & or section sign color codes work; \"lang:your.translation.key\" is translated. Wildcards (*) are allowed.");
     public static final Setting HINT = Setting.list(CAT_FILTERS, "hintMap",
@@ -282,8 +292,7 @@ public final class WhmConfig {
             heavyHitThreshold = decimal(effective(HEAVY_HIT), HEAVY_HIT);
             backend.categoryComment(CAT_FILTERS, COMMENT_FILTERS);
             if (!personalLists()) return;
-            String[] ign = backend.getList(IGNORED);
-            ignoredDamageIds = Collections.unmodifiableList(new ArrayList<>(Arrays.asList(ign)));
+            ignoredDamageIds = Collections.unmodifiableList(validIgnores(backend.getList(IGNORED)));
             renameMap = parseMap(backend.getList(RENAME));
             hintMap = parseMap(backend.getList(HINT));
         }
@@ -305,7 +314,8 @@ public final class WhmConfig {
 
         /** Adds or removes an id in ignoredDamageIds. @return true when it is ignored now */
         public synchronized boolean toggleIgnore(String id) {
-            List<String> list = new ArrayList<>(Arrays.asList(backend.getList(IGNORED)));
+            // keys that can never match (e.g. a stray "a") are dropped while the list is rewritten
+            List<String> list = validIgnores(backend.getList(IGNORED));
             boolean now;
             if (list.remove(id)) {
                 now = false;

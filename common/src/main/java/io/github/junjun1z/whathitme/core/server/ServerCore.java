@@ -1142,10 +1142,14 @@ public final class ServerCore {
         DisplayOptions o = new DisplayOptions(maskFor(p), clientActions, c.summarySeconds).rules(RuleEval.of(p)).templates(pack.templates).packTemplates(pack.templates);
         if (p != null) {
             if (!pack.settings.personalLocked("ignore")) {
-                o.ignore(Safe.get("personal ignore", p::personalIgnored, Collections.<String>emptyList()));
-                // the list a client with the mod sent (its [Mute] / personal mode entries)
-                PlayerHistory h = Safe.get("client ignore", () -> tracker().peek(p.uuid()), null);
-                if (h != null) o.ignore(h.clientIgnore);
+                // a client with the mod keeps its own list ([Mute] / personal mode) and sends it; the list stored on the
+                // server is the one of players without the mod
+                if (tracker().isModded(p.uuid())) {
+                    PlayerHistory h = Safe.get("client ignore", () -> tracker().peek(p.uuid()), null);
+                    if (h != null) o.ignore(h.clientIgnore);
+                } else {
+                    o.ignore(Safe.get("personal ignore", p::personalIgnored, Collections.<String>emptyList()));
+                }
             }
             o.player(Safe.get("player name", p::name, ""));
         }
@@ -1191,6 +1195,12 @@ public final class ServerCore {
         String sub = args.length == 0 ? "history" : args[0].toLowerCase(Locale.ROOT);
         long now = System.currentTimeMillis();
         WhmConfig.Common c = WhmConfig.common;
+        // chat buttons of a client with the mod arrive here where the loader does not run client commands from clicks
+        // (Forge 1.19+ sends clicked commands to the server): the client runs them itself (its own list, its clipboard)
+        if (CommandText.INTERNAL.contains(sub) && args.length > 0 && modded(sender) && tracker().protocol(player.uuid()) >= Packets.PROTOCOL) {
+            deliver(player, new Packets.Message(false, Packets.Message.CLIENT_RUN, args));
+            return;
+        }
         requireAccess(sub, m, sender);
         switch (sub) {
             case "history": {
@@ -1238,8 +1248,13 @@ public final class ServerCore {
                 if (player == null) throw CommandText.err(m, "whathitme.error.player");
                 if (WhmConfig.pack.settings.personalLocked("ignore")) throw CommandText.err(m, "whathitme.personal.locked");
                 if (args.length < 2) break;
-                boolean ign = player.togglePersonalIgnore(args[1]);
-                sender.send(m.tr(Fmt.YELLOW, ign ? "whathitme.ignore.added" : "whathitme.ignore.removed", args[1]));
+                String key = Completion.join(args, 1).trim();
+                if (io.github.junjun1z.whathitme.core.data.MatchKey.invalid(key) != null
+                    && !Safe.get("personal ignore", player::personalIgnored, Collections.<String>emptyList()).contains(key)) {
+                    throw CommandText.err(m, "whathitme.pack.err.badkey", key);
+                }
+                boolean ign = player.togglePersonalIgnore(key);
+                sender.send(m.tr(Fmt.YELLOW, ign ? "whathitme.ignore.added" : "whathitme.ignore.removed", key));
                 break;
             }
             case "config": {

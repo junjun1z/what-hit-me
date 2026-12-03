@@ -199,4 +199,16 @@ public abstract class ClientPortMc implements io.github.junjun1z.whathitme.core.
     public void disconnect(io.github.junjun1z.whathitme.core.text.Txt reason) {
         if (mc().getConnection() != null) mc().getConnection().getConnection().disconnect(McText.of(reason));
     }
+
+    /**
+     * A /whm link clicked in the chat screen runs as the client command: these loaders send clicked commands straight
+     * to the server (Forge 1.19 - 1.21.5, some NeoForge versions), where [Mute] / [Copy ID] / [Copy Recap] do not work.
+     */
+    public static boolean chatClick(net.minecraft.client.gui.screens.Screen s, int button, double x, double y) {
+        if (button != 0 || !(s instanceof net.minecraft.client.gui.screens.ChatScreen)) return false;
+        net.minecraft.network.chat.Style st = mc().gui.getChat().getClickedComponentStyleAt(x, y);
+        net.minecraft.network.chat.ClickEvent e = st == null ? null : st.getClickEvent();
+        if (!(e instanceof net.minecraft.network.chat.ClickEvent.RunCommand rc)) return false;
+        return io.github.junjun1z.whathitme.core.client.ClientCore.chatClick(rc.command());
+    }
 }

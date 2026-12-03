@@ -227,6 +227,19 @@ final class MultiplayerPlan {
     private void v12(boolean serverMod) {
         t.cmd("/whm copyrecap", "Death recap copied", 40);
         t.waitFor("copy recap has the equipment block", () -> p.clipboard().contains("## Equipment") && p.clipboard().contains("Max health"), 40);
+        t.check("copy recap has no button labels", () -> !p.clipboard().contains("[Copy ID]") && !p.clipboard().contains("[Copy Recap]"), (Supplier<?>) p::clipboard);
+        // chat buttons: the click hook runs them on the client; a click that still reaches a server with the mod comes back
+        t.clearChat();
+        t.act(() -> io.github.junjun1z.whathitme.core.client.ClientCore.chatClick("/whm copy whmt:clicked"));
+        t.waitFor("chat click hook: [Copy ID] copies on the client", () -> "whmt:clicked".equals(p.clipboard()), 40);
+        if (serverMod) {
+            t.clearChat();
+            t.act(() -> p.clickToServer("/whm mute minecraft:fall"));
+            t.waitFor("[Mute] sent to the server comes back to the client list", () -> io.github.junjun1z.whathitme.core.config.WhmConfig.client.ignoredDamageIds
+                .contains("minecraft:fall"), 60);
+            t.act(() -> p.clickToServer("/whm mute minecraft:fall"));
+            t.waitFor("[Mute] again removes it", () -> !io.github.junjun1z.whathitme.core.config.WhmConfig.client.ignoredDamageIds.contains("minecraft:fall"), 60);
+        }
         if (!serverMod) {
             t.cmd("/whm stats", "Death Statistics", 60);
             t.check("local stats counted the death", () -> t.chatHas("Deaths: "), (Supplier<?>) t::chatText);
