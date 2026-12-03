@@ -91,12 +91,12 @@ If the killing blow itself is ignored, the panel and the summary show no killing
 
 ## Hide {#hide}
 
-`hide` lists parts that are shown as `???` and **removed on the server before packets are built**, also in `/whm search`, `/whm inspect` and the copy text.
+`hide` lists parts that are shown as `???` and **removed on the server before packets are built**, also in `/whm search`, `/whm inspect`, the causes of `/whm stats` and the copy text.
 
 | Field | Removes |
 |---|---|
-| `damage_id` | The damage id (sent as `whathitme:hidden`); no `[Copy ID]` / `[Mute]`, no ID line |
-| `attacker` | Attacker name, id, projectile, owner, distance and invisibility; melee ids (`mob:...`) are hidden too |
+| `damage_id` | The damage id (sent as `whathitme:hidden`) and the damage name made from it (the hit shows `???`); no `[Copy ID]` / `[Mute]`, no ID line |
+| `attacker` | Attacker name, id, projectile, owner, distance and invisibility; melee ids (`mob:...`) and the damage name of a hit by an entity (`Lich Bolt`, `Arrow`) are hidden too, so the hit shows `???` |
 | `mod` | The mod name |
 | `weapon` | Weapon, its id and enchantments |
 | `death_message` | The death message (replaced, see [hidden death messages](/modpack/death-messages#hidden-death-messages)) |
@@ -106,6 +106,8 @@ If the killing blow itself is ignored, the panel and the summary show no killing
 | `owner` | Owner of pets, turrets, projectiles |
 | `distance` | Distance to the attacker |
 | `position` | Dimension and coordinates (also in the copy text) |
+
+Give the branch a `name` to show something other than `???` (the name is shown even though the attacker or id is hidden).
 
 While a branch that hides something applies, the record is **enforced**: players' personal names, tips and templates do not apply to it, so they cannot bring the information back. `/whm test` shows "Enforced" then.
 

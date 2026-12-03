@@ -23,7 +23,7 @@ After you respawn, a short summary appears in **your own chat only** (other play
 |---|---|
 | Killing blow | Hover it for the [hover details](/player/death-screen#hover-details). |
 | `[Copy ID]` | Copies the damage id to the clipboard (players without the mod: puts it into the chat box). Useful for bug reports and for [pack files](/modpack/names-and-tips). |
-| `[Mute]` | Hides this damage id for you from now on (your ignore list in personal mode): it disappears from lists and is no longer counted in totals and counts. Click again in `/whm` to show it again. |
+| `[Mute]` | Hides this damage id for you from now on (your ignore list in personal mode): it disappears from lists and is no longer counted in totals and counts. It takes effect at once. To show it again, click `[Mute]` next to it in `/whm search` (marked "muted") or remove it in personal mode. |
 | `[Click here for full death recap]` | Runs `/whm last`: the whole recap with every hit. |
 | `⌂ Surroundings` | For damage without an attacker: block / fluid and items in hand. |
 
