@@ -47,4 +47,4 @@ Create a Vercel project from this repository with these settings:
 
 The site uses `cleanUrls`, so pages are served without `.html`. Vercel serves the generated `page.html` files for `/page` URLs automatically. No server-side code is needed; the search index is built into the static files.
 
-Live site: https://what-hit-me-wiki.vercel.app (Vercel project `what-hit-me-wiki`). The build settings are also in `vercel.json`, so `npx vercel deploy --prod` from this folder publishes the current pages.
+Live site: https://junjun-lab.vercel.app/what-hit-me/ (the junjun lab hub builds it from the `main` branch of this folder; see its README). The old address https://what-hit-me-wiki.vercel.app redirects there. A standalone build of this folder still works with the settings above.

@@ -212,6 +212,7 @@ Careful: a damage id also contains mob ids (`mob:somemod:radiation_zombie`), so 
 - **`mob:*` is melee only.** Arrows of a skeleton are `minecraft:arrow`, explosions `minecraft:explosion.player` (`minecraft:player_explosion` from 1.19.4). Use `*@<mod>:*` or `@*` for "anything a mob did".
 - **`<mod>:*` is only what the mod registered.** Many modded mobs use vanilla damage ids; those start with `minecraft:`.
 - **Wildcards in `@`, `@item:` and `@dim:` need a value.** `@*` never matches fall damage, `@item:*` never matches an unarmed mob.
+- **Every id has a namespace.** A damage, attacker or item part without `modid:` and without wildcard (`zombie`, `@zombie`) never matches; write `@minecraft:zombie` or `*zombie*`. The editor says so while you type and refuses to save such a key.
 - **Text inside an id:** `*slime*` also matches `mob:minecraft:slime`; add the namespace when that matters.
 - **Dimensions:** the namespace may be left out, with or without wildcards (`@dim:the_nether`, `@dim:the_*`). On 1.12.2 and older, modded dimensions are `dim:<name>` (`dim:twilight_forest`), so `@dim:twilight*` and `@dim:dim:*` both work.
 - **Damage ids differ between versions:** `minecraft:outOfWorld` (before 1.19.4) vs `minecraft:out_of_world`. `*out*of*world*` matches both. Modded damage whose mod could not be found is `unknown:<type>` before 1.19.4.
@@ -221,7 +222,8 @@ Careful: a damage id also contains mob ids (`mob:somemod:radiation_zombie`), so 
 
 | How | Shows |
 |---|---|
-| `/whm reload` | Warnings for keys that cannot match (`mod:`, empty parts, two damage ids) |
+| Pack editor / personal mode / key builder | While you type: why a key can never match (no namespace, empty part), then the warnings below |
+| `/whm reload` | Warnings for keys that cannot match (`mod:`, empty parts, two damage ids, parts without namespace) |
 | `/whm test <damage_id> [entity] [item] [dim]` | Which rule sets each field for that hit, e.g. `/whm test mob:somemod:beast` or `/whm test minecraft:arrow minecraft:skeleton` |
 | Pack editor preview | The same for the open rule, with one real id that fits its wildcards |
 | `/whm search @modid` | The real ids of a mod, to see what `modid:*` and `@modid:*` will cover |

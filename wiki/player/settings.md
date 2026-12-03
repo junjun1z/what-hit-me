@@ -73,7 +73,7 @@ Personal mode of the pack editor (**Pack editor...** in `/whm config` without op
 
 ![Personal mode: own names, tips and hidden damage with the preview](/images/pack-editor-personal.webp)
 
-The entries apply only to you and are saved in `whathitme-client.cfg`. They win over the modpack's rules, except when the modpack locks that kind of entry (the field is greyed out with "(locked by the modpack)") or when a rule hides fields of that hit.
+The entries apply only to you and are saved in `whathitme-client.cfg`. On a server with the mod your hidden damage is also sent to the server, so that `/whm stats` leaves it out; the server takes up to 8000 characters / 500 keys. A longer list still works on your screen, but you get a chat message (once) and a log line saying how many keys the server uses: shorten it or combine keys with [wildcards](/modpack/wildcards). They win over the modpack's rules, except when the modpack locks that kind of entry (the field is greyed out with "(locked by the modpack)") or when a rule hides fields of that hit.
 
 ## Changing settings with commands
 

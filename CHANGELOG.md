@@ -6,7 +6,7 @@ The release workflow publishes the section whose heading matches the pushed tag 
 
 A release for modpack makers: one kind of pack entry (rules with "conditions met" / "not met"), settings and locks in one screen, unlock conditions for settings and commands, pickers for every damage id, mob, item and dimension, and a new settings screen on every version. Same versions as before: **Forge 1.7.10 - 26.3, Fabric 1.14 - 26.3, NeoForge 1.20.1 - 26.3** (63 files, each started and tested in game, also on dedicated servers with and without the mod on the client).
 
-Documentation with examples for everything below: the [wiki](https://what-hit-me-wiki.vercel.app/) (English and Japanese).
+Documentation with examples for everything below: the [wiki](https://junjun-lab.vercel.app/what-hit-me/) (English and Japanese).
 
 ### Breaking changes
 
@@ -29,6 +29,9 @@ Documentation with examples for everything below: the [wiki](https://what-hit-me
 - Text fields wrap and grow so long tips, death messages and template lines are fully visible (pack editor, `/whm templates`, settings screen); the list name of a rule follows the match key while you type.
 - **New settings screen** (`/whm config`, Mods list / Mod Menu / NeoForge config buttons) on every version with the look of the pack editor: groups, search, values saved at once, ↺ back to the modpack default, locked rows greyed out with "locked by the modpack", command and personal-feature status.
 - **Personal mode** of the pack editor: one entry per match key with your own name, tip and ignore.
+- `/whm stats` lists the attackers of each cause of death that is not melee (`1. Arrow - 3 death(s)` / `by Skeleton - 2` / `by Stray - 1`). Ignore rules and the personal list apply per attacker; an attacker hidden by a rule shows `by ???`. Up to 20 attackers per cause are kept in `stats_<uuid>.json`; deaths counted before 2.0.0 still count for their cause.
+- Pack editor, personal mode and the match key builder show why a key can never match while you type, in red under the key: a part without namespace (`"a" has no namespace (modid:) and never matches. Did you mean minecraft:a?`) or a prefix without value (`@item:`). Before, such a key was only refused on save. In all 10 languages.
+- A personal ignore list that is too long for the server (more than 8000 characters or 500 keys) is cut at a whole key as before, and now the player gets a chat message (once, until the list fits again) and the log a line saying how many keys the server uses for `/whm stats`.
 - `/whm help` and Tab completion list only the commands the player can use.
 - `/whm test` and the preview show which rule each field comes from, "Ignored by a rule", and a line when rules match but none sets anything (conditions not met).
 - Pack file checks: unknown keys ("did you mean `hint`?"), wrong types, invalid setting values, conditions on settings that cannot take them, rules without `match`, `else` without conditions, non-number `order`, switched-off variables in use; reported by `/whm reload`, the server log and the pack editor.
@@ -52,13 +55,13 @@ Documentation with examples for everything below: the [wiki](https://what-hit-me
 - `[Copy Recap]` (chat button and the death screen `[Copy]`) copied the button labels `[Copy ID] [Mute]` and `[Copy Recap]` along with the recap; so did `{recap}` in a copy template.
 - A rule that hides the attacker or the damage id still showed the hit's name made from them (`Lich Bolt`, `Arrow`) in the history, death screen panel, summary, recap, copy text and the hidden death message ("was killed by Lich Bolt"). The hit now shows `???` unless the rule sets a `name`. The causes of `/whm stats` follow the rules too (also `@entity` keys: the attacker of the death is remembered).
 - Keys that can never match because a part has no namespace (a stray `a`, `@zombie`) could be saved: personal mode and the pack editor saved a half-typed key on Enter / Esc / switching entries, and `/whm mute` took any text. They are refused now (`/whm reload` warns about them in packs) and such entries of `ignoredDamageIds` are left out when the file is read and dropped when the list is next written.
-- Death screen panel: the display options (every personal key and rule parsed) were rebuilt on every frame; now a few times a second.
+- The display options of the client (every personal key and local rule parsed) were rebuilt for every chat line, command, server answer and death screen frame. They are now built once and kept until the config, the personal lists, the pack, the pack settings or the server info change.
 
 ## [1.3.0]
 
 A release for modpack makers: rewrite every text the mod shows, replace death messages, keep bosses secret until the player has progressed, drive everything from quests and scripts, and edit the whole pack setup in game. Same versions as 1.2.0: **Forge 1.7.10 - 26.3, Fabric 1.14 - 26.3, NeoForge 1.20.1 - 26.3** (63 files, each started and tested in game, also on dedicated servers with and without the mod on the client). Nothing changes until you use the new features: without templates, rules or death messages every output looks exactly like 1.2.0, and existing config and pack files keep working.
 
-Documentation with examples for everything below: the [wiki](https://what-hit-me-wiki.vercel.app/) (English and Japanese).
+Documentation with examples for everything below: the [wiki](https://junjun-lab.vercel.app/what-hit-me/) (English and Japanese).
 
 ### Added
 

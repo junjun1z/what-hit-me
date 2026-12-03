@@ -18,6 +18,9 @@ The full changelog, also of older versions, is in [CHANGELOG.md on GitHub](https
 - [Unlock conditions](/modpack/settings#unlock-conditions) for display switches and command locks, decided per player, with an unlock message.
 - [Pack editor](/modpack/pack-editor): rule editor with one or two columns and a preview naming the rule of each field, pickers for damage ids, mobs, items and dimensions with filters, Templates and Settings tabs, personal mode, wrapping text fields.
 - New [settings screen](/player/settings) on every version, showing what the modpack locked or unlocks with progress.
+- [`/whm stats`](/player/tools#statistics-whm-stats) lists the attackers of each cause that is not melee (`Arrow` by Skeleton / Stray), with ignore and hide rules applied per attacker.
+- Pack editor, personal mode and key builder show why a match key can never match while you type ("has no namespace ... Did you mean minecraft:a?", "@item: has no value") ([inline checks](/modpack/pack-editor#inline-checks)).
+- A personal ignore list too long for the server (over 8000 characters / 500 keys) warns once in chat and in the log ([own hidden damage](/player/settings#your-own-names-tips-and-hidden-damage)).
 - `/whm help` and completion show only the commands you can use; [pack file warnings](/modpack/pack-folder#warnings) for unknown keys, wrong types and invalid values.
 
 ### Fixed

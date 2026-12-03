@@ -70,7 +70,9 @@ The condition prefixes with the values the server can list: advancements, scoreb
 
 ### Inline checks
 
-Under the fields: unknown condition prefixes and wrong `score:` syntax (refused), conditions of a missing mod or an unregistered script condition (warning, counts as false), a match key that matches no known damage id / mob, unknown or [switched-off](/modpack/settings#templates) template variables, "not met" actions on a rule without conditions, and the server's `/whm reload` warnings for that rule.
+Under the match key, while you type, in red: why the key can never match - a part without namespace (`a`, `@zombie`: "has no namespace (modid:) and never matches. Did you mean @minecraft:zombie?") or a prefix without value (`@item:`). Such a key is never saved. The [key builder](/modpack/wildcards#key-builder) shows the same under its result.
+
+Also under the fields: unknown condition prefixes and wrong `score:` syntax (refused), conditions of a missing mod or an unregistered script condition (warning, counts as false), a match key that matches no known damage id / mob, unknown or [switched-off](/modpack/settings#templates) template variables, "not met" actions on a rule without conditions, and the server's `/whm reload` warnings for that rule.
 
 ### Preview {#preview}
 
@@ -128,4 +130,4 @@ Everything is checked on the server: permission (operator / single player owner)
 
 ![Personal mode: own names, tips and hidden damage](/images/pack-editor-personal.webp)
 
-The same editor for **your own** entries: **Pack editor...** in the settings screen (`/whm config`) when you are not an operator (`/whm pack` itself is for operators only). One tab, "My names and tips": one entry per match key with **name**, **tip** and **ignore**, the same pickers and the preview. Conditions, death messages, triggers and hide do not exist there. Entries are saved in your `whathitme-client.cfg`. Kinds the modpack [locked](/modpack/settings#personal) are read-only ("(locked by the modpack)"). Operators switch between **Pack** and **Personal** with the tabs at the top left.
+The same editor for **your own** entries: **Pack editor...** in the settings screen (`/whm config`) when you are not an operator (`/whm pack` itself is for operators only). One tab, "My names and tips": one entry per match key with **name**, **tip** and **ignore**, the same pickers and the preview. Conditions, death messages, triggers and hide do not exist there. A key that can never match shows why under it while you type, as in pack mode. Entries are saved in your `whathitme-client.cfg`. Kinds the modpack [locked](/modpack/settings#personal) are read-only ("(locked by the modpack)"). Operators switch between **Pack** and **Personal** with the tabs at the top left.

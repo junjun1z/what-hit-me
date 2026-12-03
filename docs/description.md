@@ -19,7 +19,7 @@ What Hit Me? records the damage a player takes and explains a death in plain wor
 |---|---|
 | ![Boss hidden as ???](https://raw.githubusercontent.com/junjun1z/what-hit-me/main/wiki/public/images/rules-before-ftb.webp) | ![Name and tip shown](https://raw.githubusercontent.com/junjun1z/what-hit-me/main/wiki/public/images/rules-after-ftb.webp) |
 
-Full documentation with screenshots and examples, in English and Japanese: [wiki](https://what-hit-me-wiki.vercel.app/).
+Full documentation with screenshots and examples, in English and Japanese: [wiki](https://junjun-lab.vercel.app/what-hit-me/).
 
 ## For modpack makers
 
@@ -101,7 +101,7 @@ Everything lives in `config/whathitme/pack/` (any `.json` file, any subfolder) o
 
 ### Templates
 
-Rewrite what the mod shows, line by line, with `{variables}`: the hover details, the panel and history line, the respawn summary, the alerts and the copy text. 40+ variables, `{var|fallback}`, `{damage:2}`, `&` colors and `lang:` keys; a line whose placeholders are all empty is left out. Sources: personal > pack > built-in, unless the pack locks the output. [Variable list](https://what-hit-me-wiki.vercel.app/modpack/templates).
+Rewrite what the mod shows, line by line, with `{variables}`: the hover details, the panel and history line, the respawn summary, the alerts and the copy text. 40+ variables, `{var|fallback}`, `{damage:2}`, `&` colors and `lang:` keys; a line whose placeholders are all empty is left out. Sources: personal > pack > built-in, unless the pack locks the output. [Variable list](https://junjun-lab.vercel.app/what-hit-me/modpack/templates).
 
 ![Template editor with live preview](https://raw.githubusercontent.com/junjun1z/what-hit-me/main/wiki/public/images/template-editor.gif)
 
@@ -111,8 +111,8 @@ A rule's `deathMessage` replaces the vanilla death message. Fabric servers repla
 
 ### Quest mods and scripts
 
-- FTB Quests, Better Questing (also the GTNH fork and Better Questing Unofficial), Heracles / Odyssey Quests and Game Stages are read directly, each tested on every Minecraft version and loader it exists for. Never required. [Quest mods](https://what-hit-me-wiki.vercel.app/modpack/quest-mods).
-- KubeJS (1.12.2 - 26.1.2), CraftTweaker (1.12.2 - 1.21.1) and MineTweaker 3 / CraftTweaker 3.x (1.7.10 - 1.11.2): `addRule`, `addTemplate`, `setSetting`, `setSettingRule`, `addLock`, `disableVariable`, `script:` conditions, `{script:}` variables, events (`damageRecorded`, `death`, `respawn`, `alert`) and read access. Other mods can use the same Java API. [Script integration](https://what-hit-me-wiki.vercel.app/modpack/scripts).
+- FTB Quests, Better Questing (also the GTNH fork and Better Questing Unofficial), Heracles / Odyssey Quests and Game Stages are read directly, each tested on every Minecraft version and loader it exists for. Never required. [Quest mods](https://junjun-lab.vercel.app/what-hit-me/modpack/quest-mods).
+- KubeJS (1.12.2 - 26.1.2), CraftTweaker (1.12.2 - 1.21.1) and MineTweaker 3 / CraftTweaker 3.x (1.7.10 - 1.11.2): `addRule`, `addTemplate`, `setSetting`, `setSettingRule`, `addLock`, `disableVariable`, `script:` conditions, `{script:}` variables, events (`damageRecorded`, `death`, `respawn`, `alert`) and read access. Other mods can use the same Java API. [Script integration](https://junjun-lab.vercel.app/what-hit-me/modpack/scripts).
 
 ```js
 // kubejs/server_scripts/whathitme.js
@@ -146,7 +146,7 @@ Yes. It is MIT licensed. No need to ask.
 - **Where it happened.** For damage without an attacker (fire, lava, cactus, modded acid or shock blocks), the hover shows the block or fluid at your feet and body and the items in your hands.
 - **Reflected damage, armor break, totem and revive snapshots, heavy-hit alerts.**
 - **Copy for a bug report.** `[Copy Recap]` copies the recap as Markdown with dimension, max health, armor and effects.
-- **Your death statistics** (`/whm stats`), **effects with milk curability** (`/whm effects`) and **search** for damage types, mobs and effects (`/whm search #fire`, `@modid`).
+- **Your death statistics** (`/whm stats`: each cause with the mobs behind it), **effects with milk curability** (`/whm effects`) and **search** for damage types, mobs and effects (`/whm search #fire`, `@modid`).
 - **Settings screen on every version.** `/whm config`, the mods list on Forge and NeoForge, or Mod Menu on Fabric: groups, search, values saved at once, rows the modpack locked shown greyed out.
 - **Your own names, tips and hidden damage** (personal mode from the settings screen, the `[Mute]` button) and your own templates with a live preview (`/whm template`), unless the modpack locks them.
 
@@ -188,7 +188,7 @@ All commands are `/whm` (alias `/whathitme`) and Tab-complete. "Op" means permis
 | `/whm last` | Full recap of your last death | Everyone |
 | `/whm snapshot [n]` | Saved totem / heavy-hit snapshots | Everyone |
 | `/whm effects` | Active effects, their mod, and whether milk cures them | Everyone |
-| `/whm stats` | Your deaths per cause, total deaths and damage taken | Everyone |
+| `/whm stats` | Your deaths per cause and attacker, total deaths and damage taken | Everyone |
 | `/whm search <text\|#tag\|@modid>` | Search damage types, mobs and effects | Everyone |
 | `/whm togglechat` | Respawn chat summary on / off | Everyone |
 | `/whm template` | Template editor | Everyone (mod on the client) |

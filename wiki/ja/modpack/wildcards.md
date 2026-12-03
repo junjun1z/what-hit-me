@@ -212,6 +212,7 @@ ID が `z` で始まるバニラ mob（ゾンビ、村人ゾンビ、ゾグリ�
 - **`mob:*` は近接攻撃だけ**です。スケルトンの矢は `minecraft:arrow`、爆発は `minecraft:explosion.player`（1.19.4 からは `minecraft:player_explosion`）。「mob がしたことすべて」なら `*@<mod>:*` か `@*`。
 - **`<mod>:*` はその mod が登録したものだけ**です。多くの mod の mob はバニラのダメージ ID を使い、それは `minecraft:` で始まります。
 - **`@`・`@item:`・`@dim:` のワイルドカードには値が必要**です。`@*` は落下ダメージに当てはまらず、`@item:*` は素手の mob に当てはまりません。
+- **ID には必ず名前空間があります**。`modid:` もワイルドカードもないダメージ・攻撃者・アイテムの部分（`zombie`、`@zombie`）は何にも当てはまりません。`@minecraft:zombie` か `*zombie*` と書いてください。エディターは入力中にそう表示し、そのキーを保存しません。
 - **ID の途中の文字列**：`*slime*` は `mob:minecraft:slime` にも当てはまります。必要なら名前空間を付けてください。
 - **ディメンション**：名前空間は、ワイルドカードの有無にかかわらず省略できます（`@dim:the_nether`、`@dim:the_*`）。1.12.2 以前では mod のディメンションは `dim:<名前>`（`dim:twilight_forest`）なので、`@dim:twilight*` と `@dim:dim:*` のどちらも使えます。
 - **ダメージ ID はバージョンで違います**：`minecraft:outOfWorld`（1.19.4 より前）と `minecraft:out_of_world`。`*out*of*world*` なら両方に当てはまります。1.19.4 より前では、mod を特定できなかったダメージは `unknown:<種類>` です。
@@ -221,7 +222,8 @@ ID が `z` で始まるバニラ mob（ゾンビ、村人ゾンビ、ゾグリ�
 
 | 方法 | わかること |
 |---|---|
-| `/whm reload` | 当てはまりようのないキーの警告（`mod:`、空の部分、2 つのダメージ ID） |
+| パックエディター / 個人モード / キービルダー | 入力中に、キーが当てはまりようのない理由（名前空間がない、空の部分）と、下の警告 |
+| `/whm reload` | 当てはまりようのないキーの警告（`mod:`、空の部分、2 つのダメージ ID、名前空間のない部分） |
 | `/whm test <damage_id> [entity] [item] [dim]` | その攻撃で各項目をどのルールが設定するか。例：`/whm test mob:somemod:beast`、`/whm test minecraft:arrow minecraft:skeleton` |
 | パックエディターのプレビュー | 開いているルールについて同じこと（ワイルドカードに当てはまる実在の ID を 1 つ使う） |
 | `/whm search @modid` | mod の実在の ID。`modid:*` や `@modid:*` が何を含むかがわかる |

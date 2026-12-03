@@ -33,7 +33,7 @@ CATEGORIES = ["utility", "game-mechanics"]
 LINKS = {
     "source_url": "https://github.com/%s" % REPO,
     "issues_url": "https://github.com/%s/issues" % REPO,
-    "wiki_url": None,
+    "wiki_url": "https://junjun-lab.vercel.app/what-hit-me/",
     "discord_url": None,
 }
 

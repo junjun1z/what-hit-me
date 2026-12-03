@@ -24,6 +24,17 @@ Saved totem, prevented-death and heavy-hit moments. `1` is the newest. See [aler
 
 Your total deaths, total damage taken (health actually lost) and your top 5 causes of death. Up to 100 causes per player are counted. They are saved to `config/whathitme/.cache/stats_<uuid>.json` on death, logout and world save.
 
+A cause that is not melee lists who caused it, most deaths first (up to 20 attackers per cause):
+
+```
+1. Arrow - 3 death(s)
+    by Skeleton - 2
+    by Stray - 1
+2. Zombie - 1 death(s)
+```
+
+Melee causes (`Zombie`) need no such line: the attacker is the cause. Deaths you or the modpack ignore are left out per attacker too (`*@minecraft:skeleton` ignored: `Arrow - 1`, only the stray), and an attacker hidden by a [rule](/modpack/names-and-tips#hide) shows `by ???`. Deaths counted before 2.0.0 have no attacker yet; they still count for the cause.
+
 ![/whm stats](/images/stats.webp)
 
 ## Effects: `/whm effects`

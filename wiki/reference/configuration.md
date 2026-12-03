@@ -66,7 +66,7 @@ Category `filters`, in **both** files.
 |---|---|---|
 | `minDamageThreshold` | `0.05` | Damage (health + absorption) below this is not recorded. Range 0 - 1000. |
 | `heavyHitThreshold` | `0.8` | One hit taking at least this part of max health is a heavy hit (0.8 = 80 %). Range 0.05 - 100. |
-| `ignoredDamageIds` | empty | Client file: your hidden damage (also left out of totals and counts), [match keys](/modpack/match-keys) (`*` wildcard, composite keys); personal mode, `[Mute]` |
+| `ignoredDamageIds` | empty | Client file: your hidden damage (also left out of totals and counts), [match keys](/modpack/match-keys) (`*` wildcard, composite keys); personal mode, `[Mute]`. A server with the mod uses the first 8000 characters / 500 keys for `/whm stats` (longer lists warn once) |
 | `renameMap` | empty | Client file: your own names, `key = Name` or `key = lang:translation.key`; personal mode |
 | `hintMap` | empty | Client file: your own tips, `key = Tip`; personal mode |
 
@@ -115,7 +115,7 @@ Category `layout`, **client file only**.
 | File | Contents |
 |---|---|
 | `catalog_cache.json` | Damage types, mobs, effects and scanned damage ids, with a SHA-256 of the sorted `modid:version` list |
-| `stats_<uuid>.json` | `/whm stats` data and which `oncePerPlayer` triggers already ran |
+| `stats_<uuid>.json` | `/whm stats` data (deaths per cause and per attacker) and which `oncePerPlayer` triggers already ran |
 | `changed-settings.json` | Keys you set in game (settings screen, `/whm config`, dragging the panel); they keep your value over a pack value |
 
 ::: warning

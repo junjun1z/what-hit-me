@@ -66,7 +66,7 @@
 |---|---|---|
 | `minDamageThreshold` | `0.05` | これ未満のダメージ（体力 + 衝撃吸収）は記録しない。範囲 0 - 1000 |
 | `heavyHitThreshold` | `0.8` | 1 回で最大体力のこの割合以上を受けたら大ダメージ（0.8 = 80 %）。範囲 0.05 - 100 |
-| `ignoredDamageIds` | 空 | client ファイル：自分の非表示（合計や件数にも含めない）。[マッチキー](/ja/modpack/match-keys)（`*` ワイルドカード、複合キー）。個人モード、`[Mute]` |
+| `ignoredDamageIds` | 空 | client ファイル：自分の非表示（合計や件数にも含めない）。[マッチキー](/ja/modpack/match-keys)（`*` ワイルドカード、複合キー）。個人モード、`[Mute]`。mod 入りのサーバーは `/whm stats` に最初の 8000 文字 / 500 キーを使います（長すぎると 1 回お知らせ） |
 | `renameMap` | 空 | client ファイル：自分用の名前。`キー = 名前` または `キー = lang:翻訳キー`。個人モード |
 | `hintMap` | 空 | client ファイル：自分用のヒント。`キー = ヒント`。個人モード |
 
@@ -115,7 +115,7 @@ S:renameMap <
 | ファイル | 内容 |
 |---|---|
 | `catalog_cache.json` | ダメージの種類・mob・効果・スキャンしたダメージ ID と、`modid:version` の一覧の SHA-256 |
-| `stats_<uuid>.json` | `/whm stats` のデータと、実行済みの `oncePerPlayer` トリガー |
+| `stats_<uuid>.json` | `/whm stats` のデータ（死因ごと・攻撃者ごとの死亡回数）と、実行済みの `oncePerPlayer` トリガー |
 | `changed-settings.json` | ゲーム内で設定したキー（設定画面、`/whm config`、パネルのドラッグ）。パックの値よりも自分の値が使われる |
 
 ::: warning
