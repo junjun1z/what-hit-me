@@ -240,13 +240,25 @@ public final class MatchKey {
      * and wildcard such as a stray "a"), null = it can match. English, for logs and editor errors.
      */
     public static String invalid(String key) {
+        String[] r = invalidPart(key);
+        if (r == null) return null;
+        if (r[0].equals("empty")) return "empty key";
+        return "\"" + r[1] + "\" " + (r[0].equals("novalue") ? "has no value" : "has no namespace (modid:)");
+    }
+
+    /**
+     * Same check as {@link #invalid} for translated messages: null = it can match, else {code, part, suggestion} with code
+     * "empty", "novalue" (part = the bare prefix) or "nonamespace" (part as typed, suggestion = the part with "minecraft:").
+     */
+    public static String[] invalidPart(String key) {
         MatchKey k = parse(key);
-        if (k.kinds.length == 0) return "empty key";
+        if (k.kinds.length == 0) return new String[] {"empty", "", ""};
         String[] prefix = {"", "@", "@item:", "@dim:"};
         for (int i = 0; i < k.kinds.length; i++) {
             String v = k.values[i];
-            if (v.isEmpty()) return "\"" + prefix[k.kinds[i]] + "\" has no value";
-            if (noNamespace(k.kinds[i], v)) return "\"" + prefix[k.kinds[i]] + v + "\" has no namespace (modid:)";
+            String pre = prefix[k.kinds[i]];
+            if (v.isEmpty()) return new String[] {"novalue", pre, ""};
+            if (noNamespace(k.kinds[i], v)) return new String[] {"nonamespace", pre + v, pre + "minecraft:" + v};
         }
         return null;
     }

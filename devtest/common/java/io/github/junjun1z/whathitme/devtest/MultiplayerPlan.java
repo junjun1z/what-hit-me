@@ -249,6 +249,29 @@ final class MultiplayerPlan {
         t.check("death recap from the server carries the equipment", () -> ClientCore.currentDeath != null && ClientCore.currentDeath.gear != null, null);
         t.cmd("/whm stats", "Death Statistics", 60);
         t.cmd("/whm test minecraft:lava", "Chat preview", 60);
+        // 2.0.0: server answers reuse the cached options; a too long ignore list warns once
+        final int[] builds = {0};
+        final String[][] saved = {new String[0]};
+        final java.util.List<String> longList = new java.util.ArrayList<>();
+        for (int i = 0; i < 600; i++) longList.add(String.format("whmtfill:padding_%04d", i));
+        t.act(() -> builds[0] = ClientCore.optionsBuilds);
+        t.cmd("/whm history", "Damage History", 60);
+        t.cmd("/whm last", "Death Recap", 60);
+        t.check("mp: server answers reuse the cached options", () -> ClientCore.optionsBuilds == builds[0], (Supplier<?>) () -> builds[0] + " -> " + ClientCore.optionsBuilds);
+        t.act(() -> {
+            t.port.clearChat();
+            saved[0] = io.github.junjun1z.whathitme.core.config.WhmConfig.client.list(io.github.junjun1z.whathitme.core.config.WhmConfig.IGNORED);
+            io.github.junjun1z.whathitme.core.config.WhmConfig.client.setList(io.github.junjun1z.whathitme.core.config.WhmConfig.IGNORED, longList);
+        });
+        t.waitFor("mp: too long ignore list warns in chat", () -> t.chatHas("ignore list is too long"), 80);
+        t.check("mp: warning names kept / all keys", () -> t.chatHas(io.github.junjun1z.whathitme.core.net.Packets.Request.ignoreKept(longList) + " of 600 keys"),
+            (Supplier<?>) t::chatText);
+        t.act(() -> io.github.junjun1z.whathitme.core.config.WhmConfig.client.toggleIgnore("whmtfill:padding_0001"));
+        t.sleep(50);
+        t.check("mp: the warning is shown once", () -> t.countLines("ignore list is too long") == 1, (Supplier<?>) t::chatText);
+        t.act(() -> io.github.junjun1z.whathitme.core.config.WhmConfig.client.setList(io.github.junjun1z.whathitme.core.config.WhmConfig.IGNORED,
+            new java.util.ArrayList<>(java.util.Arrays.asList(saved[0]))));
+        t.sleep(30);
         t.act(() -> p.say("/deop " + p.playerName()));
         t.sleep(40);
         // 2.0.0: personal names only in personal mode; operator tools hidden from players

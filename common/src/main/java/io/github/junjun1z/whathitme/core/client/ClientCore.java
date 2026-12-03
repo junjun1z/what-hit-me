@@ -105,6 +105,8 @@ public final class ClientCore {
         }
         oldServerLogged = false;
         leaveTicks = -1;
+        ignoreWarned = false;
+        invalidateOptions();
     }
 
     /** The server has an older What Hit Me? (logged once per connection) */
@@ -138,7 +140,58 @@ public final class ClientCore {
         return WhmConfig.settings().personalLocked(what);
     }
 
+    /** Built options and what they were built from (rebuilt only when one of these changes) */
+    private static DisplayOptions cachedOptions;
+    private static RecapFormatter cachedFormatter;
+    private static Object[] cachedKey;
+    /** Times the options were built (self-test) */
+    public static int optionsBuilds;
+
+    /** Forgets the cached options (the next call builds them again) */
+    public static void invalidateOptions() {
+        cachedKey = null;
+        cachedOptions = null;
+        cachedFormatter = null;
+    }
+
+    /**
+     * Everything options() reads. The config lists and maps are replaced on every load / change (never changed in place),
+     * so comparing references notices config, pack, settings, server info and template changes.
+     */
+    private static Object[] optionsKey() {
+        WhmConfig.Common c = WhmConfig.common;
+        WhmConfig.Client cl = WhmConfig.client;
+        return new Object[] {serverHasMod, serverInfo, serverTemplates, WhmConfig.pack, WhmConfig.settings(), c, c == null ? 0 : c.mask,
+            c == null ? 0 : c.summarySeconds, cl, cl == null ? 0 : cl.mask, cl == null ? null : cl.templates, cl == null ? null : cl.ignoredDamageIds,
+            cl == null ? null : cl.renameMap, cl == null ? null : cl.hintMap, Safe.get("player name", () -> port == null ? "" : port.playerName(), "")};
+    }
+
+    private static boolean sameKey(Object[] a, Object[] b) {
+        if (a == null || b == null || a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) {
+            Object x = a[i];
+            Object y = b[i];
+            // values (flags, numbers, name) by equality, objects by reference
+            boolean same = x instanceof Boolean || x instanceof Integer || x instanceof String ? x.equals(y) : x == y;
+            if (!same) return false;
+        }
+        return true;
+    }
+
+    /** The reader's display options; cached until the config, pack, settings or server info change */
     public static DisplayOptions options() {
+        Object[] key = optionsKey();
+        DisplayOptions o = cachedOptions;
+        if (o != null && sameKey(key, cachedKey)) return o;
+        o = buildOptions();
+        cachedOptions = o;
+        cachedFormatter = null;
+        cachedKey = key;
+        optionsBuilds++;
+        return o;
+    }
+
+    private static DisplayOptions buildOptions() {
         WhmConfig.Common c = WhmConfig.common;
         WhmConfig.Client cl = WhmConfig.client;
         Packets.ServerInfo i = serverHasMod ? serverInfo : null;
@@ -234,7 +287,13 @@ public final class ClientCore {
     }
 
     public static RecapFormatter formatter() {
-        return new RecapFormatter(Msg.LOCAL, options());
+        DisplayOptions o = options();
+        RecapFormatter f = cachedFormatter;
+        if (f == null || f.o != o) {
+            f = new RecapFormatter(Msg.LOCAL, o);
+            cachedFormatter = f;
+        }
+        return f;
     }
 
     public static void print(Txt c) {
@@ -290,11 +349,25 @@ public final class ClientCore {
     /** Tells the server the personal ignore list when it changed (server-side counts such as /whm stats leave it out) */
     static void sendIgnore() {
         WhmConfig.Client cl = WhmConfig.client;
-        String keys = cl == null || personalLocked("ignore") ? "" : String.join("\n", cl.ignoredDamageIds);
+        List<String> list = cl == null || personalLocked("ignore") ? Collections.<String>emptyList() : cl.ignoredDamageIds;
+        String keys = String.join("\n", list);
         if (keys.equals(sentIgnore)) return;
         sentIgnore = keys;
         request(Packets.Request.IGNORE, keys);
+        int kept = Packets.Request.ignoreKept(list);
+        if (kept < list.size()) {
+            Platform.log.warn("What Hit Me? the personal ignore list is too long for the server: it uses " + kept + " of " + list.size()
+                + " keys for server-side counts (/whm stats)", null);
+            // once until the list fits again (or the next connection)
+            if (!ignoreWarned) print(Msg.LOCAL.tr(Fmt.GOLD, "whathitme.ignore.toolong", kept, list.size()));
+            ignoreWarned = true;
+        } else {
+            ignoreWarned = false;
+        }
     }
+
+    /** The player was told that the ignore list is too long */
+    private static boolean ignoreWarned;
 
     private static void checkRespawn() {
         if (port.playerDead()) {
@@ -366,6 +439,7 @@ public final class ClientCore {
             FALLBACK.clear();
             FallbackCore.INSTANCE.reset();
         }
+        invalidateOptions();
     }
 
     static void onDeath(Snapshot s) {

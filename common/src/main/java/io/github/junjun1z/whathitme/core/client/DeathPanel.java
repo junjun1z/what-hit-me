@@ -88,17 +88,9 @@ public final class DeathPanel {
         }
     }
 
-    /** The formatter of the last frames: options parse every personal key and rule, not needed 60 times a second */
-    private RecapFormatter cachedFormatter;
-    private long cachedAt;
-
+    /** ClientCore caches the formatter until the config, pack or server info change */
     private RecapFormatter formatter() {
-        long now = System.currentTimeMillis();
-        if (cachedFormatter == null || now - cachedAt > 250L || now < cachedAt) {
-            cachedFormatter = ClientCore.formatter();
-            cachedAt = now;
-        }
-        return cachedFormatter;
+        return ClientCore.formatter();
     }
 
     private void renderImpl(Gfx g, int screenW, int screenH, int mouseX, int mouseY) {

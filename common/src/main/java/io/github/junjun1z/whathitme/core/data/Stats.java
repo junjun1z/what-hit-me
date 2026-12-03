@@ -32,13 +32,46 @@ public final class Stats {
         /** Entity id of the attacker of the last such death ("" = none): rules with @entity keys apply in /whm stats */
         public String attacker = "";
         public int deaths;
+        /** Deaths of this cause per attacker entity id (most deaths first when listed); older files have none */
+        public final Map<String, Attacker> attackers = new LinkedHashMap<>();
 
         Cause(String id, String name, String nameKey) {
             this.id = id;
             this.name = name;
             this.nameKey = nameKey;
         }
+
+        /** Attackers with the most deaths first */
+        public List<Attacker> attackers() {
+            List<Attacker> l = new ArrayList<>(attackers.values());
+            l.sort((a, b) -> b.deaths - a.deaths);
+            return l;
+        }
+
+        /** Deaths of this cause without a known attacker (no attacker, or counted before 2.0) */
+        public int unattributed() {
+            int n = deaths;
+            for (Attacker a : attackers.values()) n -= a.deaths;
+            return Math.max(0, n);
+        }
     }
+
+    /** One attacker of a cause of death: entity id, last name seen, deaths */
+    public static final class Attacker {
+        public final String id;
+        public String name;
+        public String nameKey;
+        public int deaths;
+
+        Attacker(String id, String name, String nameKey) {
+            this.id = id;
+            this.name = name;
+            this.nameKey = nameKey;
+        }
+    }
+
+    /** Attackers kept per cause */
+    public static final int MAX_ATTACKERS = 20;
 
     private static final Map<UUID, Stats> LOADED = new HashMap<>();
 
@@ -103,6 +136,14 @@ public final class Stats {
                 Cause cause = new Cause(cid, Json.str(c.get("name"), ""), Json.str(c.get("nameKey"), ""));
                 cause.deaths = (int) Json.num(c.get("deaths"), 0);
                 cause.attacker = Json.str(c.get("attacker"), "");
+                for (Object ao : Json.list(c.get("attackers"))) {
+                    Map<String, Object> a = Json.obj(ao);
+                    String aid = Json.str(a.get("id"), "");
+                    if (aid.isEmpty() || cause.attackers.size() >= MAX_ATTACKERS) continue;
+                    Attacker at = new Attacker(aid, Json.str(a.get("name"), ""), Json.str(a.get("nameKey"), ""));
+                    at.deaths = (int) Json.num(a.get("deaths"), 0);
+                    cause.attackers.put(aid, at);
+                }
                 s.causes.put(cid, cause);
             }
             for (Object o : Json.list(root.get("triggersRun"))) s.triggersRun.add(Json.str(o, ""));
@@ -126,6 +167,18 @@ public final class Stats {
                 m.put("nameKey", c.nameKey);
                 m.put("deaths", c.deaths);
                 if (!c.attacker.isEmpty()) m.put("attacker", c.attacker);
+                if (!c.attackers.isEmpty()) {
+                    List<Object> al = new ArrayList<>();
+                    for (Attacker a : c.attackers.values()) {
+                        Map<String, Object> am = new LinkedHashMap<>();
+                        am.put("id", a.id);
+                        am.put("name", a.name);
+                        am.put("nameKey", a.nameKey);
+                        am.put("deaths", a.deaths);
+                        al.add(am);
+                    }
+                    m.put("attackers", al);
+                }
                 list.add(m);
             }
             root.put("causes", list);
@@ -164,6 +217,21 @@ public final class Stats {
         c.nameKey = mob ? k.attackerKey : "";
         c.attacker = k.attackerId;
         c.deaths++;
+        if (k.attackerId.isEmpty()) return;
+        Attacker a = c.attackers.get(k.attackerId);
+        if (a == null) {
+            if (c.attackers.size() >= MAX_ATTACKERS) {
+                // the attacker with the fewest deaths makes room (its deaths count as unattributed)
+                Attacker least = null;
+                for (Attacker x : c.attackers.values()) if (least == null || x.deaths < least.deaths) least = x;
+                c.attackers.remove(least.id);
+            }
+            a = new Attacker(k.attackerId, "", "");
+            c.attackers.put(k.attackerId, a);
+        }
+        a.name = k.attackerName;
+        a.nameKey = k.attackerKey;
+        a.deaths++;
     }
 
     public synchronized void markDirty() {
@@ -175,6 +243,11 @@ public final class Stats {
         List<Cause> l = new ArrayList<>(causes.values());
         l.sort((a, b) -> b.deaths - a.deaths);
         return l.size() > n ? new ArrayList<>(l.subList(0, n)) : l;
+    }
+
+    /** Checks: empty stats that are neither read from nor kept with the files */
+    public static Stats detached(UUID id) {
+        return new Stats(id);
     }
 
     /** Self-test: drop the loaded stats without saving */

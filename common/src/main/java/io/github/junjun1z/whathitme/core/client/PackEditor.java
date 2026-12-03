@@ -1093,10 +1093,26 @@ public final class PackEditor implements CoreScreen {
 
     // ------------------------------------------------------------ checks shown under the fields
 
-    /** Warning when a match key part matches nothing the server listed (null = fine or unknown lists) */
+    /** Why a typed key can never match ("!" + text, refused on save), null = it can match */
+    public String keyInvalid(String key) {
+        if (key.trim().isEmpty()) return null;
+        String[] r = MatchKey.invalidPart(key);
+        if (r == null) return null;
+        if (r[0].equals("novalue")) return "!" + tr("whathitme.pack.warn.emptypart", r[1]);
+        if (r[0].equals("nonamespace")) return "!" + tr("whathitme.pack.err.nonamespace", r[1], r[2]);
+        return "!" + tr("whathitme.pack.err.badkey", key.trim());
+    }
+
+    /**
+     * Problem of a match key while typing: "!" + why it can never match (error), or a warning (a "mod:" part, two damage
+     * ids, a part that matches nothing the server listed); null = fine
+     */
     public String keyProblem(String key) {
-        if (key.trim().isEmpty() || model.damage.isEmpty()) return null;
+        if (key.trim().isEmpty()) return null;
+        String bad = keyInvalid(key);
+        if (bad != null) return bad;
         MatchKey mk = MatchKey.parse(key);
+        boolean lists = !model.damage.isEmpty();
         int damageParts = 0;
         for (int i = 0; i < mk.size(); i++) {
             List<String[]> rows;
@@ -1114,7 +1130,7 @@ public final class PackEditor implements CoreScreen {
                 return tr("whathitme.pack.warn.modprefix", m.isEmpty() ? "modid" : m);
             }
             if (damageParts > 1) return tr("whathitme.pack.warn.twodamage");
-            if (pat.equals("*")) continue;
+            if (!lists || pat.equals("*")) continue;
             java.util.regex.Pattern p = WhmConfig.glob(pat);
             boolean hit = false;
             if (rows != null) {
@@ -1228,6 +1244,14 @@ public final class PackEditor implements CoreScreen {
     }
 
     private final List<TextField> shownFields = new ArrayList<>();
+    /** Form labels drawn in the current / last frame (self-test) */
+    private List<String> frameLabels = new ArrayList<>();
+    private List<String> lastLabels = new ArrayList<>();
+
+    /** Plain form labels of the last frame (self-test: what the detail pane showed) */
+    public List<String> shownLabels() {
+        return new ArrayList<>(lastLabels);
+    }
 
     /** Moves the focus; a number field of the Settings tab applies its value when it loses the focus */
     private void setFocus(TextField f) {
@@ -1307,6 +1331,8 @@ public final class PackEditor implements CoreScreen {
         ui.begin(g, mx, my);
         tip = null;
         shownFields.clear();
+        lastLabels = frameLabels;
+        frameLabels = new ArrayList<>();
         blink = ((System.currentTimeMillis() - opened) / 500) % 2 == 0;
         g.fill(0, 0, w, h, 0xC0101018);
         int x = M;
@@ -1742,7 +1768,10 @@ public final class PackEditor implements CoreScreen {
     }
 
     private void fLabel(String s) {
-        if (fits(10)) ui.text(s, fx, fy + 1, fw, 0xFFFFFF);
+        if (fits(10)) {
+            ui.text(s, fx, fy + 1, fw, 0xFFFFFF);
+            frameLabels.add(Fmt.strip(s));
+        }
         fy += 10;
     }
 
@@ -1874,7 +1903,8 @@ public final class PackEditor implements CoreScreen {
         }
         for (String w : serverWarnings()) fWrap(Fmt.GOLD + tr("whathitme.pack.server") + " " + w);
         String err = draftError();
-        if (err != null && d.dirty() && !(d.orig == null && d.key.text.isEmpty())) fWrap(Fmt.RED + err);
+        // an unusable key already shows why under the field
+        if (err != null && d.dirty() && !(d.orig == null && d.key.text.isEmpty()) && keyInvalid(d.key.text) == null) fWrap(Fmt.RED + err);
         renderPreview(d);
     }
 
@@ -3055,7 +3085,7 @@ public final class PackEditor implements CoreScreen {
                 }
                 y += Ui.BH + 2;
             }
-            int partsH = 3 * (Ui.BH + 2) + 12;
+            int partsH = 3 * (Ui.BH + 2) + 32;
             int listBottom = Math.max(y + 24, y1 - partsH);
             if (modMenu && modBox != null) {
                 modBox.render(this, x0, y, x1, listBottom, i -> setMod(i == 0 ? "" : modBox.rows.get(i)[0]), true);
@@ -3117,6 +3147,21 @@ public final class PackEditor implements CoreScreen {
             field("kb.dim", dim, x0 + hw + GAP, y, hw);
             y += Ui.BH + 2;
             ui.text(Fmt.GRAY + tr("whathitme.pack.builder.result") + " " + Fmt.AQUA + result.text, x0, y + 1, x1 - x0, 0xFFFFFF);
+            // why the built key can never match, while typing
+            String bad = keyInvalid(result.text);
+            if (bad != null) {
+                int ly = y + 11;
+                for (String l : LegacyText.wrap(ui.g, Fmt.RED + bad.substring(1), x1 - x0, 2)) {
+                    ui.text(l, x0, ly, x1 - x0, 0xFFFFFF);
+                    ly += 10;
+                }
+            }
+        }
+
+        /** Why the built key can never match (self-test), null = it can match */
+        String problem() {
+            String bad = keyInvalid(result.text);
+            return bad == null ? null : bad.substring(1);
         }
 
         @Override
@@ -3469,6 +3514,11 @@ public final class PackEditor implements CoreScreen {
     /** Result line of the open match-key builder, null without one (self-test) */
     public String keyBuilderResult() {
         return dialog instanceof KeyDialog ? ((KeyDialog) dialog).result.text : null;
+    }
+
+    /** Why the result of the open match-key builder can never match, null = fine or no builder (self-test) */
+    public String keyBuilderProblem() {
+        return dialog instanceof KeyDialog ? ((KeyDialog) dialog).problem() : null;
     }
 
     /** Picks a row of the open match-key builder by id (self-test) */

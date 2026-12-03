@@ -78,33 +78,81 @@ public final class CommandText {
         java.util.List<Txt> out = new java.util.ArrayList<>();
         out.add(f.header(m.tr("whathitme.stats.header", who)));
         out.add(m.tr(Fmt.YELLOW, "whathitme.stats.total", st.deaths, f.heartsText((float) st.damageTaken)));
-        // causes the reader ignores are not listed
-        java.util.List<io.github.junjun1z.whathitme.core.data.Stats.Cause> top = new java.util.ArrayList<>();
+        // deaths the reader ignores (the cause, or the cause by one attacker) are not listed
+        java.util.List<StatLine> lines = new java.util.ArrayList<>();
         for (io.github.junjun1z.whathitme.core.data.Stats.Cause c : st.top(io.github.junjun1z.whathitme.core.data.Stats.MAX_CAUSES)) {
-            if (top.size() < 5 && !f.o.ignored(causeTarget(c))) top.add(c);
+            StatLine l = statLine(f, c);
+            if (l.shown > 0) lines.add(l);
         }
-        if (top.isEmpty()) {
+        lines.sort((x, y) -> y.shown - x.shown);
+        if (lines.isEmpty()) {
             // only ignored causes: no list, but not "no deaths" either
             if (st.causes.isEmpty()) out.add(m.tr(Fmt.GRAY, "whathitme.stats.none"));
             return out;
         }
         out.add(m.tr(Fmt.GOLD, "whathitme.stats.top"));
         int i = 1;
-        for (io.github.junjun1z.whathitme.core.data.Stats.Cause c : top) {
+        for (StatLine l : lines.size() > 5 ? lines.subList(0, 5) : lines) {
+            io.github.junjun1z.whathitme.core.data.Stats.Cause c = l.cause;
             io.github.junjun1z.whathitme.core.data.MatchKey.Target t = causeTarget(c);
             String ren = f.o.rename(t);
             // a rule that hides the damage id or the attacker hides the cause name too (no spoiler in the stats)
-            io.github.junjun1z.whathitme.core.rules.RuleEval.Resolved r = f.o.resolved(t);
-            int hide = r == null ? 0 : r.hide;
+            int hide = hideOf(f, t);
             boolean idHidden = (hide & io.github.junjun1z.whathitme.core.data.RuleMark.H_DAMAGE_ID) != 0;
             boolean hidden = idHidden || ((hide & io.github.junjun1z.whathitme.core.data.RuleMark.H_ATTACKER) != 0 && !t.entityId.isEmpty());
             Txt name = ren != null ? f.custom(ren) : hidden ? Txt.lit("???")
                 : c.id.startsWith("mob:") && !c.name.isEmpty() ? m.name(c.nameKey, c.name) : f.typeName(c.name);
-            Txt line = m.tr(Fmt.WHITE, "whathitme.stats.line", i++, name, c.deaths);
+            Txt line = m.tr(Fmt.WHITE, "whathitme.stats.line", i++, name, l.shown);
             if (!idHidden) line.hover(m.tr("whathitme.hover.id", c.id));
             out.add(line);
+            // the attackers of a cause that is not melee (arrows, explosions, magic of different mobs)
+            for (Object[] a : l.by) {
+                io.github.junjun1z.whathitme.core.data.Stats.Attacker at = (io.github.junjun1z.whathitme.core.data.Stats.Attacker) a[0];
+                int ah = hideOf(f, new io.github.junjun1z.whathitme.core.data.MatchKey.Target(c.id, at.id, "", ""));
+                boolean aHidden = (ah & (io.github.junjun1z.whathitme.core.data.RuleMark.H_ATTACKER | io.github.junjun1z.whathitme.core.data.RuleMark.H_DAMAGE_ID)) != 0;
+                Txt an = aHidden ? Txt.lit("???") : at.name.isEmpty() ? Txt.lit(at.id) : m.name(at.nameKey, at.name);
+                Txt sub = m.tr(Fmt.GRAY, "whathitme.stats.by", an, a[1]);
+                if (!aHidden) sub.hover(m.tr("whathitme.hover.id", at.id));
+                out.add(sub);
+            }
         }
         return out;
+    }
+
+    /** A cause as /whm stats lists it: deaths the reader does not ignore, and its attackers that are not ignored */
+    private static final class StatLine {
+        final io.github.junjun1z.whathitme.core.data.Stats.Cause cause;
+        int shown;
+        /** {Attacker, deaths} most first; empty for melee causes (the attacker is the cause) */
+        final java.util.List<Object[]> by = new java.util.ArrayList<>();
+
+        StatLine(io.github.junjun1z.whathitme.core.data.Stats.Cause c) {
+            cause = c;
+        }
+    }
+
+    private static StatLine statLine(io.github.junjun1z.whathitme.core.text.RecapFormatter f, io.github.junjun1z.whathitme.core.data.Stats.Cause c) {
+        StatLine l = new StatLine(c);
+        java.util.List<io.github.junjun1z.whathitme.core.data.Stats.Attacker> atk = c.attackers();
+        int rest = c.unattributed();
+        if (atk.isEmpty()) {
+            // counted before 2.0 (or no attacker): the cause with its last attacker
+            if (!f.o.ignored(causeTarget(c))) l.shown = c.deaths;
+            return l;
+        }
+        boolean melee = c.id.startsWith("mob:");
+        for (io.github.junjun1z.whathitme.core.data.Stats.Attacker a : atk) {
+            if (f.o.ignored(new io.github.junjun1z.whathitme.core.data.MatchKey.Target(c.id, a.id, "", ""))) continue;
+            l.shown += a.deaths;
+            if (!melee) l.by.add(new Object[] {a, a.deaths});
+        }
+        if (rest > 0 && !f.o.ignored(new io.github.junjun1z.whathitme.core.data.MatchKey.Target(c.id, melee ? c.id.substring(4) : "", "", ""))) l.shown += rest;
+        return l;
+    }
+
+    private static int hideOf(io.github.junjun1z.whathitme.core.text.RecapFormatter f, io.github.junjun1z.whathitme.core.data.MatchKey.Target t) {
+        io.github.junjun1z.whathitme.core.rules.RuleEval.Resolved r = f.o.resolved(t);
+        return r == null ? 0 : r.hide;
     }
 
     /** What rules match for a cause of death: its damage id and the attacker of the last such death */

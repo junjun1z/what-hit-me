@@ -1089,7 +1089,7 @@ public final class ServerCore {
                 break;
             case Packets.Request.IGNORE: {
                 List<String> keys = new ArrayList<>();
-                for (String k : r.arg.split("\n")) if (!k.trim().isEmpty() && keys.size() < 500) keys.add(k.trim());
+                for (String k : r.arg.split("\n")) if (!k.trim().isEmpty() && keys.size() < Packets.Request.MAX_IGNORE_KEYS) keys.add(k.trim());
                 h.clientIgnore = java.util.Collections.unmodifiableList(keys);
                 break;
             }

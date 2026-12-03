@@ -134,6 +134,11 @@ public final class SelfTest {
             new FixPlan(this).plan();
             return true;
         }
+        if (mode.equals("sp-rel")) {
+            // 2.0.0 release additions: cached options, stats by attacker, key reasons while typing, too long ignore list
+            new RelPlan(this).plan();
+            return true;
+        }
         if (mode.equals("sp-rules")) {
             // only the progression rules section (development shortcut)
             loadWorld("whm_selftest");

@@ -234,6 +234,26 @@ public final class Packets {
         public static final int IGNORE = 10;
         /** Longest IGNORE argument sent */
         public static final int MAX_IGNORE = 8000;
+        /** Most IGNORE keys the server keeps */
+        public static final int MAX_IGNORE_KEYS = 500;
+
+        /** The IGNORE argument as sent: cut to MAX_IGNORE, ending at a whole key ("*@mod:boss" cut to "*" would ignore everything) */
+        public static String ignoreArg(String arg) {
+            String a = arg == null ? "" : arg;
+            if (a.length() <= MAX_IGNORE) return a;
+            String cut = a.substring(0, MAX_IGNORE);
+            // the key at the cut ends exactly there when the next character is a line break
+            if (a.charAt(MAX_IGNORE) == 10) return cut;
+            return cut.substring(0, Math.max(0, cut.lastIndexOf(10)));
+        }
+
+        /** How many keys of a list the server uses (after the cut and its key limit) */
+        public static int ignoreKept(List<String> keys) {
+            String sent = ignoreArg(String.join("\n", keys));
+            int n = 0;
+            for (String k : sent.split("\n")) if (!k.trim().isEmpty()) n++;
+            return Math.min(n, MAX_IGNORE_KEYS);
+        }
 
         public final int kind;
         public final String arg;
@@ -251,10 +271,10 @@ public final class Packets {
         @Override
         public void write(WireOut o) {
             o.writeByte(kind);
-            int max = kind == PACK ? Integer.MAX_VALUE : kind == IGNORE ? MAX_IGNORE : 256;
-            String a = arg.length() > max ? arg.substring(0, max) : arg;
-            // a cut ignore list ends at a whole key ("*@mod:boss" cut to "*" would ignore everything)
-            if (kind == IGNORE && a.length() < arg.length()) a = a.substring(0, Math.max(0, a.lastIndexOf(10)));
+            String a;
+            if (kind == IGNORE) a = ignoreArg(arg);
+            else if (kind == PACK || arg.length() <= 256) a = arg;
+            else a = arg.substring(0, 256);
             o.writeString(a);
         }
 
